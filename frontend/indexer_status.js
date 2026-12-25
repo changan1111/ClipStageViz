@@ -318,17 +318,19 @@
     var s = last;
     var fill = $('idxFill');
 
+    var p = s.progress || {};   // the indexer's real progress fields live here, not on s itself
+
     if (s.state === 'running') {
       bar.className = ''; bar.style.display = 'block';
       $('idxSpin').style.display = '';
       btn.disabled = true;
       scopeSel.disabled = true;
 
-      var elapsed = s.started_at ? (Date.now() / 1000 + offset) - s.started_at : 0;
+      var elapsed = p.started ? (Date.now() / 1000 + offset) - p.started : 0;
       $('idxTime').textContent = fmtDur(elapsed);
 
       var isAdmin = !!(getSession() && getSession().role === 'admin');
-      var stopping = stopRequested || s.phase === 'stopping';
+      var stopping = stopRequested || p.phase === 'stopping';
       var stopBtn = $('idxStop');
       stopBtn.style.display = isAdmin ? '' : 'none';
       stopBtn.disabled = stopping;
@@ -337,26 +339,22 @@
       var msg, pct = null;
       if (stopping) {
         msg = 'Stopping — finishing the current step…';
-      } else if (s.phase === 'probing' && s.to_probe) {
-        msg = 'Reading clip durations ' + n(s.probed) + ' / ' + n(s.to_probe);
-        pct = 100 * (s.probed || 0) / s.to_probe;
-      } else if (s.phase === 'saving' && s.to_save) {
-        msg = 'Saving to index ' + n(s.saved) + ' / ' + n(s.to_save);
-        pct = 100 * (s.saved || 0) / s.to_save;
-      } else if (s.phase === 'pruning') {
-        msg = 'Removing deleted files from index…';
-      } else if (s.phase === 'scanning') {
-        msg = 'Scanning volumes — ' + n(s.scanned) + ' clips found (' + n(s.unchanged) + ' unchanged)';
+      } else if (p.phase === 'reading durations' && p.to_probe) {
+        msg = 'Reading clip durations ' + n(p.probed) + ' / ' + n(p.to_probe);
+        pct = 100 * (p.probed || 0) / p.to_probe;
+      } else if (p.phase === 'updating search') {
+        msg = 'Updating the search index…';
+      } else if (p.phase === 'scanning') {
+        msg = n(p.folders) + ' folders done, ' + n(p.waiting) + ' waiting · ' +
+          n(p.added) + ' new, ' + n(p.failed) + ' failed';
       } else {
         msg = 'Starting indexer…';
       }
       var scopeTxt = (s.scope && s.scope !== 'All volumes') ? ' [' + s.scope + ' only]' : '';
       $('idxPhase').textContent = '⟳ Indexing' + scopeTxt + ' · ' + msg;
 
-      var v = s.volumes || {}, parts = [];
-      Object.keys(v).forEach(function (k) { parts.push(k + ': ' + n(v[k])); });
-      $('idxVols').textContent = (s.phase === 'scanning' && parts.length) ? parts.join('   ') : '';
-      $('idxVols').style.display = $('idxVols').textContent ? '' : 'none';
+      $('idxVols').textContent = '';
+      $('idxVols').style.display = 'none';
 
       if (pct === null) { fill.className = 'indet'; fill.style.width = ''; }
       else { fill.className = ''; fill.style.width = pct.toFixed(1) + '%'; }
@@ -370,7 +368,7 @@
       var canStop = s.state === 'stalled' && !!(getSession() && getSession().role === 'admin');
       $('idxStop').style.display = canStop ? '' : 'none';
       $('idxStop').disabled = stopRequested;
-      $('idxTime').textContent = fmtDur((s.updated_at || 0) - (s.started_at || 0));
+      $('idxTime').textContent = fmtDur((s.updated_at || 0) - (p.started || 0));
       $('idxVols').style.display = 'none';
       fill.className = ''; fill.style.width = '0';
     } else {
