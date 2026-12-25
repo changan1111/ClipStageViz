@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ClipStage - Manage</title><style>:root{color-scheme:light dark;
+--bg:#edf0ec;--card:#ffffff;--ink:#16202b;--mute:#5c6b6c;--line:#d7ddd4;
+--rail:#0c1a28;--rail-ink:#aebfc9;--rail-active:#f3f6f8;
+--amber:#b5721a;--amber-ink:#5b3a0d;--amber-soft:#f3e3c9;
+--red:#b23a2e;--red-soft:#f6e1de;--green:#2f8f5b;
+--radius:10px;--shadow:0 1px 2px rgba(12,26,40,.06),0 4px 14px rgba(12,26,40,.05)}
+@media(prefers-color-scheme:dark){:root{
+--bg:#0b1420;--card:#121f2d;--ink:#e4ebf0;--mute:#8ea2ae;--line:#223141;
+--rail:#070f18;--rail-ink:#8ea8b8;--rail-active:#17293a;
+--amber:#e3a13c;--amber-ink:#2a1a06;--amber-soft:#2d2210;
+--red:#ff8d80;--red-soft:#3a1d1a;--green:#55c98a;
+--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.25)}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+font:15px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif;
+-webkit-font-smoothing:antialiased}
+h1{font-size:22px;font-weight:650;letter-spacing:-.01em;margin:0 0 3px}
+h2{font-size:15px;font-weight:650;letter-spacing:-.005em;margin:0 0 4px}
+p{color:var(--mute);margin:3px 0 14px;max-width:62ch}
+code{font:12.5px/1 ui-monospace,Consolas,monospace;background:var(--amber-soft);
+color:var(--amber-ink);padding:2px 5px;border-radius:4px}
+pre{white-space:pre-wrap;font:12.5px/1.6 ui-monospace,Consolas,monospace;
+background:var(--bg);border:1px solid var(--line);border-radius:7px;
+padding:10px 12px;margin:6px 0}
+
+.shell{display:grid;grid-template-columns:208px 1fr;min-height:100vh}
+aside{background:var(--rail);color:var(--rail-ink);padding:22px 10px;
+display:flex;flex-direction:column}
+aside a{color:var(--rail-ink);text-decoration:none;display:block;
+padding:9px 14px;margin-top:auto;border-radius:7px;font-size:13.5px}
+aside a:hover{background:#ffffff14;color:#fff}
+nav{display:flex;flex-direction:column;gap:1px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;
+color:var(--rail-ink);padding:9px 14px;border-radius:7px;font:inherit;
+font-size:13.5px;cursor:pointer;transition:background .12s}
+nav button:hover{background:#ffffff0d;color:#fff}
+nav button[aria-current=true]{background:var(--rail-active);color:#fff;font-weight:600}
+
+main{padding:30px 34px;max-width:1120px;min-width:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+padding:20px 22px;margin-top:16px;overflow-x:auto}
+
+input,select,button{font:inherit;font-size:13.5px;min-height:36px;padding:6px 11px;
+border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}
+input[type=checkbox]{min-height:0;width:15px;height:15px;vertical-align:-3px;accent-color:var(--amber)}
+button{cursor:pointer;font-weight:550;transition:border-color .12s,background .12s,transform .05s}
+button:hover{border-color:var(--amber)}
+button:active{transform:translateY(1px)}
+.primary{background:var(--amber);border-color:var(--amber);color:var(--amber-ink);font-weight:650}
+.primary:hover{filter:brightness(1.06)}
+.danger{color:var(--red);border-color:var(--red)}
+.danger:hover{background:var(--red-soft)}
+main a{color:var(--amber);font-weight:550}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;border-radius:4px}
+
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:6px 0 10px}
+.row label{display:grid;font-size:12.5px;color:var(--mute);gap:4px;font-weight:550}
+
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+#runs tr:first-child td,#list tr:first-child td{color:var(--mute);font-size:11.5px;
+font-weight:650;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+#vols label{margin-right:16px;font-size:13.5px}
+#list label{margin-right:10px;font-size:13px}
+
+.bar{display:flex;gap:14px;align-items:center;background:var(--rail);color:#fff;
+border-radius:var(--radius);padding:15px 20px;flex-wrap:wrap;box-shadow:var(--shadow)}
+#tally{width:10px;height:10px;border-radius:50%;background:var(--green);
+box-shadow:0 0 0 3px #2f8f5b33;flex:none}
+#tally.on{background:#ff6a52;box-shadow:0 0 0 4px #ff6a5240;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+
+#alerts{color:var(--red);font-size:12.5px}
+#msg{position:fixed;right:22px;bottom:22px;background:var(--rail);color:#fff;
+padding:12px 18px;border-radius:9px;display:none;max-width:90vw;box-shadow:var(--shadow);
+font-size:13.5px}
+#msg.show{display:block}
+#msg.bad{background:var(--red);color:#2a0d09}
+
+#signin{max-width:340px;margin:14vh auto;background:var(--card);border:1px solid var(--line);
+border-radius:var(--radius);padding:28px;box-shadow:var(--shadow)}
+#signin input,#signin button{width:100%;margin-top:10px}
+#signin h1{text-align:center;margin-bottom:4px}
+
+@media(max-width:720px){.shell{grid-template-columns:1fr}
+aside{flex-direction:row;flex-wrap:wrap;padding:12px}aside a{margin:0}
+nav{flex-direction:row;flex-wrap:wrap}main{padding:18px}}
+</style></head><body>
+<form id="signin" hidden onsubmit="login();return false"><h1>Sign in to manage ClipStage</h1><input id="email" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button class="primary">Sign in</button></form>
+<div class="shell" id="app" hidden><aside><nav><button data-go="overview" onclick="go('overview')" data-admin>Overview</button><button data-go="indexing" onclick="go('indexing')" data-admin>Indexing</button><button data-go="schedule" onclick="go('schedule')" data-admin>Schedule</button><button data-go="users" onclick="go('users')" data-admin>People</button><button data-go="logs" onclick="go('logs')" data-admin>Logs</button><button data-go="account" onclick="go('account')">My password</button></nav><a href="/">Back to clips</a></aside><main><div id="admin" hidden><div data-tab="overview" hidden><h1>Overview</h1><p>Is ClipStage healthy, and what is it doing now?</p><div class="bar"><span id="tally"></span><strong id="state">Idle</strong><span id="live"></span></div><section><h2>Health</h2><p id="health">Checking…</p><pre id="alerts"></pre></section><section><h2>Licence</h2><p>Client ID: <strong id="cid"></strong></p><p id="lic"></p><a href="/license">Change licence key</a></section></div><div data-tab="indexing" hidden><h1>Indexing</h1><p>Scan volumes for new, moved and removed clips.</p><section><h2>Setting up a new machine?</h2><p>To skip indexing from scratch, stop ClipStage on the <em>old</em> machine first, then copy these files from its ClipStage folder into this one, before running a scan here:</p><pre>clipstage.db
+clipstage.db-wal   (if present)
+clipstage.db-shm   (if present)
+clipstage_search.db
+clipstage_search.db-wal   (if present)
+clipstage_search.db-shm   (if present)</pre><p>This only gives correct results if both machines see the same volume names at the same path (for example <code>C:\Volumes\EDIT</code> on both). Afterward, run a normal scan below anyway — it is quick once these files exist, and it catches anything that differs on this machine.</p></section><section><h2>Run now</h2><p>Tick volumes, or leave all unticked to scan everything. A folder path overrides the ticks.</p><div id="vols"></div><div class="row"><input id="fold" placeholder="One folder path (optional)" size="34"><button class="primary" onclick="act(()=>api('/admin/run',{volumes:[...document.querySelectorAll('#vols input:checked')].map(x=>x.value),folder:$('fold').value}),'Indexing started')">Start full index</button><button onclick="act(()=>api('/admin/stop',{}),'Stopping')">Stop</button></div></section><section><h2>Run history</h2><label><input type="checkbox" id="auto"> Show automatic quick passes</label><table id="runs"></table></section><section><h2>Cleanup and emergency stop</h2><div class="row"><button onclick="preview()">Preview cleanup</button><input id="pv" placeholder="Volume name"><button class="danger" onclick="if(confirm('Remove all missing clips on '+$('pv').value+' at the next daily run?'))act(()=>api('/admin/approve-prune',{volume:$('pv').value}),'Approved')">Approve large cleanup</button></div><p id="prev"></p><div class="row"><button class="danger" onclick="if(confirm('Stop all jobs and pause schedules?'))act(()=>api('/admin/stop',{pause:true}),'Stopped and paused')">Stop jobs and pause schedules</button><button onclick="act(()=>api('/admin/resume',{}),'Schedules resumed')">Resume schedules</button></div></section></div><div data-tab="schedule" hidden><h1>Schedule</h1><p>Times use this computer’s clock.</p><section><div class="row"><label>Daily index at<input id=it type=time min=1></label><span><input type="checkbox" id="io" aria-label="Daily index at on"> On</span></div><div class="row"><label>Daily thumbnails at<input id=tt type=time min=1></label><span><input type="checkbox" id="to" aria-label="Daily thumbnails at on"> On</span></div><div class="row"><label>Quick pass every (minutes)<input id=qe type=number min=1></label><span><input type="checkbox" id="qo" aria-label="Quick pass every (minutes) on"> On</span></div><div class="row"><label>Reconnect NAS every (minutes, Mac)<input id=me type=number min=1></label><span><input type="checkbox" id="mo" aria-label="Reconnect NAS every (minutes, Mac) on"> On</span></div><button class="primary" onclick="act(()=>api('/admin/schedule',{index:{time:it.value,on:io.checked},thumbs:{time:tt.value,on:$('to').checked},quick:{every:$('qe').value,on:$('qo').checked},mount:{every:$('me').value,on:$('mo').checked}}),'Schedule saved')">Save schedule</button><p id="next"></p></section></div><div data-tab="users" hidden><h1>People</h1><p>Add editors and choose what each one can use. Admins get every licensed feature.</p><section><h2>Add a person</h2><div class="row"><label>Email<input id="ue" type="email"></label><label>Role<select id="ur"><option>editor</option><option>admin</option></select></label><label>Editor folder name<input id="un"></label><label>Valid until<input id="uv" type="date"></label><label>Temporary password<input id="up" type="password"></label><button class="primary" onclick="create()">Add person</button></div><p>Passwords need 10 or more characters with upper case, lower case and a number.</p></section><section><h2>Accounts</h2><table id="list"></table></section></div><div data-tab="logs" hidden><h1>Logs</h1><p>The latest output from the indexer and the app.</p><section><select id="logname" aria-label="Log"><option value="indexer">Indexer</option><option value="api">App</option></select><pre id="log"></pre></section></div></div><div data-tab="account" hidden><h1>My password</h1><p>Change the password you sign in with.</p><section><div class="row"><label>Current password<input id="cur" type="password"></label><label>New password<input id="new" type="password"></label><button class="primary" onclick="act(()=>api('/auth/password',{current:cur.value,new:$('new').value}),'Password changed')">Change password</button></div></section></div></main></div><div id="msg" role="status"></div>
+<script>
+const $=id=>document.getElementById(id);
+async function api(url,body){const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json','x-clipstage-csrf':'1'},body:JSON.stringify(body)}:{});const d=await r.json();if(!r.ok)throw new Error(d.detail);return d}
+function say(t,bad){const m=$('msg');m.textContent=t;m.className=bad?'show bad':'show';clearTimeout(say.t);say.t=setTimeout(()=>m.className='',5000)}
+async function act(fn,ok){try{await fn();say(ok);await load()}catch(e){say(e.message,true)}}
+function go(n){for(const s of document.querySelectorAll('[data-tab]'))s.hidden=s.dataset.tab!==n;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.go===n)}
+function login(){act(()=>api('/auth/login',{email:$('email').value,password:$('pw').value}),'Signed in')}
+function create(){act(()=>api('/admin/users',{email:ue.value,role:ur.value,editor_name:un.value,valid_through:uv.value,password:up.value}),'User added')}
+function cell(tr,text,click){const td=tr.insertCell(),el=document.createElement(click?'button':'span');el.textContent=text;if(click)el.onclick=click;td.append(el)}
+async function load(){let me;try{me=await api('/auth/me')}catch(e){me=null}
+const admin=!!me&&me.role==='admin';$('signin').hidden=!!me;$('app').hidden=!me;$('admin').hidden=!admin;
+for(const x of document.querySelectorAll('nav [data-admin]'))x.hidden=!admin;
+if(!admin){go('account');return}
+if(!load.done){go('overview');load.done=1}
+api('/license/status').then(d=>{$('cid').textContent=d.client_id;$('lic').textContent=d.features.join(', ')||d.reason});
+try{const s=await api('/admin/schedule');it.value=s.index.time;io.checked=s.index.on;tt.value=s.thumbs.time;$('to').checked=s.thumbs.on;$('qe').value=s.quick.every;$('qo').checked=s.quick.on;$('me').value=s.mount.every;$('mo').checked=s.mount.on}catch(e){document.querySelector('nav [data-go=schedule]').hidden=true}
+const {items}=await api('/admin/users');list.textContent='';
+for(const u of items){const tr=list.insertRow(),save=x=>act(()=>api('/admin/users',{id:u.id,...x}),'Saved');
+cell(tr,u.email);cell(tr,u.editor_name);
+const fs=tr.insertCell(),all=['search','notes','staging','delete','schedule','users'],has=u.features==='*'?all:u.features.split(',');
+for(const f of all){const l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.checked=u.role==='admin'||has.includes(f);b.disabled=u.role==='admin';
+b.onchange=()=>save({features:[...fs.querySelectorAll('input')].map((x,i)=>x.checked?all[i]:'').filter(Boolean)});l.append(b,f+' ');fs.append(l)}
+cell(tr,u.role,()=>save({role:u.role==='admin'?'editor':'admin'}));
+cell(tr,u.active?'Disable':'Enable',()=>{if(!u.active||confirm('Disable '+u.email+'?'))save({active:!u.active})});
+cell(tr,'Reset password',()=>{if(up.value)save({password:up.value});else say('Type a temporary password in the Add a person form first',true)})}}
+load();
+const took=s=>s==null?'-':s<60?s+' s':Math.floor(s/60)+' min '+Math.round(s%60)+' s';
+async function watch(){if(!$('admin').hidden){try{const d=await api('/admin/activity?log='+$('logname').value+'&auto='+($('auto').checked?1:0)),p=d.now.progress||{};
+if(!$('vols').children.length)for(const v of d.volumes){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=v;l.append(c,v+' ');$('vols').append(l)}
+$('tally').className=d.running?'on':'';$('state').textContent=d.running?'Indexing':'';$('live').textContent=d.running?`Running: ${p.phase||'starting'} · ${p.folders||0} folders done, ${p.waiting||0} waiting · ${p.added||0} new, ${p.failed||0} failed · ${took(p.started?Math.round(Date.now()/1000-p.started):null)}`:'Idle';
+$('next').textContent=['index','thumbs'].map(k=>{const last=d.runs.find(r=>r.trigger==='scheduled'&&r.kind===(k==='index'?'daily':'thumbs'));return (k==='index'?'Index':'Thumbnails')+': next '+d.schedule[k].next+' · last scheduled '+(last?last.state+' at '+new Date(last.started*1000).toLocaleString():'none yet')}).join('  |  ');
+$('alerts').textContent=d.alerts.map(x=>{try{const a=JSON.parse(x);return new Date(a.at*1000).toLocaleString()+'  '+a.text}catch(e){return ''}}).reverse().join('\n');
+const t=$('runs');t.textContent='';const head=t.insertRow();for(const h of ['Log','Started','By','Type','Target','Result','Total','Scan','Search','Durations','New','Failed'])cell(head,h);
+for(const r of d.runs){const tr=t.insertRow();cell(tr,'View',()=>showLog(r.log||'indexer'));for(const v of [new Date(r.started*1000).toLocaleString(),r.trigger||'manual',r.kind,r.target,r.state,took(r.total),took(r.scan),took(r.search),took(r.durations),r.added,r.failed])cell(tr,String(v??'-'))}
+const l=$('log'),end=l.scrollTop+l.clientHeight>=l.scrollHeight-20;l.textContent=d.log;if(end)l.scrollTop=l.scrollHeight}catch(e){say(e.message,true)}}
+setTimeout(watch,3000)}
+watch();
+async function showLog(name){const s=$('logname');if(![...s.options].some(o=>o.value===name))s.add(new Option(name,name));s.value=name;go('logs');const l=$('log');l.textContent='Loading…';
+try{const d=await api('/admin/activity?log='+encodeURIComponent(name));l.textContent=d.log||'This log is empty.';l.scrollTop=l.scrollHeight}catch(e){say(e.message,true)}}
+document.getElementById('logname').onchange=e=>showLog(e.target.value);
+async function preview(){try{const d=await api('/admin/preview-cleanup');$('prev').textContent=d.items.map(x=>x.volume+': '+x.missing+(x.held?' (held by safety limit)':' will be removed')).join(' | ')||'Nothing to remove'}catch(e){say(e.message,true)}}
+async function health(){if(!$('admin').hidden){try{const h=await api('/admin/health-summary');$('health').textContent=`Scheduler: ${h.scheduler?'running':'NOT RUNNING'} · Clips: ${h.clips} · Free disk: ${h.disk_free_gb} GB · FFmpeg: ${h.ffmpeg?'found':'MISSING'} · `+Object.entries(h.volumes).map(([v,ok])=>v+(ok?' ✓':' ✗')).join('  ')}catch(e){$('health').textContent=e.message}}
+setTimeout(health,15000)}
+setTimeout(health,1000);
+</script></body></html>

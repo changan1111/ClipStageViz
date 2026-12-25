@@ -1,0 +1,25 @@
+MAC - run inside the ClipStage folder (Terminal)
+
+Install        brew install ffmpeg
+               bash "Install ClipStage.command"
+Restart        launchctl kickstart -k gui/$(id -u)/com.clipstage.api
+               launchctl kickstart -k gui/$(id -u)/com.clipstage.engine
+Stop           launchctl unload ~/Library/LaunchAgents/com.clipstage.api.plist
+               launchctl unload ~/Library/LaunchAgents/com.clipstage.engine.plist
+Start again    same two lines with "load" instead of "unload"
+Health         curl http://localhost:8000/health
+Logs           tail -f api.log engine.log
+Mount NAS      bash -c ". ./mac/clipstage_env.sh && mount_volumes"
+Index          .venv/bin/python backend/indexer.py
+               .venv/bin/python backend/indexer.py --full
+               .venv/bin/python backend/indexer.py --only EDIT
+Thumbnails     .venv/bin/python backend/generate_thumbs.py --limit 2000
+Admin user     .venv/bin/python backend/accounts.py create-admin you@example.com
+Backup         .venv/bin/python backend/backup_db.py
+Restore        (stop first) .venv/bin/python tools/restore.py backups/db/FILE.db
+Drag app       bash electron/mac/build-mac-app.sh SERVER-IP
+Uninstall      bash "mac/Uninstall ClipStage.command"
+
+Do NOT use "indexer.py --dry": the flag is ignored and a real index runs.
+
+Activate       open http://localhost:8000/license

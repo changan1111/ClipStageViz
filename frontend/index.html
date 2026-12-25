@@ -1,0 +1,3303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clip Stage Viz</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --bg:           #ffffff;
+  --surface:      #f5f7fa;
+  --surface2:     #eef1f6;
+  --border:       #d7dde6;
+  --accent:       #b5790c;
+  --accent-dim:   rgba(181,121,12,0.10);
+  --accent-border:rgba(181,121,12,0.30);
+  --blue-bright:  #1d6fd6;
+  --green:        #1f9d5c;
+  --red:          #d6433f;
+  --muted:        #5b6b7f;
+  --text:         #2a3340;
+  --text-bright:  #11161d;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 34px);
+  overflow: hidden;
+}
+
+/* ── LOGIN OVERLAY ── */
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 15, 20, 0.78);
+  backdrop-filter: blur(5px);
+}
+.auth-gate[hidden] { display: none; }
+.auth-gate .login-box {
+  width: min(420px, calc(100vw - 32px));
+  min-width: 0;
+  text-align: left;
+}
+.auth-gate .login-box h2 { margin-bottom: 12px; }
+.auth-gate .login-box p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 24px;
+}
+.auth-gate .login-box label {
+  display: block;
+  text-align: left;
+  color: var(--muted);
+  font-size: 11px;
+  margin: 12px 0 6px;
+}
+.auth-gate .login-box input {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-bright);
+  font: inherit;
+  font-size: 14px;
+  padding: 11px 12px;
+  outline: none;
+}
+.auth-gate .login-box input:focus { border-color: var(--accent); }
+.auth-error {
+  min-height: 20px;
+  margin: 12px 0 8px;
+  color: var(--red);
+  font-size: 12px;
+  text-align: left;
+}
+.login-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px 48px;
+  min-width: 340px;
+  text-align: center;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.12);
+}
+.login-logo {
+  height: 70px;
+  margin-bottom: 24px;
+}
+.login-box h2 {
+  font-size: 13px;
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 3px;
+  color: var(--accent);
+  margin-bottom: 28px;
+  text-transform: uppercase;
+}
+.login-box select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-bright);
+  font-size: 14px;
+  padding: 10px 14px;
+  outline: none;
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+.login-box select:focus { border-color: var(--accent); }
+.login-box button {
+  width: 100%;
+  background: var(--accent);
+  color: #000;
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: opacity .15s;
+}
+.login-box button:disabled { opacity: .35; cursor: not-allowed; }
+.login-box button:hover:not(:disabled) { opacity: .88; }
+
+/* ── HEADER ── */
+.header {
+  display: flex;
+  flex-wrap: wrap;               /* row 1: brand + search + user | row 2: actions | row 3: status */
+  align-items: center;
+  gap: 10px 16px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.header-logo {
+  height: 44px;
+  width: 44px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.brand { display: flex; flex-direction: column; justify-content: center; flex-shrink: 0; line-height: 1.15; }
+.brand-title {
+  font-family: 'Space Mono', monospace;
+  font-size: 15px; font-weight: 700; letter-spacing: 3px;
+  color: var(--text-bright); white-space: nowrap;
+}
+.brand-sub {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; letter-spacing: 1.5px; margin-top: 3px;
+  color: var(--accent); white-space: nowrap;
+}
+.header-divider {
+  width: 1px; height: 32px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+.app-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.app-label span {
+  color: var(--muted);
+  font-weight: 400;
+  display: block;
+  letter-spacing: 1px;
+  margin-top: 1px;
+}
+.indexer-status {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+  margin-left: auto;
+  text-align: right;
+  white-space: normal;
+}
+.indexer-status .last-run { display: block; }
+.indexer-status strong { color: var(--text); }
+.indexer-status.running strong { color: var(--accent); }
+.indexer-status.failed strong { color: var(--red); }
+
+.search-wrap {
+  flex: 1 1 320px;
+  position: relative;
+  min-width: 240px;
+  max-width: 700px;
+}
+.search-wrap svg {
+  position: absolute; left: 15px; top: 50%; width: 18px; height: 18px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+#searchInput {
+  width: 100%;
+  background: var(--surface2);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  height: 44px;
+  padding: 0 16px 0 44px;
+  color: var(--text-bright);
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  outline: none;
+  transition: border-color .15s;
+}
+#searchInput:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+#searchInput::placeholder { color: var(--muted); }
+
+.header-right {
+  display: contents;                 /* buttons flow on the SAME row as logo + search + editor */
+}
+.header-user { display: flex; align-items: center; gap: 14px; flex-shrink: 0; margin-left: auto; }
+/* row break, then both status items side by side on the second line */
+.header::after { content: ''; flex: 1 0 100%; height: 0; order: 4; margin: -5px 0; }
+.indexer-status, .header > .status-line, .header-right .status-line {
+  order: 5; flex: 0 1 auto; margin: 0; text-align: left; white-space: normal;
+  font-size: 11px; line-height: 1.5; color: var(--muted);
+  font-family: inherit; font-weight: 400;
+}
+.header > .status-line * { font-size: inherit; }
+.indexer-status .last-run { display: inline; margin-left: 10px; }
+.indexer-status .last-run::before { content: '|'; margin-right: 10px; color: var(--border); }
+
+/* View toggle */
+.view-toggle {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.view-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  padding: 7px 10px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+  display: flex; align-items: center;
+}
+.view-btn.active {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.sort-toggle {
+  display: none;
+}
+
+.list-table-head {
+  display: grid;
+  grid-template-columns: 80px 16px 1fr 80px 90px 80px 110px 90px 40px 40px 28px;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 2;
+}
+.col-sort {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 4px;
+  padding: 2px 0;
+}
+.col-sort:hover { color: var(--text-bright); }
+.col-sort.active { color: var(--accent); }
+.col-sort svg {
+  opacity: 0;
+  transition: opacity .12s, transform .15s;
+}
+.col-sort.active svg { opacity: 1; }
+.col-sort.active.desc svg { transform: rotate(180deg); }
+
+mark {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-radius: 2px;
+  padding: 0 1px;
+  font-weight: 700;
+}
+
+/* ── EDIT / NOTES BUTTON ── */
+.edit-btn {
+  position: absolute; top: 7px; left: 7px;
+  width: 22px; height: 22px;
+  border: 1.5px solid var(--border);
+  border-radius: 5px;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all .12s;
+  z-index: 2;
+}
+.edit-btn:hover { border-color: var(--accent); color: var(--accent); }
+.list-row .edit-btn { position: static; flex-shrink: 0; }
+.edit-btn.has-notes {
+  border-color: var(--accent);
+  color: #000;
+  background: var(--accent);
+}
+.edit-btn.has-notes:hover { opacity: .85; }
+
+.clip-notes {
+  font-size: 10.5px; color: var(--muted);
+  margin-top: 6px; padding-top: 6px;
+  border-top: 1px solid var(--border);
+  word-break: break-word; line-height: 1.4;
+  font-style: italic;
+}
+
+/* ── NOTES MODAL ── */
+#notesOverlay, #bulkNotesOverlay {
+  position: fixed; inset: 0;
+  background: rgba(20,30,45,0.45);
+  backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center;
+  z-index: 10000;
+}
+#notesOverlay.visible, #bulkNotesOverlay.visible { display: flex; }
+.notes-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  width: 420px; max-width: 90vw;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.12);
+}
+.notes-box h3 {
+  font-size: 13px; color: var(--accent);
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 1px; margin-bottom: 4px;
+  word-break: break-all;
+}
+.notes-box .notes-sub { font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+.notes-box textarea {
+  width: 100%; min-height: 110px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-bright);
+  font-family: 'Inter', sans-serif;
+  font-size: 13px; padding: 10px 12px;
+  outline: none; resize: vertical;
+}
+.notes-box textarea:focus { border-color: var(--accent); }
+.notes-actions {
+  display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;
+}
+.notes-actions button {
+  border: none; border-radius: 7px;
+  padding: 8px 16px; font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: opacity .15s;
+}
+.notes-actions button:hover { opacity: .88; }
+.notes-cancel { background: transparent; border: 1px solid var(--border) !important; color: var(--muted); }
+.notes-save { background: var(--accent); color: #000; }
+.notes-save:disabled { opacity: .4; cursor: not-allowed; }
+
+.sel-pill {
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+  display: none;
+}
+.sel-pill.visible { display: block; }
+
+#stageBtn {
+  background: var(--accent);
+  color: #000;
+  border: none; border-radius: 7px;
+  padding: 8px 18px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer; white-space: nowrap;
+  transition: opacity .15s, transform .1s;
+  display: none;
+}
+#stageBtn:hover { opacity: .88; }
+#stageBtn:active { transform: scale(.97); }
+#stageBtn.visible { display: block; }
+#stageBtn:disabled { opacity: .4; cursor: not-allowed; }
+
+#clearBtn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+  white-space: nowrap;
+}
+#clearBtn:hover { border-color: var(--red); color: var(--red); }
+
+.editor-wrap {
+  display: flex; align-items: center; gap: 8px;
+}
+.user-box { display: flex; align-items: center; gap: 8px; font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.user-box[hidden] { display: none; }
+.user-box .user-email { color: var(--text); max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.user-box .user-role { padding: 1px 6px; border: 1px solid var(--border); border-radius: 10px; font-size: 10px; text-transform: uppercase; letter-spacing: .5px; }
+.user-box .user-role.admin { color: var(--accent); border-color: var(--accent); }
+#logoutBtn { background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); padding: 6px 10px; font-size: 12px; cursor: pointer; }
+#logoutBtn:hover { border-color: var(--red); color: var(--red); }
+.editor-label {
+  font-size: 10px; color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 1px; white-space: nowrap;
+}
+#editorSelect {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-bright);
+  font-size: 13px;
+  padding: 7px 10px;
+  outline: none; cursor: pointer;
+  min-width: 130px;
+}
+#editorSelect:focus { border-color: var(--accent); }
+#editorSelect.name-alert {
+  animation: editor-select-blink .5s ease-in-out 3;
+}
+@keyframes editor-select-blink {
+  0%, 100% { border-color: var(--border); box-shadow: none; background: var(--surface2); }
+  50%      { border-color: var(--red); box-shadow: 0 0 0 3px rgba(214,67,63,0.25); background: var(--red); color: #fff; }
+}
+
+/* ── BODY ── */
+.body {
+  display: flex; flex: 1; overflow: hidden;
+}
+
+/* ── RESULTS PANEL ── */
+.results-panel {
+  flex: 1; overflow-y: auto; padding: 14px 18px;
+}
+.results-panel::-webkit-scrollbar { width: 4px; }
+.results-panel::-webkit-scrollbar-track { background: transparent; }
+.results-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.results-meta {
+  font-size: 11px; color: var(--muted);
+  font-family: 'Space Mono', monospace;
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 10px;
+}
+
+/* ── PAGINATION (250 / 500 / 2000 clips per page) ── */
+.pager {
+  display: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted);
+  margin: 10px 0;
+}
+.pager.show { display: flex; }
+.pager .pg-btns { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.pager button {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 5px; padding: 4px 9px; font: inherit; cursor: pointer; min-width: 28px;
+}
+.pager button:hover:not(:disabled) { border-color: var(--accent); }
+.pager button.cur { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; cursor: default; }
+.pager button:disabled { opacity: .4; cursor: not-allowed; }
+.pager .pg-gap { padding: 0 2px; }
+.pager .pg-size { display: flex; align-items: center; gap: 6px; }
+.pager select {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 5px; padding: 3px 6px; font: inherit;
+}
+
+/* ── FACET SUMMARY CARD (counts per column) ── */
+.facet-card {
+  display: none; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 12px; margin-bottom: 10px;
+  font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted);
+}
+.facet-card.show { display: block; }
+.facet-card summary { cursor: pointer; user-select: none; }
+.facet-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.facet-row .fl { width: 58px; flex-shrink: 0; font-weight: 700; color: var(--text); }
+.facet-chip {
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 12px;
+  padding: 2px 9px; color: var(--text); font: inherit; cursor: default;
+}
+.facet-chip b { color: var(--accent); font-weight: 700; margin-left: 4px; }
+.facet-chip.click { cursor: pointer; }
+.facet-chip.click:hover { border-color: var(--accent); }
+
+/* ── GRID VIEW ── */
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.clip-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  position: relative;
+  overflow: hidden;
+}
+.clip-card:hover { border-color: rgba(232,160,32,0.45); }
+.clip-card.selected { border-color: var(--accent); background: var(--accent-dim); }
+
+.clip-thumb {
+  width: 100%; aspect-ratio: 16/9;
+  background: #e9edf3;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+.clip-thumb img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.clip-thumb .no-thumb {
+  font-size: 28px; color: var(--border);
+}
+.clip-check {
+  position: absolute; top: 7px; right: 7px;
+  width: 18px; height: 18px;
+  border: 1.5px solid var(--border);
+  border-radius: 4px;
+  background: rgba(255,255,255,0.75);
+  display: flex; align-items: center; justify-content: center;
+  transition: all .12s;
+  backdrop-filter: blur(4px);
+}
+.clip-card.selected .clip-check { background: var(--accent); border-color: var(--accent); }
+.clip-check svg { display: none; }
+.clip-card.selected .clip-check svg { display: block; }
+
+.clip-info {
+  padding: 10px 12px;
+}
+.clip-name {
+  font-size: 11px; font-weight: 600;
+  color: var(--text-bright);
+  word-break: break-all;
+  line-height: 1.35;
+  margin-bottom: 7px;
+  padding-right: 20px;
+}
+.clip-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 8px;
+  margin-top: 6px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border);
+}
+.clip-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  line-height: 1.3;
+  overflow: hidden;
+}
+.clip-meta-icon {
+  font-size: 10px;
+  flex-shrink: 0;
+  opacity: .7;
+}
+.clip-meta-val {
+  font-family: 'Space Mono', monospace;
+  font-size: 9.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.clip-meta-item.dur  .clip-meta-val { color: var(--blue-bright); }
+.clip-meta-item.date .clip-meta-val { color: var(--muted); }
+.clip-meta-item.size .clip-meta-val { color: #6b5810; font-weight: 600; }
+.clip-meta-item.cat  .clip-meta-val { color: var(--accent); }
+.clip-meta-item.vol  .clip-meta-val { color: var(--blue-bright); }
+.clip-meta-item.ext  .clip-meta-val { color: var(--muted); }
+.clip-path {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  word-break: break-all;
+  line-height: 1.3;
+  margin-bottom: 4px;
+  opacity: .75;
+}
+.clip-tag {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--surface2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.clip-tag.dur { color: var(--blue-bright); border-color: rgba(77,166,255,0.3); }
+.clip-tag.size { color: #b0c8e0; }
+.clip-tag.cat { color: var(--accent); border-color: var(--accent-border); }
+.clip-tag.vol { color: #a0cfff; border-color: rgba(160,207,255,0.3); }
+
+/* ── LIST VIEW ── */
+.results-list {
+  display: flex; flex-direction: column; gap: 4px;
+}
+.list-row {
+  display: grid;
+  grid-template-columns: 80px 16px 1fr 80px 90px 80px 110px 90px 40px 40px 28px;
+  gap: 12px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  position: relative;
+}
+.list-row:hover { border-color: rgba(232,160,32,0.4); }
+.list-row.selected { border-color: var(--accent); background: var(--accent-dim); }
+.list-thumb {
+  width: 80px; height: 45px; flex-shrink: 0;
+  background: #e9edf3;
+  border-radius: 4px;
+  overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border);
+}
+.list-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.list-thumb .no-thumb { font-size: 20px; color: var(--border); }
+.list-check {
+  width: 16px; height: 16px; flex-shrink: 0;
+  border: 1.5px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface2);
+  display: flex; align-items: center; justify-content: center;
+  transition: all .12s;
+}
+.list-row.selected .list-check { background: var(--accent); border-color: var(--accent); }
+.list-check svg { display: none; }
+.list-row.selected .list-check svg { display: block; }
+.list-name {
+  font-size: 12px; font-weight: 500;
+  color: var(--text-bright); word-break: break-all; line-height: 1.3;
+}
+.list-name-wrap { min-width: 0; }
+.list-path {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px;
+  color: var(--muted);
+  word-break: break-all;
+  line-height: 1.3;
+  opacity: .75;
+  margin-top: 2px;
+}
+.list-col {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list-col.size { color: #6b5810; font-weight: 600; }
+.list-col.cat  { color: var(--accent); }
+.list-col.vol  { color: #1d6fd6; }
+
+/* Empty / state screens */
+.state-screen {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  height: 60vh; text-align: center;
+  gap: 12px;
+}
+.state-screen .icon { font-size: 48px; }
+.state-screen .title { font-size: 18px; font-weight: 600; color: var(--text-bright); }
+.state-screen .sub { font-size: 13px; color: var(--muted); max-width: 320px; line-height: 1.6; }
+
+/* spinner */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner {
+  display: inline-block;
+  width: 12px; height: 12px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+
+/* ── STAGING SIDEBAR ── */
+.staging-panel {
+  width: 280px; border-left: 1px solid var(--border);
+  background: var(--surface);
+  display: flex; flex-direction: column;
+  flex-shrink: 0;
+}
+.staging-header {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.staging-title {
+  font-size: 11px; font-weight: 700; color: var(--accent);
+  font-family: 'Space Mono', monospace;
+  letter-spacing: 1.5px; margin-bottom: 3px;
+}
+.staging-sub { font-size: 11px; color: var(--muted); }
+
+.staging-list {
+  flex: 1; overflow-y: auto; padding: 10px;
+}
+.staging-list::-webkit-scrollbar { width: 3px; }
+.staging-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.staging-item {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 11px; color: var(--text);
+  padding: 5px 4px;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+  word-break: break-all; line-height: 1.3;
+}
+.staging-card {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(0,0,0,0.08);
+}
+.staging-card:first-child {
+  background: rgba(0,150,80,0.06);
+  border-left: 3px solid var(--green);
+}
+.staging-card.sel { background: var(--accent-dim); box-shadow: inset 3px 0 0 var(--accent); }
+#stgSelBar { display:none; align-items:center; gap:10px; padding:4px 10px; font-size:10px; color:var(--muted); border-bottom:1px solid rgba(0,0,0,0.08); }
+#stgSelBar a { color:var(--accent); cursor:pointer; text-decoration:underline; }
+.stg-thumb {
+  width: 56px; height: 32px; flex-shrink: 0;
+  background: var(--surface2);
+  border-radius: 3px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); font-size: 13px;
+}
+.stg-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.stg-info { flex:1; min-width:0; }
+.stg-name {
+  font-size: 10px; font-weight: 600;
+  color: var(--text-bright);
+  line-height: 1.3; word-break: break-all;
+}
+.stg-meta {
+  font-size: 9px; color: var(--muted);
+  margin-top: 2px; display: flex; gap: 5px; align-items: center;
+}
+.dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.staging-empty {
+  font-size: 11px; color: var(--muted);
+  line-height: 1.7; text-align: center;
+  padding: 20px 8px;
+}
+
+.staging-footer {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.staging-path {
+  font-size: 9px; font-family: 'Space Mono', monospace;
+  color: var(--muted); line-height: 1.6;
+  word-break: break-all;
+}
+.staging-path strong { display: block; color: var(--accent); margin-bottom: 3px; }
+
+#openFinderBtn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 11px; font-weight: 600;
+  cursor: pointer; text-align: center;
+  transition: border-color .15s, color .15s;
+  display: none;
+  width: calc(100% - 28px);
+  margin: 8px 14px 0;
+}
+#openFinderBtn:hover { border-color: var(--accent); color: var(--accent); }
+#openFinderBtn.visible { display: block; }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; top: 128px; left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text-bright);
+  padding: 10px 22px; border-radius: 8px;
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  opacity: 0; transition: all .25s;
+  pointer-events: none; z-index: 9000;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); z-index: 9999; }
+#toast.success { border-color: var(--green); color: var(--green); }
+#toast.error { border-color: var(--red); color: var(--red); }
+/* ══════════════════════════════════════════════════════
+   CLIP USAGE STARS  (#17)
+   ══════════════════════════════════════════════════════ */
+.star-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 10px;
+  color: var(--accent);
+  line-height: 1;
+  flex-shrink: 0;
+}
+.star-badge.tier1 { color: #c8a030; }   /* ★       — staged 1–4× */
+.star-badge.tier2 { color: #e8a020; }   /* ★★      — staged 5–14× */
+.star-badge.tier3 { color: #ff8c00; }   /* ★★★     — staged 15+× */
+.clip-name .star-badge { margin-left: 5px; }
+.list-col.stars { font-size: 11px; color: var(--accent); }
+
+/* ══════════════════════════════════════════════════════
+   DARK / MIDNIGHT THEMES
+   Toggle body.dark to switch palette
+   ══════════════════════════════════════════════════════ */
+body.dark {
+  --bg:           #001a3a;
+  --surface:      #002155;
+  --surface2:     #00297a;
+  --border:       #0040b0;
+  --accent:       #e8a020;
+  --accent-dim:   rgba(232,160,32,0.12);
+  --accent-border:rgba(232,160,32,0.28);
+  --blue-bright:  #4da6ff;
+  --green:        #2ecc7a;
+  --red:          #f05a5a;
+  --muted:        #7ba8d4;
+  --text:         #c8dff0;
+  --text-bright:  #eef4ff;
+}
+body.midnight {
+  --bg:           #0a0a0f;
+  --surface:      #111118;
+  --surface2:     #1a1a24;
+  --border:       #2a2a3a;
+  --accent:       #e8a020;
+  --accent-dim:   rgba(232,160,32,0.10);
+  --accent-border:rgba(232,160,32,0.25);
+  --blue-bright:  #5ba3ff;
+  --green:        #2ecc7a;
+  --red:          #f05a5a;
+  --muted:        #606070;
+  --text:         #a0a0b8;
+  --text-bright:  #e0e0f0;
+}
+body.dark .list-row:hover     { border-color: rgba(232,160,32,0.4); }
+body.dark .clip-card:hover    { border-color: rgba(232,160,32,0.45); }
+body.dark .edit-btn           { background: rgba(0,10,30,0.7); }
+body.dark .clip-check         { background: rgba(0,10,30,0.7); }
+body.dark .list-check         { background: var(--surface2); }
+body.dark .list-thumb         { background: #001230; }
+body.dark .clip-thumb         { background: #001230; }
+body.dark .login-box          { box-shadow: 0 24px 64px rgba(0,0,0,0.6); }
+body.dark .notes-box          { box-shadow: 0 24px 64px rgba(0,0,0,0.6); }
+body.dark #notesOverlay       { background: rgba(0,10,30,0.75); }
+body.dark .list-col.size      { color: #d4a820; }
+body.dark .header-border-b    { border-bottom-color: rgba(0,64,176,0.3); }
+
+/* Theme toggle button */
+.theme-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  padding: 6px 9px;
+  cursor: pointer;
+  display: flex; align-items: center;
+  transition: color .12s, border-color .12s;
+  flex-shrink: 0;
+}
+.theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+
+/* ══════════════════════════════════════════════════════
+   FILTER PANEL  (#3)
+   ══════════════════════════════════════════════════════ */
+.filter-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  padding: 6px 10px;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 5px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+  transition: color .12s, border-color .12s, background .12s;
+  flex-shrink: 0;
+}
+.filter-btn:hover  { color: var(--text-bright); border-color: var(--border); }
+.filter-btn.active { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
+.filter-btn .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); display: none;
+}
+.filter-btn.has-filters .dot { display: inline-block; }
+
+.filter-panel {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 20px;
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height .2s ease, padding .2s ease;
+}
+.filter-panel.open {
+  max-height: 120px;
+  padding: 12px 20px;
+}
+.filter-row {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.filter-group {
+  display: flex; align-items: center; gap: 8px;
+}
+.filter-group label {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; letter-spacing: 1px;
+  color: var(--muted); white-space: nowrap;
+}
+.filter-group select, .filter-group input[type="range"] {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-bright);
+  font-size: 12px;
+  padding: 5px 8px;
+  outline: none; cursor: pointer;
+}
+.filter-group select:focus { border-color: var(--accent); }
+.filter-group input[type="number"] {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-bright);
+  font-size: 12px;
+  padding: 5px 8px;
+  width: 72px; outline: none;
+}
+.filter-group input[type="number"]:focus { border-color: var(--accent); }
+.filter-reset {
+  background: transparent;
+  border: none; color: var(--muted);
+  font-size: 11px; cursor: pointer;
+  padding: 4px 8px; border-radius: 4px;
+}
+.filter-reset:hover { color: var(--red); }
+
+/* ══════════════════════════════════════════════════════
+   BULK NOTES + REMOVE  (#4 #5)
+   ══════════════════════════════════════════════════════ */
+#bulkNotesBtn {
+  display: none;
+}
+#bulkNotesBtn.visible { display: flex; align-items: center; gap: 5px; }
+#removeBtn {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--red);
+  color: var(--red);
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer;
+  align-items: center; gap: 5px;
+  transition: background .12s;
+}
+#removeBtn:hover { background: rgba(214,67,63,0.1); }
+#removeBtn.visible { display: flex; }
+
+/* ══════════════════════════════════════════════════════
+   KEYBOARD SHORTCUT HINT
+   ══════════════════════════════════════════════════════ */
+.kbd-hint {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  display: flex; align-items: center; justify-content: center;
+  gap: 6px; flex-wrap: wrap;
+  background: var(--surface2);
+  border-top: 2px solid var(--accent);
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; letter-spacing: .5px;
+  color: var(--text);
+  padding: 7px 12px;
+  pointer-events: none;
+  z-index: 500;
+}
+kbd {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 10px;
+  color: var(--text-bright);
+}
+
+/* ── VIDEO PLAYER MODAL ── */
+#playerModal {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.92); z-index: 9999;
+  align-items: center; justify-content: center; flex-direction: column;
+}
+#playerModal.open { display: flex; }
+#playerWrap {
+  position: relative; background: #000;
+  border-radius: 10px; overflow: hidden;
+  max-width: 90vw; max-height: 80vh;
+}
+#playerVideo { display: block; max-width: 90vw; max-height: 80vh; }
+#playerTitle {
+  color: #fff; font-size: 13px; margin-top: 12px; opacity: 0.7;
+  max-width: 90vw; text-align: center; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+#playerClose {
+  position: absolute; top: 10px; right: 14px;
+  background: rgba(0,0,0,0.6); border: none; color: #fff;
+  font-size: 20px; cursor: pointer; border-radius: 50%;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center; z-index: 10;
+}
+#playerClose:hover { background: rgba(255,255,255,0.2); }
+.play-btn {
+  position: absolute; bottom: 6px; right: 6px;
+  background: rgba(0,0,0,0.7); border: none; color: #fff;
+  border-radius: 50%; width: 32px; height: 32px; font-size: 14px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .15s; z-index: 3;
+}
+.clip-card:hover .play-btn, .list-row:hover .play-btn { opacity: 1; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   UI POLISH  (v5.1) - visual refresh, on-demand thumbnail placeholders, hover-scrub
+   Everything below only overrides / extends the rules above; colours still come from the
+   theme variables, so light / dark / midnight all pick it up.
+   ══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px;
+  --shadow-sm: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --shadow-md: 0 8px 20px -6px rgba(16,24,40,.16), 0 3px 8px -3px rgba(16,24,40,.10);
+  --shadow-lg: 0 24px 60px -12px rgba(16,24,40,.35);
+  --sk1: #e6eaf1; --sk2: #f4f6fa;                  /* skeleton shimmer colours */
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+body.dark     { --sk1: #00235a; --sk2: #003285; --shadow-sm: 0 1px 2px rgba(0,0,0,.4); --shadow-md: 0 10px 24px -8px rgba(0,0,0,.6); }
+body.midnight { --sk1: #15151f; --sk2: #20202e; --shadow-sm: 0 1px 2px rgba(0,0,0,.5); --shadow-md: 0 10px 24px -8px rgba(0,0,0,.7); }
+
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; letter-spacing: -0.003em; }
+::selection { background: var(--accent-border); }
+button, select, input { transition: border-color .15s var(--ease), background .15s var(--ease), color .15s var(--ease), box-shadow .15s var(--ease), transform .15s var(--ease); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header + search */
+.header { background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: saturate(160%) blur(10px);
+          box-shadow: 0 1px 0 var(--border), 0 6px 18px -12px rgba(16,24,40,.25); padding: 12px 24px; position: relative; z-index: 20; }
+#searchInput { border-radius: 999px; border-width: 1.5px; background: var(--bg); box-shadow: var(--shadow-sm); padding-left: 48px; }
+#searchInput:focus { box-shadow: 0 0 0 4px var(--accent-dim), var(--shadow-sm); }
+.search-wrap svg { left: 18px; }
+.view-toggle { border-radius: var(--r-sm); background: var(--bg); padding: 2px; gap: 2px; }
+.view-btn { border-radius: 6px; padding: 6px 10px; }
+.view-btn:hover:not(.active) { background: var(--surface2); color: var(--text-bright); }
+.view-btn.active { background: var(--accent); color: #fff; box-shadow: var(--shadow-sm); }
+.theme-btn, .filter-btn, #logoutBtn { border-radius: var(--r-sm); background: var(--bg); }
+.theme-btn:hover, .filter-btn:hover, #logoutBtn:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+#editorSelect { border-radius: var(--r-sm); }
+#stageBtn { border-radius: var(--r-sm); background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #ff7a00)); color: #fff; border: 0; box-shadow: 0 6px 16px -6px var(--accent); }
+#stageBtn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 22px -8px var(--accent); }
+#stageBtn:active { transform: translateY(0); }
+.sel-pill { border-radius: 999px; }
+
+/* panels */
+.results-panel { padding: 18px 24px 28px; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.results-panel::-webkit-scrollbar { width: 8px; }
+.results-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+.results-meta { letter-spacing: .02em; text-transform: uppercase; font-size: 10.5px; }
+.facet-card, .filter-panel { border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
+.facet-chip { border-radius: 999px; }
+.pager button, .pager select { border-radius: var(--r-sm); }
+.staging-panel { box-shadow: -10px 0 30px -20px rgba(16,24,40,.35); }
+.staging-card { border-radius: var(--r-md); }
+
+/* ── GRID CARDS ── */
+.results-grid { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 18px; }
+.clip-card { border-radius: var(--r-lg); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+             box-shadow: var(--shadow-sm); transition: transform .22s var(--ease), box-shadow .22s var(--ease), border-color .15s; }
+.clip-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--accent-border); }
+.clip-card.selected { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--shadow-md); }
+.clip-thumb { position: relative; border-bottom: 0; background: var(--sk1); }
+.clip-thumb::after { content: ''; position: absolute; inset: auto 0 0 0; height: 46%; pointer-events: none; z-index: 1;
+                     background: linear-gradient(to top, rgba(0,0,0,.45), transparent); opacity: .85; transition: opacity .2s; }
+.clip-thumb img, .list-thumb img { opacity: 0; transition: opacity .35s var(--ease), transform .5s var(--ease); }
+.clip-thumb.loaded img, .list-thumb.loaded img { opacity: 1; }
+.clip-card:hover .clip-thumb.loaded img { transform: scale(1.04); }
+.clip-thumb.scrubbing img { transform: none !important; }
+.clip-thumb.scrubbing::after { opacity: .5; }
+.clip-thumb:not(.loaded)::after { opacity: 0; }
+.clip-thumb.failed .dur-badge { background: var(--surface2); color: var(--text); }
+.clip-thumb .no-thumb, .list-thumb .no-thumb { color: var(--muted); opacity: .5; font-size: 30px; }
+
+/* skeleton shimmer while an on-demand thumbnail is being made */
+.clip-thumb:not(.loaded):not(.failed), .list-thumb:not(.loaded):not(.failed) {
+  background: linear-gradient(100deg, var(--sk1) 30%, var(--sk2) 50%, var(--sk1) 70%) 0 0 / 250% 100%;
+  animation: cs-shimmer 1.3s linear infinite;
+}
+@keyframes cs-shimmer { to { background-position: -150% 0; } }
+
+.dur-badge { position: absolute; left: 8px; bottom: 8px; z-index: 2; padding: 2px 7px; border-radius: 6px;
+             background: rgba(10,14,20,.72); color: #fff; backdrop-filter: blur(4px);
+             font: 600 10.5px/1.5 'Space Mono', monospace; letter-spacing: .02em; transition: opacity .15s; pointer-events: none; }
+.clip-thumb.scrubbing .dur-badge { opacity: 0; }
+
+.clip-check { top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; z-index: 4; opacity: 0; transform: scale(.85);
+              border: 1.5px solid rgba(0,0,0,.18); background: rgba(255,255,255,.92); box-shadow: 0 2px 8px rgba(0,0,0,.28); }
+.clip-card:hover .clip-check, .clip-card.selected .clip-check { opacity: 1; transform: scale(1); }
+.clip-card.selected .clip-check { background: var(--accent); border-color: #fff; }
+.clip-card.selected .clip-check svg, .list-row.selected .list-check svg { stroke: #fff; }
+.edit-btn { z-index: 4; border-radius: 8px; }
+.clip-info { padding: 12px 14px 13px; }
+.clip-name { font-size: 12.5px; font-weight: 600; line-height: 1.38; margin-bottom: 5px; padding-right: 0;
+             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.clip-path { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; opacity: .6; }
+.clip-meta { border-top-style: dashed; padding-top: 9px; gap: 6px 10px; }
+.clip-meta-val { font-size: 10px; }
+
+/* play button (now sits on the thumbnail) */
+.play-btn { left: auto; right: 10px; bottom: 10px; top: auto; width: 34px; height: 34px; font-size: 12px; padding: 0 0 0 2px;
+            transform: scale(.8); border-radius: 50%; border: 0; color: #fff; cursor: pointer; z-index: 5;
+            background: color-mix(in srgb, var(--accent) 88%, #000); box-shadow: 0 6px 18px rgba(0,0,0,.4);
+            opacity: 0; transition: opacity .15s, transform .2s var(--ease), background .15s; }
+.clip-card:hover .play-btn, .list-row:hover .play-btn { opacity: 1; transform: scale(1); }
+.play-btn:hover { background: var(--accent); transform: scale(1.12) !important; }
+.list-thumb .play-btn { width: 22px; height: 22px; right: 4px; bottom: 4px; font-size: 8px; padding: 0 0 0 1px; }
+
+/* ── LIST ROWS ── */
+.results-list { gap: 6px; }
+.list-row { border-radius: var(--r-md); padding: 8px 14px; box-shadow: var(--shadow-sm); transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .15s, background .15s; }
+.list-row:hover { transform: translateX(2px); box-shadow: var(--shadow-md); border-color: var(--accent-border); }
+.list-row.selected { box-shadow: 0 0 0 2px var(--accent); }
+.list-thumb { position: relative; border-radius: 8px; border: 0; background: var(--sk1); }
+.list-check { border-radius: 50%; width: 18px; height: 18px; }
+.list-name { font-weight: 600; }
+.list-table-head { border-radius: var(--r-sm); }
+
+/* ── HOVER SCRUB ── */
+.scrub-layer { position: absolute; inset: 0; z-index: 2; pointer-events: none; background-repeat: no-repeat; opacity: 0; transition: opacity .12s; }
+.scrub-layer.on { opacity: 1; }
+.scrub-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 3; pointer-events: none; background: rgba(255,255,255,.28); opacity: 0; transition: opacity .12s; }
+.scrub-bar i { display: block; height: 100%; width: 0; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.scrub-time { position: absolute; left: 8px; bottom: 9px; z-index: 3; padding: 2px 7px; border-radius: 6px; pointer-events: none; opacity: 0;
+              background: rgba(10,14,20,.78); color: #fff; font: 600 10.5px/1.5 'Space Mono', monospace; transition: opacity .12s; }
+.scrub-hint { position: absolute; top: 7px; left: 8px; z-index: 3; pointer-events: none; opacity: 0; font-size: 10px; color: #fff;
+              background: rgba(10,14,20,.6); padding: 1px 6px; border-radius: 6px; transition: opacity .12s; }
+.scrubbing .scrub-bar, .scrubbing .scrub-time { opacity: 1; }
+.scrubbing.scrub-wait .scrub-hint { opacity: 1; }
+.list-thumb .scrub-time, .list-thumb .scrub-hint, .list-thumb .dur-badge { display: none; }
+.list-thumb .scrub-bar { height: 2px; }
+
+/* ── OVERLAYS ── */
+#playerModal { background: rgba(6,10,16,.82); backdrop-filter: blur(14px) saturate(120%); }
+#playerWrap { border-radius: var(--r-lg); box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255,255,255,.08); }
+#playerTitle { font-size: 13px; font-weight: 500; opacity: .85; margin-top: 14px; }
+#playerClose { top: 12px; right: 12px; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); transition: background .15s, transform .15s; }
+#playerClose:hover { background: rgba(255,255,255,.25); transform: rotate(90deg); }
+.notes-box, .login-box { border-radius: var(--r-lg); box-shadow: var(--shadow-lg); }
+.notes-box textarea, .login-box input, .login-box select, .auth-gate .login-box input { border-radius: var(--r-sm); }
+.login-box button, .notes-actions button { border-radius: var(--r-sm); }
+#toast { border-radius: 999px; box-shadow: var(--shadow-md); backdrop-filter: blur(10px); padding: 10px 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+</style>
+<style id="v1-design">
+.header{backdrop-filter:blur(12px);box-shadow:var(--shadow-sm);padding-top:10px;padding-bottom:10px;gap:14px}
+.search-wrap input{height:44px;border-radius:999px;padding-left:44px;font-size:15px;border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.search-wrap input:focus{outline:none;border-color:var(--blue-bright);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue-bright) 22%,transparent)}
+.filter-panel{border-right:1px solid var(--border);background:var(--surface)}
+.filter-btn{border-radius:var(--r-sm);min-height:34px;transition:background .15s var(--ease)}
+.filter-btn:hover{background:var(--surface2)}
+.clip-card{border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);overflow:hidden;transition:box-shadow .2s var(--ease),border-color .2s var(--ease),transform .2s var(--ease)}
+.clip-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color:var(--accent-border)}
+.clip-name{font-weight:600;color:var(--text-bright);line-height:1.35}
+.clip-path{color:var(--muted);font-size:12px}
+.clip-tag{border-radius:999px;padding:2px 9px}
+button{cursor:pointer} :focus-visible{outline:2px solid var(--blue-bright);outline-offset:2px}
+[title="Daily indexer schedule"]{display:none!important}
+.v1-badge{position:fixed;right:10px;bottom:8px;font-size:11px;color:var(--muted);z-index:5;pointer-events:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<body>
+<div class="v1-badge">ClipStage 1.0.16</div>
+
+<!-- LOGIN OVERLAY -->
+<div class="auth-gate" id="authGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <form class="login-box" id="authForm">
+    <h2 id="authTitle">Clip Stage Viz Login</h2>
+    <p>Sign in with your newsroom account to continue.</p>
+    <label for="authEmail">Email</label>
+    <input id="authEmail" name="email" type="email" autocomplete="username" required>
+    <label for="authPassword">Password</label>
+    <input id="authPassword" name="password" type="password" autocomplete="current-password" required>
+    <div id="authError" class="auth-error" role="alert" aria-live="polite"></div>
+    <button id="authSubmit" type="submit">Sign in</button>
+  </form>
+</div>
+
+<!-- MAIN HEADER -->
+<div class="header">
+  <img class="header-logo" src="data:image/png;base64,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" alt="Clip Stage Viz">
+  <div class="brand">
+    <div class="brand-title">CLIP STAGE VIZ</div>
+    <div class="brand-sub">Search &bull; Manage &bull; Edit</div>
+  </div>
+
+  <div class="search-wrap">
+    <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input id="searchInput" type="text" placeholder="Search clips — filename, tag, category…" autocomplete="off"
+      oninput="onSearch(this.value)">
+  </div>
+
+  <div class="header-right">
+    <!-- Theme selector (#11) -->
+    <select id="themeSelect" onchange="applyThemeByName(this.value)" title="Choose theme" style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:11px;padding:6px 8px;cursor:pointer;outline:none;">
+      <option value="light">☀ Light</option>
+      <option value="dark">🌙 Dark</option>
+      <option value="midnight">🌑 Midnight</option>
+    </select>
+
+    <!-- View toggle -->
+    <div class="view-toggle">
+      <button class="view-btn active" id="gridViewBtn" onclick="setView('grid')" title="Grid view">
+        <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M1 2.5A1.5 1.5 0 012.5 1h3A1.5 1.5 0 017 2.5v3A1.5 1.5 0 015.5 7h-3A1.5 1.5 0 011 5.5v-3zM9 2.5A1.5 1.5 0 0110.5 1h3A1.5 1.5 0 0115 2.5v3A1.5 1.5 0 0113.5 7h-3A1.5 1.5 0 019 5.5v-3zM1 10.5A1.5 1.5 0 012.5 9h3A1.5 1.5 0 017 10.5v3A1.5 1.5 0 015.5 15h-3A1.5 1.5 0 011 13.5v-3zM9 10.5A1.5 1.5 0 0110.5 9h3A1.5 1.5 0 0115 10.5v3A1.5 1.5 0 0113.5 15h-3A1.5 1.5 0 019 13.5v-3z"/>
+        </svg>
+      </button>
+      <button class="view-btn" id="listViewBtn" onclick="setView('list')" title="List view">
+        <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+          <path fill-rule="evenodd" d="M2.5 12a.5.5 0 01.5-.5h10a.5.5 0 010 1H3a.5.5 0 01-.5-.5zm0-4a.5.5 0 01.5-.5h10a.5.5 0 010 1H3a.5.5 0 01-.5-.5zm0-4a.5.5 0 01.5-.5h10a.5.5 0 010 1H3a.5.5 0 01-.5-.5z"/>
+        </svg>
+      </button>
+    </div>
+
+    <span id="selPill" class="sel-pill">0 selected</span>
+
+    <!-- Clear Selection (#12) -->
+    <button id="clearSelBtn" onclick="clearSelection()" style="display:none;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);padding:7px 12px;font-size:12px;cursor:pointer;" title="Deselect all">✕ Clear</button>
+
+    <!-- Bulk Notes (#4) -->
+    <button id="bulkNotesBtn" onclick="openBulkNotesModal()">
+      📝 Note All
+    </button>
+
+    <!-- Remove from Index (#5) -->
+    <button id="removeBtn" onclick="removeSelected()">
+      🗑 Remove
+    </button>
+
+    <button id="stageBtn" onclick="stageSelected()">⬇ Stage Clips</button>
+    <button id="clearBtn" onclick="clearStaging()">Clear Staging</button>
+
+    <a target="clipstage-manage" href="/manage" style="color:var(--muted);font-size:12px">Manage</a>
+    <!-- Indexer button (#10) -->
+    <button id="indexerBtn" onclick="runIndexer()" title="Refresh clip index" style="background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);padding:7px 10px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      Sync Index
+    </button>
+  </div>
+
+  <!-- user / editor: top row, right of search -->
+  <div class="header-user">
+    <div class="editor-wrap">
+      <span class="editor-label">EDITOR</span>
+      <select id="editorSelect" onchange="onEditorChange(this.value)"></select>
+    </div>
+    <div id="userBox" class="user-box" hidden>
+      <span id="userEmail" class="user-email"></span>
+      <span id="userRole" class="user-role"></span>
+      <button id="logoutBtn" type="button" onclick="clipstageLogout()" title="Sign out of Clip Stage Viz">Log out</button>
+    </div>
+  </div>
+
+  <div id="indexerStatus" class="indexer-status" title="Daily indexer schedule">
+      Indexer: <strong>status unavailable</strong>
+    </div>
+</div>
+
+<!-- Filter Panel (#3) — always visible, no toggle click needed -->
+<div class="filter-panel open" id="filterPanel">
+  <div class="filter-row">
+    <div class="filter-group">
+      <label>RANK BY</label>
+      <select id="rankBy" onchange="onRankChange()" title="Decides which clips make the top results and in what order">
+        <option value="">Best match (popular first)</option>
+        <option value="relevance">Closest match</option>
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="most_used">Most used</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>VOLUME</label>
+      <select id="filterVolume" onchange="onVolumeFilterChange()">
+        <option value="">All volumes</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>FOLDER</label>
+      <select id="filterFolder" onchange="applyFilters()">
+        <option value="">All folders</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>TYPE</label>
+      <select id="filterExt" onchange="applyFilters()">
+        <option value="">All types</option>
+        <option value="MXF">MXF</option>
+        <option value="MP4">MP4</option>
+        <option value="MOV">MOV</option>
+        <option value="AVI">AVI</option>
+        <option value="MKV">MKV</option>
+        <option value="R3D">R3D</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>MIN SIZE (MB)</label>
+      <input type="number" id="filterSizeMin" min="0" placeholder="0" onchange="applyFilters()">
+    </div>
+    <div class="filter-group">
+      <label>MAX SIZE (MB)</label>
+      <input type="number" id="filterSizeMax" min="0" placeholder="∞" onchange="applyFilters()">
+    </div>
+    <button class="filter-reset" onclick="resetFilters()">✕ Reset</button>
+  </div>
+</div>
+
+<div class="body">
+  <!-- Results -->
+  <div class="results-panel" id="resultsPanel">
+    <div class="state-screen" id="emptyState">
+      <div class="icon">🎬</div>
+      <div class="title">Search the archive</div>
+      <div class="sub">Type a filename, category, or keyword to find MXF clips</div>
+    </div>
+    <div id="resultsMeta" class="results-meta" style="display:none"></div>
+    <details id="facetCard" class="facet-card" open></details>
+    <div id="pagerTop" class="pager"></div>
+    <!-- Grid view container -->
+    <div id="resultsGrid" class="results-grid"></div>
+    <!-- List view column header (sortable) -->
+    <div id="listTableHead" class="list-table-head" style="display:none">
+      <span></span><span></span>
+      <button class="col-sort" data-field="name" onclick="sortByColumn('name')">
+        NAME
+        <svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+      <span style="font-size:10px">DURATION</span>
+      <button class="col-sort" data-field="date" onclick="sortByColumn('date')" title="Sort by date">
+        DATE
+        <svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+      <button class="col-sort" data-field="size" onclick="sortByColumn('size')">
+        SIZE
+        <svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+      <span style="font-size:10px">CATEGORY</span>
+      <span style="font-size:10px">VOLUME</span>
+      <span style="font-size:10px">EXT</span>
+      <button class="col-sort" data-field="use_count" onclick="sortByColumn('use_count')" title="Most staged">
+        ★
+        <svg width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+      <span></span>
+    </div>
+    <!-- List view container -->
+    <div id="resultsList" class="results-list" style="display:none"></div>
+    <div id="pagerBottom" class="pager"></div>
+  </div>
+
+  <!-- Staging sidebar -->
+  <div class="staging-panel">
+    <div class="staging-header">
+      <div class="staging-title">MY STAGING</div>
+      <div class="staging-sub" id="stagingEditorName">Select your name to begin</div>
+    </div>
+    <button id="openFinderBtn" onclick="openFinder()">📂 Open in Finder</button>
+    <div id="stgSelBar"><a onclick="stgSelectAll()">Select all</a><a onclick="stgClearSel()">Clear</a><span id="stgSelCount">Click cards to select several, then drag</span></div>
+    <div class="staging-list" id="stagingList">
+      <div class="staging-empty" id="stagingHint">Stage clips here, then drag from<br><strong>/Volumes/staging/[name]/</strong><br>into FCP → Leave in Place</div>
+    </div>
+    <div class="staging-footer">
+      <div class="staging-path">
+        <strong>YOUR FOLDER</strong>
+        <span id="stagingPathPrefix">/Volumes/staging/</span><span id="stagingEditorSlug">—</span><span id="stagingPathSuffix">/</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- Notes / Metadata edit modal -->
+<div id="notesOverlay" onclick="if(event.target===this) closeNotesModal()">
+  <div class="notes-box" style="width:500px">
+    <h3 id="notesClipName"></h3>
+    <div class="notes-sub" id="notesConflictBanner" style="color:var(--red);display:none;margin-bottom:8px"></div>
+    <div class="notes-sub">Notes</div>
+    <textarea id="notesTextarea" maxlength="5000" placeholder="Add a note for this clip…"></textarea>
+    <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1.5px;margin-bottom:4px">TAGS</div>
+        <input id="metaTags" type="text" placeholder="vijay, speech, chennai, 2024"
+          style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text-bright);font-family:'Inter',sans-serif;font-size:12px;padding:7px 10px;outline:none;box-sizing:border-box">
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1.5px;margin-bottom:4px">REPORTER</div>
+        <input id="metaReporter" type="text" placeholder="Reporter name"
+          style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text-bright);font-family:'Inter',sans-serif;font-size:12px;padding:7px 10px;outline:none;box-sizing:border-box">
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1.5px;margin-bottom:4px">LOCATION</div>
+        <input id="metaLocation" type="text" placeholder="Chennai, Delhi…"
+          style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text-bright);font-family:'Inter',sans-serif;font-size:12px;padding:7px 10px;outline:none;box-sizing:border-box">
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:1.5px;margin-bottom:4px">DESCRIPTION</div>
+        <input id="metaDesc" type="text" placeholder="Brief description…"
+          style="width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text-bright);font-family:'Inter',sans-serif;font-size:12px;padding:7px 10px;outline:none;box-sizing:border-box">
+      </div>
+    </div>
+    <div id="metaUpdatedBy" style="font-size:10px;color:var(--muted);margin-top:10px;font-family:'Space Mono',monospace"></div>
+    <div class="notes-actions">
+      <button class="notes-cancel" onclick="closeNotesModal()">Cancel</button>
+      <button class="notes-save" id="notesSaveBtn" onclick="saveNotes()">💾 Save to NAS</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Notes modal (#4) -->
+<div id="bulkNotesOverlay" onclick="if(event.target===this) closeBulkNotesModal()">
+  <div class="notes-box">
+    <h3 id="bulkNotesTitle">Add note to selected clips</h3>
+    <div class="notes-sub" id="bulkNotesSub"></div>
+    <textarea id="bulkNotesTextarea" maxlength="5000" placeholder="Note to apply to all selected clips…"></textarea>
+    <div class="notes-actions">
+      <button class="notes-cancel" onclick="closeBulkNotesModal()">Cancel</button>
+      <button class="notes-save" id="bulkNotesSaveBtn" onclick="saveBulkNotes()">Save All</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard shortcut hint -->
+<div class="kbd-hint"><kbd>Ctrl K</kbd> search &nbsp; <kbd>Esc</kbd> clear &nbsp; <kbd>↑↓←→</kbd> navigate &nbsp; <kbd>Space</kbd> select &nbsp; <kbd>Enter</kbd> stage &nbsp; <kbd>Ctrl O</kbd> open folder</div>
+
+<script>
+const API = '';
+let currentEditor = '';
+let selected = new Set();
+let searchTimer = null;
+let currentView = 'grid'; // 'grid' | 'list'
+let lastHits = [];
+let originalHits = [];  // unsorted copy to restore default order
+let sortField = 'none';
+// Pagination: results are fetched in one go (so sort + filters work across ALL hits) and
+// shown PAGE_SIZE at a time. Allowed sizes: 250 (default), 500 or 2000.
+const PAGE_SIZES = [250, 500, 2000];
+let pageSize = (() => { try { const v = parseInt(localStorage.getItem('clipstage_page_size'), 10); return PAGE_SIZES.includes(v) ? v : 250; } catch (e) { return 250; } })();
+let curPage = 1;
+let sortDir = 'desc';
+let editingClipId = null;
+// Selection is tracked by file path, but bulk-notes / remove need clip IDs.
+const pathToId = new Map();
+function selectedIds() { return [...selected].map(p => pathToId.get(p)).filter(Boolean); }
+function isAdminRole() { return localStorage.getItem('clipstage_token_role') === 'admin'; }
+const authGate = document.getElementById('authGate');
+const authForm = document.getElementById('authForm');
+const authEmail = document.getElementById('authEmail');
+const authPassword = document.getElementById('authPassword');
+const authError = document.getElementById('authError');
+const authSubmit = document.getElementById('authSubmit');
+const nativeFetch = window.fetch.bind(window);
+let appStarted = false;
+
+function getStoredSession() {
+  const expiresAt = Number(localStorage.getItem('clipstage_token_exp') || 0) * 1000;
+  const validThrough = localStorage.getItem('clipstage_token_valid_through');
+  const role = localStorage.getItem('clipstage_token_role');
+  if (!validThrough || expiresAt <= Date.now() || !['admin', 'editor'].includes(role)) return null;
+  return true;
+}
+
+function clearStoredSession() {
+  ['clipstage_token', 'clipstage_token_exp', 'clipstage_token_user', 'clipstage_token_role', 'clipstage_token_valid_through']
+    .forEach(key => localStorage.removeItem(key));
+}
+
+function showAuthGate(message, clearCookie = false) {
+  clearTimeout(refreshTimer);
+  clearStoredSession();
+  window.clipstageAuthenticated = false;
+  authGate.hidden = false;
+  authError.textContent = message || 'Sign in with your newsroom account to continue.';
+  authPassword.value = '';
+  if (clearCookie) nativeFetch('/auth/logout', { method: 'POST' }).catch(() => {});
+  if (window.clipstageStopIndexerStatus) window.clipstageStopIndexerStatus();
+  requestAnimationFrame(() => authEmail.focus());
+}
+
+// ── SILENT SESSION REFRESH ────────────────────────────────────────────────────
+// The access token lives ~1 hour. A long-lived refresh cookie (HttpOnly, only sent to /auth/*)
+// lets us get a new one without asking for the password again.
+let refreshPromise = null;
+let refreshTimer = null;
+const REFRESH_EARLY_SECONDS = 120;   // renew this long before the access token runs out
+
+function storeSessionResult(result) {
+  localStorage.removeItem('clipstage_token');
+  localStorage.setItem('clipstage_token_exp', String(Math.floor(Date.now() / 1000) + result.expires_in));
+  localStorage.setItem('clipstage_token_user', result.username || localStorage.getItem('clipstage_token_user') || '');
+  localStorage.setItem('clipstage_token_role', result.role);
+  localStorage.setItem('clipstage_token_valid_through', result.valid_through);
+}
+
+// Resolves to 'ok' (new token stored), 'denied' (must sign in again) or 'error' (network / server
+// hiccup - the session may still be fine, so do NOT sign the person out for this).
+function refreshSession() {
+  if (refreshPromise) return refreshPromise;           // several requests failing at once share one refresh
+  refreshPromise = (async () => {
+    try {
+      const res = await nativeFetch('/auth/refresh', { method: 'POST', headers: { 'X-ClipStage-CSRF': '1' } });
+      if (res.status === 401 || res.status === 403) return 'denied';
+      if (!res.ok) return 'error';
+      storeSessionResult(await res.json());
+      scheduleRefresh();
+      return 'ok';
+    } catch (e) {
+      return 'error';
+    }
+  })();
+  const clear = () => { refreshPromise = null; };
+  refreshPromise.then(clear, clear);
+  return refreshPromise;
+}
+
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  const msLeft = Number(localStorage.getItem('clipstage_token_exp') || 0) * 1000 - Date.now();
+  if (msLeft <= 0) return;
+  // Normally 2 minutes early; for very short token lifetimes, halfway through.
+  const wait = Math.max(5000, Math.min(msLeft - REFRESH_EARLY_SECONDS * 1000, msLeft / 2));
+  refreshTimer = setTimeout(async () => {
+    if (!window.clipstageAuthenticated) return;
+    const r = await refreshSession();
+    if (r === 'denied') showAuthGate('Your session ended. Please sign in again.', true);
+    else if (r === 'error') { clearTimeout(refreshTimer); refreshTimer = setTimeout(scheduleRefresh, 30000); }
+  }, wait);
+}
+
+// Timers are paused while a laptop sleeps or a tab is in the background, so also check on return.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !window.clipstageAuthenticated) return;
+  const msLeft = Number(localStorage.getItem('clipstage_token_exp') || 0) * 1000 - Date.now();
+  if (msLeft < REFRESH_EARLY_SECONDS * 1000) {
+    refreshSession().then(r => { if (r === 'denied') showAuthGate('Your session ended. Please sign in again.', true); });
+  }
+});
+
+const publicFetchPaths = new Set(['/', '/health', '/auth/login', '/auth/logout', '/auth/refresh', '/static/indexer_status.js']);
+window.fetch = async function(input, init) {
+  const requestUrl = new URL(input instanceof Request ? input.url : input, window.location.href);
+  const isPublicRequest = requestUrl.origin !== window.location.origin || publicFetchPaths.has(requestUrl.pathname);
+  let requestInit = init;
+  if (requestUrl.origin === window.location.origin) {
+    // CSRF defence: a page on another site cannot add this header to a request to us.
+    const headers = new Headers((init && init.headers) || (input instanceof Request ? input.headers : undefined) || {});
+    headers.set('X-ClipStage-CSRF', '1');
+    requestInit = Object.assign({}, init || {}, { headers });
+  }
+  const retryInput = (input instanceof Request && !isPublicRequest) ? input.clone() : input;
+  let response = await nativeFetch(input, requestInit);
+  if (response.status === 401 && !isPublicRequest) {
+    // Access token ran out: renew it quietly and repeat the request once.
+    const outcome = await refreshSession();
+    if (outcome === 'ok') {
+      response = await nativeFetch(retryInput, requestInit);
+    } else if (outcome === 'denied') {
+      showAuthGate('Your session expired or is no longer active. Please sign in again.', true);
+      return response;
+    }
+    if (response.status === 401 && outcome === 'ok') {
+      showAuthGate('Your session expired or is no longer active. Please sign in again.', true);
+    }
+  }
+  return response;
+};
+
+// Header: who is signed in + Log out. Always rendered here (not by indexer_status.js).
+function renderUserBox() {
+  const box = document.getElementById('userBox');
+  if (!box) return;
+  const email = localStorage.getItem('clipstage_token_user');
+  const role = localStorage.getItem('clipstage_token_role');
+  if (!getStoredSession() || !email) { box.hidden = true; return; }
+  document.getElementById('userEmail').textContent = email;
+  const r = document.getElementById('userRole');
+  r.textContent = role;
+  r.className = 'user-role ' + role;
+  box.hidden = false;
+}
+
+// The server is the source of truth for the account and its role (GET /auth/me).
+// Refresh the saved copy so the header and the admin-only controls always match it.
+async function syncSessionFromServer() {
+  try {
+    const res = await fetch('/auth/me', { cache: 'no-store' });
+    if (res.ok) {
+      const d = await res.json();
+      if (d && d.role) {
+        localStorage.setItem('clipstage_token_user', d.username || '');
+        localStorage.setItem('clipstage_token_role', d.role);
+        localStorage.setItem('clipstage_token_valid_through', d.valid_through || '');
+      }
+    }
+  } catch (e) { /* offline: keep what we have */ }
+  renderUserBox();
+  if (window.clipstageRefreshIndexerAuth) window.clipstageRefreshIndexerAuth();
+  if (typeof updateSelectionUI === 'function') updateSelectionUI();
+}
+
+function startClipstageApp() {
+  authGate.hidden = true;
+  authError.textContent = '';
+  window.clipstageAuthenticated = true;
+  if (!appStarted) {
+    appStarted = true;
+    init();
+  }
+  renderUserBox();
+  scheduleRefresh();
+  syncSessionFromServer();
+  if (window.clipstageRefreshIndexerAuth) window.clipstageRefreshIndexerAuth();
+  if (window.clipstageStartIndexerStatus) window.clipstageStartIndexerStatus();
+}
+
+window.clipstageShowLogin = function() {
+  authGate.hidden = false;
+  requestAnimationFrame(() => authEmail.focus());
+};
+window.clipstageLogout = async function() {
+  // Ask the server to end the session (clears the cookie and revokes it at Supabase),
+  // wipe what this browser saved, then reload so no clip data stays on screen.
+  clearTimeout(refreshTimer);
+  try { await nativeFetch('/auth/logout', { method: 'POST' }); } catch (e) { /* still sign out locally */ }
+  clearStoredSession();
+  try { sessionStorage.setItem('clipstage_signed_out', '1'); } catch (e) {}
+  window.location.reload();
+};
+
+authForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  authError.textContent = '';
+  authSubmit.disabled = true;
+  authSubmit.textContent = 'Signing in...';
+  try {
+    const response = await nativeFetch('/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: authEmail.value.trim(), password: authPassword.value })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || 'Sign-in failed');
+    storeSessionResult(result);
+    authPassword.value = '';
+    if (appStarted) {
+      window.location.reload();
+      return;
+    }
+    startClipstageApp();
+  } catch (error) {
+    authError.textContent = error.message || 'Sign-in failed';
+  } finally {
+    authSubmit.disabled = false;
+    authSubmit.textContent = 'Sign in';
+  }
+});
+
+// ── VIDEO PLAYER ──────────────────────────────────────────────────────────────
+function playClip(uid, filename, start) {
+  const modal = document.getElementById('playerModal');
+  const video = document.getElementById('playerVideo');
+  const t = Math.max(0, Math.floor(Number(start) || 0));
+  const mm = Math.floor(t / 60), ss = String(t % 60).padStart(2, '0');
+  document.getElementById('playerTitle').textContent = t ? `${filename}  ·  from ${mm}:${ss}` : filename;
+  video.onerror = () => showToast('Preview unavailable — too many previews are playing, or the file is offline', 'error');
+  video.src = `${API}/stream/${uid}${t ? '?start=' + t : ''}`;
+  modal.classList.add('open');
+}
+function closePlayer() {
+  const v = document.getElementById('playerVideo');
+  v.pause(); v.src = '';
+  document.getElementById('playerModal').classList.remove('open');
+}
+// Escape-to-close is handled in the main keyboard-shortcuts listener below
+// (checking playerModal's state there, before anything else touches it,
+// avoids a race between two separate Escape handlers).
+
+// ── PLAY BUTTON (event delegation) ───────────────────────────────────────────
+document.addEventListener('mouseover', function(e) {
+  const card = e.target.closest('.clip-card, .list-row');
+  if (!card) return;
+  const uid = card.dataset.uid;
+  const fname = card.dataset.fname;
+  if (!uid) return;
+
+  // Grid cards: overlay bottom-right of the whole card (sits over the thumb).
+  // List rows: overlay the small thumbnail itself, sized to fit — appending
+  // to the row would float the button off in the corner of the metadata
+  // columns instead of on the thumbnail.
+  const isList = card.classList.contains('list-row');
+  const container = card.querySelector(isList ? '.list-thumb' : '.clip-thumb');
+  if (!container || container.querySelector('.play-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.className = 'play-btn';
+  btn.innerHTML = '&#9654;';
+  btn.title = 'Play preview';
+  btn.onclick = function(ev) {
+    ev.stopPropagation();
+    playClip(uid, fname, parseFloat(card.dataset.scrubT) || 0);   // starts where the hover-scrub stopped
+  };
+  container.style.position = 'relative';
+  container.appendChild(btn);
+});
+
+// ── INDEXER STATUS ─────────────────────────────────────────────────────────
+function formatIndexerDuration(seconds) {
+  if (seconds === null || seconds === undefined) return '—';
+  const total = Math.round(Number(seconds));
+  if (total < 60) return `${total}s`;
+  return `${Math.floor(total / 60)}m ${total % 60}s`;
+}
+
+function formatIndexerDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+async function loadIndexerStatus() {
+  const statusEl = document.getElementById('indexerStatus');
+
+  try {
+    const res = await fetch(`${API}/admin/index-status`, {
+      cache: 'no-store'
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const s = await res.json();
+
+    if (s.state === 'running') {
+      statusEl.className = 'indexer-status running';
+
+      const started = s.started_at
+        ? formatIndexerDate(s.started_at * 1000)
+        : 'now';
+
+      statusEl.innerHTML =
+        `Indexer: <strong>running now</strong> · ${started}`;
+      return;
+    }
+
+    if (s.state === 'error' || s.state === 'stalled') {
+      statusEl.className = 'indexer-status error';
+
+      statusEl.innerHTML =
+        `Indexer: <strong>${escapeHtml(s.state)}</strong>` +
+        (s.message ? ` · ${escapeHtml(s.message)}` : '');
+      return;
+    }
+
+    if (s.last_finished_at) {
+      statusEl.className = 'indexer-status idle';
+
+      statusEl.innerHTML =
+        `Indexer: <strong>idle</strong> <span class="last-run">Last run: ` +
+        `${formatIndexerDate(s.last_finished_at * 1000)}` +
+        (s.last_duration_s != null
+          ? ` · took ${formatIndexerDuration(s.last_duration_s)}`
+          : '') +
+        (s.last_warning
+          ? ` · <span style="color:#f5a524" title="${escapeHtml(s.last_warning)}">⚠ warning — hover</span>`
+          : '') +
+        (s.last_total != null
+          ? ` · ${s.last_total.toLocaleString()} clips`
+          : '') +
+        `</span>`;
+      return;
+    }
+
+    statusEl.className = 'indexer-status';
+    statusEl.textContent = 'Indexer: no runs recorded';
+
+  } catch (e) {
+    statusEl.textContent = 'Indexer: status unavailable';
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+async function init() {
+  try {
+    const cfg = await (await fetch(`${API}/config`)).json();
+    CLIPSTAGE_SMB_HOST = cfg.smb_host || '';
+    CLIPSTAGE_SHARE = cfg.share_name || 'staging';
+  } catch (e) { /* optional */ }
+  applyClientPlatformText();
+  try {
+    const res = await fetch(`${API}/editors`);
+    const data = await res.json();
+    const editors = data.editors || [];
+    const editorSel = document.getElementById('editorSelect');
+    if (editorSel) {
+      editorSel.innerHTML = '<option value="">— Select your name —</option>';
+      editors.forEach(name => {
+        const option = document.createElement('option');
+        option.value = name;
+        option.textContent = name;
+        editorSel.appendChild(option);
+      });
+    }
+  } catch(e) {
+    showToast('Cannot reach Clip Stage Viz server', 'error');
+  }
+  loadVolumeFacet();
+  loadIndexerStatus();
+  setInterval(loadIndexerStatus, 30000);
+}
+
+
+// Draws attention to the editor dropdown when someone tries to do
+// something (stage / clear / remove / notes) before picking their name.
+let editorAlertTimer;
+function flashEditorSelect() {
+  const sel = document.getElementById('editorSelect');
+  sel.classList.remove('name-alert');
+  void sel.offsetWidth; // restart the animation even if it's already mid-blink
+  sel.classList.add('name-alert');
+  clearTimeout(editorAlertTimer);
+  editorAlertTimer = setTimeout(() => sel.classList.remove('name-alert'), 1600);
+}
+
+function onEditorChange(val) {
+  currentEditor = val;
+  document.getElementById('stagingEditorName').textContent = val || 'Select your name';
+  document.getElementById('stagingEditorSlug').textContent = val || '—';
+  if (val) {
+    document.getElementById('openFinderBtn').classList.add('visible');
+    loadStaging();
+  } else {
+    document.getElementById('openFinderBtn').classList.remove('visible');
+  }
+}
+
+// ── VIEW TOGGLE ───────────────────────────────────────────────────────────
+function setView(v) {
+  currentView = v;
+  document.getElementById('gridViewBtn').classList.toggle('active', v === 'grid');
+  document.getElementById('listViewBtn').classList.toggle('active', v === 'list');
+  document.getElementById('resultsGrid').style.display = v === 'grid' ? 'grid' : 'none';
+  document.getElementById('resultsList').style.display = v === 'list' ? 'flex' : 'none';
+  // Only show list header when there are results
+  document.getElementById('listTableHead').style.display = (v === 'list' && lastHits.length) ? 'grid' : 'none';
+  if (lastHits.length) renderClips(lastHits);
+}
+
+// ── SORT (click a column header) ────────────────────────────────────────────
+function sortByColumn(field) {
+  if (sortField === field) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortField = field;
+    sortDir = (field === 'name') ? 'asc' : 'desc';
+  }
+  document.querySelectorAll('.col-sort').forEach(btn => {
+    const isActive = btn.dataset.field === sortField;
+    btn.classList.toggle('active', isActive);
+    btn.classList.toggle('desc', isActive && sortDir === 'desc');
+  });
+  curPage = 1;
+  sortAndRender();
+}
+
+function sortAndRender() {
+  if (!lastHits.length) return;
+  let hits;
+  if (sortField === 'size') {
+    hits = [...originalHits].sort((a, b) => {
+      const av = a.size_mb || 0, bv = b.size_mb || 0;
+      return sortDir === 'asc' ? av - bv : bv - av;
+    });
+  } else if (sortField === 'name') {
+    hits = [...originalHits].sort((a, b) => {
+      const cmp = (a.filename || '').localeCompare(b.filename || '');
+      return sortDir === 'asc' ? cmp : -cmp;
+    });
+  } else if (sortField === 'use_count') {
+    hits = [...originalHits].sort((a, b) => {
+      const av = a.use_count || 0, bv = b.use_count || 0;
+      return sortDir === 'asc' ? av - bv : bv - av;
+    });
+  } else if (sortField === 'date') {
+    hits = [...originalHits].sort((a, b) => {
+      const av = a.date || '', bv = b.date || '';
+      return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+  } else {
+    hits = [...originalHits];
+  }
+  lastHits = hits;
+  renderClips(hits);
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────────────
+function onSearch(val) {
+  clearTimeout(searchTimer);
+  if (!val.trim()) { showEmpty(); return; }
+  searchTimer = setTimeout(() => doSearch(val.trim()), 280);
+}
+
+async function doSearch(q) {
+  kbFocusIdx = -1;
+  curPage = 1;
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('resultsMeta').style.display = 'flex';
+  document.getElementById('resultsMeta').innerHTML = '<span class="spinner"></span>&nbsp; Searching…';
+  document.getElementById('resultsGrid').innerHTML = '';
+  document.getElementById('resultsList').innerHTML = '';
+  renderPager(0, 1, 0);
+  renderFacets(null);
+  try {
+    // Pre-scope by the currently selected volume (if any) — cheaper scan
+    // server-side, on top of the Typesense candidate-narrowing it already does.
+    const vol = document.getElementById('filterVolume').value;
+    let url = `${API}/search?q=${encodeURIComponent(q)}`;
+    if (vol) url += `&volume=${encodeURIComponent(vol)}`;
+    const rank = document.getElementById('rankBy').value;
+    if (rank) url += `&sort=${encodeURIComponent(rank)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    document.getElementById('resultsMeta').textContent = `${data.total.toLocaleString()} clips found` +
+      (data.truncated ? ` — showing the first ${data.shown.toLocaleString()}, add a word to narrow it down` : '');
+    if (!data.hits.length) {
+      document.getElementById('resultsGrid').innerHTML =
+        `<div style="grid-column:1/-1;color:var(--muted);font-size:13px;padding:24px 0">No clips matched "${escapeHtml(q)}"</div>`;
+      document.getElementById('resultsList').innerHTML =
+        `<div style="color:var(--muted);font-size:13px;padding:24px 0">No clips matched "${escapeHtml(q)}"</div>`;
+      lastHits = []; originalHits = [];
+      return;
+    }
+    renderFacets(data.facets);
+    data.hits.forEach(h => { if (h.path && h.id) pathToId.set(h.path, h.id); });
+    lastHits = data.hits;
+    originalHits = data.hits.slice();
+    populateFilterFolders(data.hits);
+    sortAndRender();
+  } catch(e) {
+    document.getElementById('resultsMeta').textContent = 'Search failed';
+    showToast('Search error — check server', 'error');
+  }
+}
+
+// Volume dropdown is populated once (all volumes, independent of whatever
+// the current — possibly volume-scoped — search results contain), so
+// switching volumes is never limited to "volumes seen in this result set".
+async function loadVolumeFacet() {
+  try {
+    const res = await fetch(`${API}/facets/volumes`);
+    const data = await res.json();
+    const sel = document.getElementById('filterVolume');
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">All volumes</option>' +
+      (data.volumes || []).map(v => `<option value="${escapeHtml(v)}"${v===cur?' selected':''}>${escapeHtml(v)}</option>`).join('');
+  } catch(e) { /* silent — dropdown just stays as-is */ }
+}
+
+function thumbUrl(clip) {
+  if (clip.id) return `${API}/thumb/${clip.id}`;
+  return null;
+}
+
+// Thumbnails are generated on demand (first request makes the JPEG), so a slow NAS can answer
+// 503 "busy" or take a few seconds. Show a shimmer meanwhile and retry twice before giving up.
+function thumbLoaded(img) {
+  if (img.parentNode) { img.parentNode.classList.remove('failed'); img.parentNode.classList.add('loaded'); }
+}
+function thumbError(img) {
+  const n = +img.dataset.try || 0;
+  const src = img.dataset.src || '';
+  if (n < 2 && src) {
+    img.dataset.try = n + 1;
+    setTimeout(() => { if (img.isConnected) img.src = src + (src.includes('?') ? '&' : '?') + 'r=' + (n + 1); }, 2500 * (n + 1));
+    return;
+  }
+  img.style.display = 'none';
+  if (img.parentNode) img.parentNode.classList.add('failed');
+  if (img.nextElementSibling) img.nextElementSibling.style.display = 'flex';
+}
+
+// ── STAR BADGE (use_count → visual tier) ──────────────────────────────────────
+function starBadge(use_count) {
+  const n = use_count || 0;
+  if (n <= 0)  return '';
+  if (n < 5)   return `<span class="star-badge tier1" title="Staged ${n}×">★</span>`;
+  if (n < 15)  return `<span class="star-badge tier2" title="Staged ${n}×">★★</span>`;
+  return             `<span class="star-badge tier3" title="Staged ${n}×">★★★</span>`;
+}
+
+function renderClips(clips, resetPage) {
+  if (resetPage) curPage = 1;
+  const pages = Math.max(1, Math.ceil(clips.length / pageSize));
+  if (curPage > pages) curPage = pages;
+  if (curPage < 1) curPage = 1;
+  const start = (curPage - 1) * pageSize;
+  renderClipsRaw(clips.slice(start, start + pageSize));
+  renderPager(clips.length, pages, start);
+  kbFocusIdx = -1;
+}
+
+// Small summary card: how many matches per Volume / Type / Folder. Counts come from the
+// server and cover ALL matches (not just the ones loaded), so they can exceed what is listed.
+function renderFacets(facets) {
+  const el = document.getElementById('facetCard');
+  const groups = [['volume', 'Volume', 99], ['ext', 'Type', 99], ['folder', 'Folder', 12]];
+  let rows = '';
+  groups.forEach(([key, label, cap]) => {
+    const vals = (facets && facets[key]) || [];
+    if (!vals.length) return;
+    const chips = vals.slice(0, cap).map(v =>
+      `<button class="facet-chip click" data-fk="${key}" data-fv="${escapeHtml(v.value)}" title="Filter to ${escapeHtml(v.value)}">${escapeHtml(v.value)}<b>${v.count.toLocaleString()}</b></button>`
+    ).join('');
+    const more = vals.length > cap ? `<span class="facet-chip">+${vals.length - cap} more</span>` : '';
+    rows += `<div class="facet-row"><span class="fl">${label}</span>${chips}${more}</div>`;
+  });
+  el.innerHTML = rows ? `<summary>Matches by column</summary>${rows}` : '';
+  el.classList.toggle('show', !!rows);
+}
+
+document.addEventListener('click', e => {
+  const chip = e.target.closest && e.target.closest('.facet-chip[data-fk]');
+  if (!chip) return;
+  const key = chip.dataset.fk, val = chip.dataset.fv;
+  if (key === 'volume') {
+    document.getElementById('filterVolume').value = val;
+    onVolumeFilterChange();
+    return;
+  }
+  const sel = document.getElementById(key === 'ext' ? 'filterExt' : 'filterFolder');
+  if (![...sel.options].some(o => o.value === val)) {
+    showToast(`"${val}" isn't in the loaded results — narrow the search to reach it`, 'error');
+    return;
+  }
+  sel.value = val;
+  applyFilters();
+});
+
+function renderPager(total, pages, start) {
+  const html = (() => {
+    if (!total) return '';
+    const from = start + 1, to = Math.min(start + pageSize, total);
+    // window of page numbers: 1 … (cur-2..cur+2) … last
+    const nums = [];
+    for (let p = 1; p <= pages; p++) {
+      if (p === 1 || p === pages || Math.abs(p - curPage) <= 2) nums.push(p);
+      else if (nums[nums.length - 1] !== '…') nums.push('…');
+    }
+    const btns = pages > 1
+      ? `<button ${curPage === 1 ? 'disabled' : ''} onclick="goPage(${curPage - 1})">‹ Prev</button>` +
+        nums.map(p => p === '…' ? '<span class="pg-gap">…</span>'
+          : `<button class="${p === curPage ? 'cur' : ''}" onclick="goPage(${p})">${p}</button>`).join('') +
+        `<button ${curPage === pages ? 'disabled' : ''} onclick="goPage(${curPage + 1})">Next ›</button>`
+      : '';
+    const sizeSel = total > PAGE_SIZES[0]
+      ? `<span class="pg-size">Per page <select onchange="setPageSize(this.value)">` +
+        PAGE_SIZES.map(n => `<option value="${n}"${n === pageSize ? ' selected' : ''}>${n}</option>`).join('') +
+        `</select></span>`
+      : '';
+    return `<span>Showing ${from.toLocaleString()}–${to.toLocaleString()} of ${total.toLocaleString()}</span>` +
+           `<span class="pg-btns">${btns}</span>${sizeSel}`;
+  })();
+  ['pagerTop', 'pagerBottom'].forEach(id => {
+    const el = document.getElementById(id);
+    el.innerHTML = html;
+    el.classList.toggle('show', !!html);
+  });
+}
+
+function goPage(p) {
+  curPage = p;
+  renderClips(lastHits);
+  document.getElementById('resultsPanel').scrollTop = 0;
+}
+
+function setPageSize(v) {
+  const n = parseInt(v, 10);
+  if (!PAGE_SIZES.includes(n)) return;
+  pageSize = n;
+  try { localStorage.setItem('clipstage_page_size', String(n)); } catch (e) {}
+  renderClips(lastHits, true);
+  document.getElementById('resultsPanel').scrollTop = 0;
+}
+
+function renderClipsRaw(clips) {
+  // Show/hide list table header
+  document.getElementById('listTableHead').style.display =
+    (currentView === 'list' && clips.length) ? 'grid' : 'none';
+  // GRID
+  const grid = document.getElementById('resultsGrid');
+  grid.innerHTML = '';
+  if (currentView === 'grid') {
+    clips.forEach(clip => {
+      const isSel = selected.has(clip.path);
+      const ext = clip.filename.split('.').pop().toUpperCase();
+      const tUrl = thumbUrl(clip);
+      const card = document.createElement('div');
+      card.className = `clip-card${isSel ? ' selected' : ''}`;
+      card.dataset.path = clip.path;
+      card.dataset.uid = clip.id || '';
+      card.dataset.fname = clip.filename || '';
+      card.dataset.dur = clip.duration || '';
+      card.innerHTML = `
+        <div class="clip-thumb">
+          ${tUrl
+            ? `<img src="${escapeHtml(tUrl)}" data-src="${escapeHtml(tUrl)}" alt="" loading="lazy" decoding="async" onload="thumbLoaded(this)" onerror="thumbError(this)">`
+            : ''}
+          <span class="no-thumb" style="display:${tUrl ? 'none' : 'flex'}">🎬</span>
+          ${clip.duration ? `<span class="dur-badge">${escapeHtml(clip.duration)}</span>` : ''}
+        </div>
+        <div class="clip-check">
+          <svg width="10" height="10" fill="none" stroke="#000" stroke-width="2.5" viewBox="0 0 24 24">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div class="edit-btn${clip.notes ? ' has-notes' : ''}" title="${clip.notes ? 'Has notes — click to edit' : 'Add notes'}" data-edit-id="${escapeHtml(clip.id)}" data-edit-name="${escapeHtml(clip.filename)}">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </div>
+        <div class="clip-info">
+          <div class="clip-name">${clip.filename_hl || escapeHtml(clip.filename)}${starBadge(clip.use_count)}</div>
+          <div class="clip-path">${escapeHtml(clip.path || '')}</div>
+<button type="button" class="v1-act" data-copy="${escapeHtml(clip.path || '')}">Copy path</button>
+          <div class="clip-meta">
+            <div class="clip-meta-item dur">
+              <span class="clip-meta-icon">⏱</span>
+              <span class="clip-meta-val">${escapeHtml(clip.duration || '—')}</span>
+            </div>
+            <div class="clip-meta-item date">
+              <span class="clip-meta-icon">📅</span>
+              <span class="clip-meta-val">${escapeHtml(clip.date || '—')}</span>
+            </div>
+            <div class="clip-meta-item size">
+              <span class="clip-meta-icon">💾</span>
+              <span class="clip-meta-val">${clip.size_mb ? (typeof clip.size_mb === 'number' ? clip.size_mb.toFixed(1) : escapeHtml(clip.size_mb)) + ' MB' : '—'}</span>
+            </div>
+            <div class="clip-meta-item cat">
+              <span class="clip-meta-icon">🗂</span>
+              <span class="clip-meta-val">${escapeHtml(clip.category || '—')}</span>
+            </div>
+            <div class="clip-meta-item vol">
+              <span class="clip-meta-icon">💿</span>
+              <span class="clip-meta-val">${escapeHtml(clip.volume || '—')}</span>
+            </div>
+            <div class="clip-meta-item cat">
+              <span class="clip-meta-icon">📁</span>
+              <span class="clip-meta-val">${escapeHtml(clip.folder || '—')}</span>
+            </div>
+            <div class="clip-meta-item ext">
+              <span class="clip-meta-icon">🎬</span>
+              <span class="clip-meta-val">${escapeHtml(ext)}</span>
+            </div>
+          </div>
+          ${clip.notes ? `<div class="clip-notes">📝 ${escapeHtml(clip.notes)}</div>` : ''}
+        </div>`;
+      card.onclick = () => toggleClip(clip.path, card);
+      card.draggable = canDragPaths();
+      grid.appendChild(card);
+    });
+  }
+
+  // LIST
+  const list = document.getElementById('resultsList');
+  list.innerHTML = '';
+  if (currentView === 'list') {
+    clips.forEach(clip => {
+      const isSel = selected.has(clip.path);
+      const ext = clip.filename.split('.').pop().toUpperCase();
+      const tUrl = thumbUrl(clip);
+      const row = document.createElement('div');
+      row.className = `list-row${isSel ? ' selected' : ''}`;
+      row.dataset.path = clip.path;
+      row.dataset.uid = clip.id || '';
+      row.dataset.fname = clip.filename || '';
+      row.dataset.dur = clip.duration || '';
+      row.innerHTML = `
+        <div class="list-thumb">
+          ${tUrl
+            ? `<img src="${escapeHtml(tUrl)}" data-src="${escapeHtml(tUrl)}" alt="" loading="lazy" decoding="async" onload="thumbLoaded(this)" onerror="thumbError(this)">`
+            : ''}
+          <span class="no-thumb" style="display:${tUrl ? 'none' : 'flex'}">🎬</span>
+        </div>
+        <div class="list-check">
+          <svg width="9" height="9" fill="none" stroke="#000" stroke-width="2.5" viewBox="0 0 24 24">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <div class="list-name-wrap">
+          <div class="list-name">${clip.filename_hl || escapeHtml(clip.filename)}</div>
+          <div class="list-path">${escapeHtml(clip.path || '')}</div>
+<button type="button" class="v1-act" data-copy="${escapeHtml(clip.path || '')}">Copy path</button>
+        </div>
+        <div class="list-col">${escapeHtml(clip.duration || '—')}</div>
+        <div class="list-col" style="font-size:10px">${escapeHtml(clip.date || '—')}</div>
+        <div class="list-col size">${clip.size_mb ? (typeof clip.size_mb === 'number' ? clip.size_mb.toFixed(1) : escapeHtml(clip.size_mb)) + ' MB' : '—'}</div>
+        <div class="list-col cat">${escapeHtml(clip.category || '—')}</div>
+        <div class="list-col vol">${escapeHtml(clip.volume || '—')}</div>
+        <div class="list-col">${escapeHtml(ext)}</div>
+        <div class="list-col stars" title="Staged ${clip.use_count||0}×">${starBadge(clip.use_count)}</div>
+        <div class="edit-btn${clip.notes ? ' has-notes' : ''}" title="${clip.notes ? 'Has notes — click to edit' : 'Add notes'}" data-edit-id="${escapeHtml(clip.id)}" data-edit-name="${escapeHtml(clip.filename)}">
+          <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </div>`;
+      row.onclick = () => toggleClipRow(clip.path, row);
+      row.draggable = canDragPaths();
+      list.appendChild(row);
+    });
+  }
+
+  // Wire up edit (notes) buttons — done via addEventListener + data-* attrs
+  // so filenames with quote characters don't break inline onclick HTML.
+  document.querySelectorAll('.edit-btn[data-edit-id]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      openNotesModal(btn.dataset.editId, btn.dataset.editName);
+    };
+  });
+}
+
+function toggleClip(path, card) {
+  if (selected.has(path)) { selected.delete(path); card.classList.remove('selected'); }
+  else { selected.add(path); card.classList.add('selected'); }
+  // sync list row too
+  const row = document.querySelector(`.list-row[data-path="${CSS.escape(path)}"]`);
+  if (row) row.classList.toggle('selected', selected.has(path));
+  updateSelectionUI();
+}
+
+function toggleClipRow(path, row) {
+  if (selected.has(path)) { selected.delete(path); row.classList.remove('selected'); }
+  else { selected.add(path); row.classList.add('selected'); }
+  // sync grid card too
+  const card = document.querySelector(`.clip-card[data-path="${CSS.escape(path)}"]`);
+  if (card) card.classList.toggle('selected', selected.has(path));
+  updateSelectionUI();
+}
+
+function updateSelectionUI() {
+  const count = selected.size;
+  document.getElementById('selPill').textContent = `${count} selected`;
+  document.getElementById('selPill').classList.toggle('visible', count > 0);
+  document.getElementById('stageBtn').classList.toggle('visible', count > 0);
+  document.getElementById('bulkNotesBtn').classList.toggle('visible', count > 1);
+  document.getElementById('removeBtn').classList.toggle('visible', count > 0 && isAdminRole());
+  document.getElementById('clearSelBtn').style.display = count > 0 ? 'inline-flex' : 'none';
+}
+
+function showEmpty() {
+  document.getElementById('emptyState').style.display = 'flex';
+  document.getElementById('resultsMeta').style.display = 'none';
+  document.getElementById('listTableHead').style.display = 'none';
+  document.getElementById('resultsGrid').innerHTML = '';
+  document.getElementById('resultsList').innerHTML = '';
+  renderPager(0, 1, 0);
+  renderFacets(null);
+  lastHits = []; originalHits = []; curPage = 1;
+}
+
+// ── STAGE ─────────────────────────────────────────────────────────────────
+async function stageSelected() {
+  if (!currentEditor) { showToast('Please select your name first', 'error'); flashEditorSelect(); return; }
+  if (!selected.size)  { showToast('No clips selected', 'error'); return; }
+  // Conflict check
+  const okStage = await checkConflictsBeforeStage([...selected]);
+  if (!okStage) return;
+  const btn = document.getElementById('stageBtn');
+  btn.disabled = true; btn.textContent = '⏳ Staging…';
+  try {
+    const res = await fetch(`${API}/stage`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ editor: currentEditor, paths: [...selected] })
+    });
+    const data = await res.json();
+    if (!res.ok) { showToast(`⚠ ${data.detail || 'Staging failed'}`, 'error'); return; }
+    const renamedNote = (data.renamed && data.renamed.length)
+      ? ` (${data.renamed.length} renamed — same filename as another clip)` : '';
+    if (data.count > 0) showToast(`✓ ${data.count} clip${data.count !== 1 ? 's' : ''} staged${renamedNote}`, 'success');
+    if (data.errors && data.errors.length) {
+      const volErr = data.errors.filter(e => e.error && e.error.includes('not mounted'));
+      const othErr = data.errors.filter(e => !(e.error||'').includes('not mounted'));
+      const parts = [];
+      if (volErr.length) parts.push(`${volErr.length} skipped — volume not mounted`);
+      if (othErr.length) parts.push(`${othErr.length} not staged — ${othErr[0].error}`);
+      showToast('⚠ ' + parts.join(' · '), 'error');
+    }
+    selected.clear();
+    updateSelectionUI();
+    document.querySelectorAll('.clip-card.selected,.list-row.selected').forEach(c => c.classList.remove('selected'));
+    loadStaging();
+  } catch(e) {
+    showToast('Staging failed — check server', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '⬇ Stage Clips';
+  }
+}
+
+async function loadStaging() {
+  if (!currentEditor) return;
+  try {
+    const res = await fetch(`${API}/stage/${encodeURIComponent(currentEditor)}`);
+    const data = await res.json();
+    stgTargets = {};
+    (data.clips || []).forEach(c => { if (c.target) stgTargets[c.name] = c.target; });
+    renderStaging(data.clips || []);
+    syncLocalFolder(data.clips || []);
+  } catch(e) { /* silent */ }
+}
+
+// Desktop app (Mac): mirror the staged clips as links in ~/ClipStage/<editor>/ built from THIS Mac's NAS mounts.
+let _stgMissingKey = '';
+async function syncLocalFolder(clips) {
+  if (!currentEditor || !(window.clipstageNative && window.clipstageNative.syncLocal)) return;
+  try {
+    const r = await window.clipstageNative.syncLocal(currentEditor,
+      clips.map(c => ({ name: c.name, target: c.target || '' })));
+    if (!r || !r.ok) return;
+    const key = (r.missing || []).join('|');
+    if (key && key !== _stgMissingKey) {
+      showToast(r.missing.length + ' clip(s) not found on this Mac - mount the NAS volumes (same names as the ClipStage machine)', 'error');
+    }
+    _stgMissingKey = key;
+  } catch (e) { /* silent */ }
+}
+
+function renderStaging(clips) {
+  const list = document.getElementById('stagingList');
+  if (!clips.length) {
+    list.innerHTML = `<div class="staging-empty">No clips staged yet.<br><br>Select clips, then click <strong>Stage Clips</strong>.</div>`;
+    return;
+  }
+  // Sort newest first — last staged clip on top
+  const sorted = [...clips].sort((a,b) => (b.mtime||0) - (a.mtime||0));
+  const _names = new Set(sorted.map(c => c.name));
+  stgSel.forEach(n => { if (!_names.has(n)) stgSel.delete(n); });
+  list.innerHTML = sorted.map((c, i) => {
+    const uid   = c.uid || '';
+    const img   = uid
+      ? `<img src="${API}/thumb/${uid}" alt="" onerror="this.style.display='none';this.nextSibling&&(this.nextSibling.style.display='block')">`
+      : '';
+    const dot   = c.exists ? 'var(--green)' : 'var(--red)';
+    const time  = c.mtime
+      ? new Date(c.mtime * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+      : '';
+    const newBadge = i === 0
+      ? `<span style="background:var(--green);color:#000;font-size:8px;padding:1px 4px;border-radius:3px;font-weight:700">NEW</span>`
+      : '';
+    return `<div class="staging-card${stgSel.has(c.name) ? ' sel' : ''}" draggable="true" data-name="${escapeHtml(c.name)}" style="cursor:grab">
+      <div class="stg-thumb">${img}<span>${uid ? '' : '🎬'}</span></div>
+      <div class="stg-info">
+        <div class="stg-name">${escapeHtml(c.name)}</div>
+        <div class="stg-meta">
+          <span style="color:${dot}">●</span>
+          ${time}
+          ${newBadge}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  stgUpdateCount();
+}
+
+// ── DRAG TO FCP (works only inside the ClipStage Electron app) ─────────────
+const stgSel = new Set();          // selected staged filenames
+let stgTargets = {};               // staged filename -> real NAS path (desktop app: drag + local links)
+let stgLastClicked = null;
+if (window.clipstageNative) document.getElementById('stgSelBar').style.display = 'flex';
+
+function stgCards() { return [...document.querySelectorAll('#stagingList .staging-card')]; }
+function stgUpdateCount() {
+  const el = document.getElementById('stgSelCount');
+  if (el) el.textContent = stgSel.size ? `${stgSel.size} selected - drag any one` : 'Click cards to select several, then drag';
+}
+function stgPaint() { stgCards().forEach(c => c.classList.toggle('sel', stgSel.has(c.dataset.name))); stgUpdateCount(); }
+function stgSelectAll() { stgCards().forEach(c => stgSel.add(c.dataset.name)); stgPaint(); }
+function stgClearSel() { stgSel.clear(); stgLastClicked = null; stgPaint(); }
+
+document.getElementById('stagingList').addEventListener('click', (ev) => {
+  if (!window.clipstageNative) return;
+  const card = ev.target.closest('.staging-card');
+  if (!card) return;
+  const name = card.dataset.name;
+  if (ev.shiftKey && stgLastClicked) {                      // range select
+    const cards = stgCards().map(c => c.dataset.name);
+    const a = cards.indexOf(stgLastClicked), b = cards.indexOf(name);
+    if (a > -1 && b > -1) cards.slice(Math.min(a, b), Math.max(a, b) + 1).forEach(n => stgSel.add(n));
+  } else {
+    stgSel.has(name) ? stgSel.delete(name) : stgSel.add(name);
+    stgLastClicked = name;
+  }
+  stgPaint();
+});
+
+document.getElementById('stagingList').addEventListener('dragstart', (ev) => {
+  const card = ev.target.closest && ev.target.closest('.staging-card');
+  if (!card || !window.clipstageNative || !currentEditor) return;   // normal browser: do nothing
+  ev.preventDefault();                                              // cancel the browser drag
+  const name = card.dataset.name;
+  // dragging a selected card drags the whole selection; otherwise just that card
+  const names = (stgSel.has(name) && stgSel.size > 1) ? [...stgSel] : [name];
+  window.clipstageNative.startDrag(currentEditor, names, names.map(n => stgTargets[n] || ''));
+});
+
+// Desktop app: drag a search result (card or list row) straight into FCP - real NAS path, no staging.
+function canDragPaths() { return !!(window.clipstageNative && window.clipstageNative.startDragPaths); }
+function searchDragHandler(ev) {
+  if (!canDragPaths()) return;                                      // normal browser: do nothing
+  const el = ev.target.closest && ev.target.closest('.clip-card, .list-row');
+  if (!el || !el.dataset.path) return;
+  ev.preventDefault();                                              // cancel the browser drag
+  const p = el.dataset.path;
+  // dragging a selected result drags the whole selection; otherwise just that result
+  const paths = (selected.has(p) && selected.size > 1) ? [...selected] : [p];
+  window.clipstageNative.startDragPaths(paths.slice(0, 200));
+}
+['resultsGrid', 'resultsList'].forEach((id) => {
+  const n = document.getElementById(id);
+  if (n) n.addEventListener('dragstart', searchDragHandler);
+});
+
+async function clearStaging() {
+  if (!currentEditor) { showToast('Select your name first', 'error'); flashEditorSelect(); return; }
+  const editor = currentEditor, url = `${API}/stage/${encodeURIComponent(editor)}`;
+  let clips;
+  try { const r = await fetch(url); if (!r.ok) throw 0; clips = (await r.json()).clips; }
+  catch (e) { showToast('Could not read staging', 'error'); return; }
+  if (!clips.length) { showToast('Staging is already empty', 'success'); return; }
+  const box = document.createElement('dialog');
+  box.style.cssText = 'margin:auto;width:min(520px,92vw);padding:18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text)';
+  const add = (parent, tag, text) => { const el = document.createElement(tag); if (text) el.textContent = text; parent.append(el); return el; };
+  add(box, 'h3', `Clear staging for ${editor}`);
+  add(box, 'p', 'Tick the clips to keep. Everything else is removed.');
+  const list = add(box, 'div'); list.style.cssText = 'max-height:45vh;overflow:auto;margin:10px 0';
+  const ticks = clips.map(c => {
+    const label = add(list, 'label'); label.style.cssText = 'display:flex;gap:8px;padding:5px 0;word-break:break-all';
+    const t = add(label, 'input'); t.type = 'checkbox'; t.value = c.name; add(label, 'span', c.name); return t;
+  });
+  const bar = add(box, 'div'); bar.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+  const button = (text, fn) => { const b = add(bar, 'button', text); b.type = 'button'; b.className = 'v1-act'; b.onclick = fn; return b; };
+  const go = button('', async () => {
+    const names = ticks.filter(t => !t.checked).map(t => t.value);
+    go.disabled = true;
+    try {
+      const r = await fetch(`${url}/remove`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-clipstage-csrf': '1' }, body: JSON.stringify({ names }) });
+      if (!r.ok) throw 0;
+      showToast(`Cleared ${(await r.json()).cleared} clips from staging`, 'success');
+    } catch (e) { showToast('Clear failed', 'error'); }
+    box.close(); loadStaging();
+  });
+  const label = () => { const keep = ticks.filter(t => t.checked).length;
+    go.textContent = keep ? `Clear ${clips.length - keep}, keep ${keep}` : `Clear all ${clips.length}`; go.disabled = keep === clips.length; };
+  button('Keep all', () => { ticks.forEach(t => t.checked = true); label(); });
+  button('Keep none', () => { ticks.forEach(t => t.checked = false); label(); });
+  button('Cancel', () => box.close());
+  list.onchange = label; label();
+  box.onclose = () => box.remove();
+  document.body.append(box); box.showModal();
+}
+
+// ── OPEN FINDER ───────────────────────────────────────────────────────────
+let CLIPSTAGE_SMB_HOST = __CLIPSTAGE_SMB_HOST__;
+let CLIPSTAGE_SHARE = 'staging';
+// The EDITOR's computer decides how the staging folder is opened: Mac -> smb:// in Finder,
+// Windows -> \\HOST\staging\NAME in Explorer (browsers cannot open smb://, so the path is copied).
+const IS_WIN_CLIENT = /Windows/i.test(navigator.userAgent);
+function stagingFolderText(name) {
+  return IS_WIN_CLIENT ? `\\\\${CLIPSTAGE_SMB_HOST || 'SERVER'}\\${CLIPSTAGE_SHARE}\\${name}\\`
+                       : `/Volumes/${CLIPSTAGE_SHARE}/${name}/`;
+}
+function applyClientPlatformText() {
+  const btn = document.getElementById('openFinderBtn');
+  if (btn) btn.textContent = IS_WIN_CLIENT ? '📂 Open staging folder' : '📂 Open in Finder';
+  const pre = document.getElementById('stagingPathPrefix');
+  const suf = document.getElementById('stagingPathSuffix');
+  if (pre) pre.textContent = IS_WIN_CLIENT ? `\\\\${CLIPSTAGE_SMB_HOST || 'SERVER'}\\${CLIPSTAGE_SHARE}\\` : `/Volumes/${CLIPSTAGE_SHARE}/`;
+  if (suf) suf.textContent = IS_WIN_CLIENT ? '\\' : '/';
+  if (!IS_WIN_CLIENT && window.clipstageNative && window.clipstageNative.openLocal) {
+    if (pre) pre.textContent = '~/ClipStage/';
+    const hintLocal = document.getElementById('stagingHint');
+    if (hintLocal) hintLocal.innerHTML = 'Stage clips here, then drag from<br><strong>~/ClipStage/[name]/</strong><br>into FCP &rarr; Leave in Place';
+  }
+  const hint = document.getElementById('stagingHint');
+  if (hint && IS_WIN_CLIENT) {
+    hint.innerHTML = 'Stage clips here, then drag from<br><strong>' + escapeHtml(stagingFolderText('[name]')) +
+                     '</strong><br>into Premiere / Resolve / Avid (leave files in place)';
+  }
+}
+function openFinder() {
+  // Opens the editor's staging folder (Finder on a Mac, Explorer on Windows).
+  if (!currentEditor) { showToast('Select your name first', 'error'); flashEditorSelect(); return; }
+  if (IS_WIN_CLIENT) {
+    if (window.clipstageNative && window.clipstageNative.openStaging) {   // ClipStage desktop app
+      window.clipstageNative.openStaging(currentEditor);
+      return;
+    }
+    const text = stagingFolderText(currentEditor);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text.replace(/\\$/, ''))
+        .then(() => showToast('Folder path copied - paste it into the Explorer address bar', 'success'))
+        .catch(() => window.prompt('Copy this path into Explorer:', text));
+    } else {
+      window.prompt('Copy this path into Explorer:', text);
+    }
+    return;
+  }
+  if (window.clipstageNative && window.clipstageNative.openLocal) {      // desktop app (Mac): the local links folder
+    window.clipstageNative.openLocal(currentEditor);
+    return;
+  }
+  const smbHost = CLIPSTAGE_SMB_HOST || window.prompt('Enter the newsroom staging SMB host (without smb://):');
+  if (!smbHost) return;
+  const host = smbHost.trim().replace(/^smb:\/\//i, '').replace(/\/+$/, '');
+  if (!host || /[/?#]/.test(host)) { showToast('Enter a valid SMB host', 'error'); return; }
+  window.location.href = `smb://${host}/${CLIPSTAGE_SHARE}/${encodeURIComponent(currentEditor)}`;
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', 4000);
+}
+
+// ── NOTES / METADATA EDIT ────────────────────────────────────────────────────
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+
+function openNotesModal(id, filename) {
+  editingClipId = id;
+  const clip = lastHits.find(c => c.id === id);
+  document.getElementById('notesClipName').textContent = filename;
+  document.getElementById('notesTextarea').value  = (clip && clip.notes) || '';
+  document.getElementById('metaTags').value        = (clip && clip.tags_custom) || '';
+  document.getElementById('metaReporter').value    = (clip && clip.reporter) || '';
+  document.getElementById('metaLocation').value    = (clip && clip.location) || '';
+  document.getElementById('metaDesc').value        = (clip && clip.description) || '';
+  document.getElementById('metaUpdatedBy').textContent =
+    (clip && clip.meta_updated_by)
+      ? `Last edited by ${clip.meta_updated_by} at ${clip.meta_updated_at}`
+      : '';
+  // Conflict check
+  const banner = document.getElementById('notesConflictBanner');
+  banner.style.display = 'none';
+  if (id && currentEditor) {
+    fetch(`${API}/lock/${id}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({editor: currentEditor})
+    }).then(r => r.json()).then(d => {
+      if (d.conflict) {
+        banner.textContent = `⚠ ${d.locked_by} is currently editing this clip (since ${d.since})`;
+        banner.style.display = 'block';
+      }
+    }).catch(() => {});
+  }
+  document.getElementById('notesOverlay').classList.add('visible');
+  setTimeout(() => document.getElementById('notesTextarea').focus(), 50);
+}
+
+function closeNotesModal() {
+  document.getElementById('notesOverlay').classList.remove('visible');
+  // Release conflict lock
+  if (editingClipId && currentEditor) {
+    fetch(`${API}/lock/${editingClipId}`, {
+      method: 'DELETE',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({editor: currentEditor})
+    }).catch(() => {});
+  }
+  editingClipId = null;
+}
+
+async function saveNotes() {
+  if (!editingClipId) return;
+  if (!currentEditor) { showToast('Select your name first', 'error'); flashEditorSelect(); return; }
+  const notes = document.getElementById('notesTextarea').value;
+  const btn = document.getElementById('notesSaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  // Save editor details (tags / reporter / location / description) into the index
+  let metaOk = true, metaMsg = '';
+  const metaBody = {
+    editor:      currentEditor,
+    tags:        document.getElementById('metaTags').value.trim(),
+    description: document.getElementById('metaDesc').value.trim(),
+    reporter:    document.getElementById('metaReporter').value.trim(),
+    location:    document.getElementById('metaLocation').value.trim(),
+  };
+  try {
+    const mres = await fetch(`${API}/meta/${encodeURIComponent(editingClipId)}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(metaBody)
+    });
+    if (!mres.ok) {
+      metaOk = false;
+      try { metaMsg = (await mres.json()).detail || ''; } catch (_) {}
+    }
+  } catch(e) { metaOk = false; }
+  try {
+    const res = await fetch(`${API}/clip/${encodeURIComponent(editingClipId)}/notes`, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ notes })
+    });
+    if (!res.ok) throw new Error('Save failed');
+    // update local hit so UI refreshes immediately without re-search
+    const clip = lastHits.find(c => c.id === editingClipId);
+    const orig = originalHits.find(c => c.id === editingClipId);
+    [clip, orig].forEach(c => {
+      if (!c) return;
+      c.notes = notes;
+      if (metaOk) {
+        c.tags_custom = metaBody.tags; c.reporter = metaBody.reporter;
+        c.location = metaBody.location; c.description = metaBody.description;
+        c.meta_updated_by = currentEditor;
+      }
+    });
+    closeNotesModal();
+    renderClips(lastHits);
+    showToast(metaOk ? '✓ Notes saved'
+      : '⚠ Notes saved, but the details (tags / reporter / location) were NOT saved' + (metaMsg ? ` — ${metaMsg}` : ''),
+      metaOk ? 'success' : 'error');
+  } catch(e) {
+    showToast('Failed to save notes', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// #11  THEME SELECTOR  (Light / Dark / Midnight)
+// ══════════════════════════════════════════════════════════════════════════════
+function applyThemeByName(name) {
+  document.body.classList.remove('dark', 'midnight');
+  if (name === 'dark')     document.body.classList.add('dark');
+  if (name === 'midnight') document.body.classList.add('midnight');
+  localStorage.setItem('clipstage_theme', name);
+  const sel = document.getElementById('themeSelect');
+  if (sel) sel.value = name;
+}
+(function initTheme() {
+  const saved = localStorage.getItem('clipstage_theme') || 'light';
+  applyThemeByName(saved);
+})();
+
+// ══════════════════════════════════════════════════════════════════════════════
+// #1  SEARCH HISTORY
+// ══════════════════════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════════════════════
+// #3  FILTER PANEL
+// ══════════════════════════════════════════════════════════════════════════════
+let activeFilters = { volume: '', folder: '', ext: '', sizeMin: '', sizeMax: '' };
+
+function onRankChange() {
+  // Ranking happens on the server (it decides which clips make the top results), so re-search.
+  const q = document.getElementById('searchInput').value.trim();
+  if (q) { sortField = 'none'; document.querySelectorAll('.col-sort').forEach(b => b.classList.remove('active', 'desc')); doSearch(q); }
+}
+
+function onVolumeFilterChange() {
+  // Volume is now a server-side pre-filter (perf), so re-run the actual
+  // search instead of just re-filtering the already-fetched result set.
+  const q = document.getElementById('searchInput').value.trim();
+  if (q) { doSearch(q); return; }
+  populateFilterFolders(originalHits);
+  applyFilters();
+}
+function applyFilters() {
+  activeFilters = {
+    volume:  document.getElementById('filterVolume').value,
+    folder:  document.getElementById('filterFolder').value,
+    ext:     document.getElementById('filterExt').value,
+    sizeMin: document.getElementById('filterSizeMin').value,
+    sizeMax: document.getElementById('filterSizeMax').value,
+  };
+  // filter against originalHits then re-sort
+  if (!originalHits.length) return;
+  let filtered = originalHits.filter(c => {
+    if (activeFilters.volume  && c.volume !== activeFilters.volume) return false;
+    if (activeFilters.folder  && c.folder !== activeFilters.folder) return false;
+    const ext = (c.filename || '').split('.').pop().toUpperCase();
+    if (activeFilters.ext && ext !== activeFilters.ext) return false;
+    if (activeFilters.sizeMin !== '' && (c.size_mb || 0) < parseFloat(activeFilters.sizeMin)) return false;
+    if (activeFilters.sizeMax !== '' && (c.size_mb || 0) > parseFloat(activeFilters.sizeMax)) return false;
+    return true;
+  });
+  lastHits = filtered;
+  renderClips(filtered, true);
+}
+function resetFilters() {
+  document.getElementById('filterVolume').value  = '';
+  document.getElementById('filterFolder').value  = '';
+  document.getElementById('filterExt').value     = '';
+  document.getElementById('filterSizeMin').value = '';
+  document.getElementById('filterSizeMax').value = '';
+  activeFilters = { volume: '', folder: '', ext: '', sizeMin: '', sizeMax: '' };
+  const q = document.getElementById('searchInput').value.trim();
+  if (q) { doSearch(q); return; }  // volume was a server-side scope — re-run to un-scope it
+  populateFilterFolders(originalHits);
+  curPage = 1;
+  if (originalHits.length) { lastHits = [...originalHits]; sortAndRender(); }
+}
+function populateFilterVolumes(hits) {
+  const vols = [...new Set(hits.map(h => h.volume).filter(Boolean))].sort();
+  const sel  = document.getElementById('filterVolume');
+  const cur  = sel.value;
+  sel.innerHTML = '<option value="">All volumes</option>' +
+    vols.map(v => `<option value="${escapeHtml(v)}"${v===cur?' selected':''}>${escapeHtml(v)}</option>`).join('');
+  populateFilterFolders(hits);
+}
+function populateFilterFolders(hits) {
+  // folders scoped to the selected volume (or all volumes if none chosen)
+  const vol  = document.getElementById('filterVolume').value;
+  const pool = vol ? hits.filter(h => h.volume === vol) : hits;
+  const folders = [...new Set(pool.map(h => h.folder).filter(Boolean))].sort();
+  const sel = document.getElementById('filterFolder');
+  const cur = sel.value;
+  const keep = folders.includes(cur) ? cur : '';
+  sel.innerHTML = '<option value="">All folders</option>' +
+    folders.map(f => `<option value="${escapeHtml(f)}"${f===keep?' selected':''}>${escapeHtml(f)}</option>`).join('');
+  if (cur && !keep) sel.value = '';
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// #4  BULK NOTES
+// ══════════════════════════════════════════════════════════════════════════════
+function openBulkNotesModal() {
+  const n = selected.size;
+  if (!n) return;
+  document.getElementById('bulkNotesSub').textContent = `Applying to ${n} selected clip${n>1?'s':''}`;
+  document.getElementById('bulkNotesTextarea').value = '';
+  document.getElementById('bulkNotesOverlay').classList.add('visible');
+  setTimeout(() => document.getElementById('bulkNotesTextarea').focus(), 50);
+}
+function closeBulkNotesModal() {
+  document.getElementById('bulkNotesOverlay').classList.remove('visible');
+}
+async function saveBulkNotes() {
+  const notes = document.getElementById('bulkNotesTextarea').value;
+  const ids   = selectedIds();
+  if (!ids.length) { showToast('Selected clips are not in the current results — search for them again', 'error'); return; }
+  const btn   = document.getElementById('bulkNotesSaveBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const res = await fetch(`${API}/clips/bulk-notes`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ ids, notes })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error('Save failed');
+    // update local hits
+    const ids_ok = new Set(data.ok || []);
+    [...lastHits, ...originalHits].forEach(c => { if (ids_ok.has(c.id)) c.notes = notes; });
+    closeBulkNotesModal();
+    renderClips(lastHits);
+    showToast((data.failed && data.failed.length)
+      ? `⚠ Notes saved to ${data.ok.length}, failed for ${data.failed.length}`
+      : `✓ Notes saved to ${data.ok.length} clip${data.ok.length>1?'s':''}`,
+      (data.failed && data.failed.length) ? 'error' : 'success');
+  } catch(e) {
+    showToast('Failed to save notes', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save All';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// #5  REMOVE FROM INDEX
+// ══════════════════════════════════════════════════════════════════════════════
+async function removeSelected() {
+  const n = selected.size;
+  if (!n) return;
+  if (!isAdminRole()) { showToast('Only an admin can hide clips', 'error'); return; }
+  if (!confirm(`Hide ${n} clip${n>1?'s':''} from search?\n\nThe files are NOT deleted and a re-index will not bring them back. An admin can restore them later.`)) return;
+  const paths = [...selected];
+  let ok = 0, fail = 0;
+  for (const p of paths) {
+    const uid = pathToId.get(p);
+    if (!uid) { fail++; continue; }
+    try {
+      const res = await fetch(`${API}/clip/${encodeURIComponent(uid)}`, { method: 'DELETE' });
+      if (res.ok) {
+        ok++;
+        lastHits = lastHits.filter(c => c.id !== uid);
+        originalHits = originalHits.filter(c => c.id !== uid);
+        selected.delete(p);
+      } else { fail++; if (res.status === 403) showToast('Only an admin can hide clips', 'error'); }
+    } catch { fail++; }
+  }
+  updateSelectionUI();
+  renderClips(lastHits);
+  if (ok)   showToast(`✓ Removed ${ok} clip${ok>1?'s':''} from index`, 'success');
+  if (fail) showToast(`${fail} clip${fail>1?'s':''} could not be removed`, 'error');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// #13  KEYBOARD SHORTCUTS
+// ══════════════════════════════════════════════════════════════════════════════
+// ── CLEAR SELECTION (#12) ──────────────────────────────────────────────────
+function clearSelection() {
+  selected.clear();
+  document.querySelectorAll('.clip-card.selected, .list-row.selected')
+    .forEach(el => el.classList.remove('selected'));
+  updateSelectionUI();
+}
+
+// ── INDEXER / SYNC (#10) ───────────────────────────────────────────────────
+async function runIndexer() {
+  const btn = document.getElementById('indexerBtn');
+
+  // No client-side login check: you are already signed in, and the server (require_admin)
+  // decides. 401 -> sign-in screen (global fetch wrapper), 403 -> 'admin only' toast below.
+
+  btn.disabled = true;
+  btn.innerHTML = `<svg width="13" height="13" fill="none" stroke="currentColor"
+    stroke-width="2" viewBox="0 0 24 24" style="animation:spin .7s linear infinite">
+    <polyline points="23 4 23 10 17 10"/>
+    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+  </svg> Syncing…`;
+
+  try {
+    // Volumes ticked in the picker added by indexer_status.js ([] = All volumes = normal full run)
+    const pickedVols = window.clipstageSelectedVolumes ? window.clipstageSelectedVolumes() : [];
+    const scopeVol = pickedVols.join(',');
+    const res = await fetch(`${API}/admin/run-indexer` +
+      (scopeVol ? `?volume=${encodeURIComponent(scopeVol)}` : ''), {
+      method: 'POST'
+    });
+
+    if (res.status === 401) {
+      throw new Error('Session expired — please log in again');
+    }
+
+    if (res.status === 403) {
+      throw new Error('Only admin accounts can run the indexer');
+    }
+
+    if (res.status === 409) {
+      showToast('Indexer is already running', 'error');
+      return;
+    }
+
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`HTTP ${res.status}${text ? ': ' + text : ''}`);
+    }
+
+    showToast('✓ Indexer started', 'success');
+
+    if (typeof loadIndexerStatus === 'function') {
+      loadIndexerStatus();
+    }
+
+  } catch (e) {
+    showToast('Could not start indexer: ' + e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="13" height="13" fill="none" stroke="currentColor"
+      stroke-width="2" viewBox="0 0 24 24">
+      <polyline points="23 4 23 10 17 10"/>
+      <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+    </svg> Sync Index`;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// #13  KEYBOARD SHORTCUTS  (enhanced with grid L/R/U/D, list L/R)
+// ══════════════════════════════════════════════════════════════════════════════
+let kbFocusIdx = -1;
+
+document.addEventListener('keydown', e => {
+  const tag     = document.activeElement.tagName;
+  const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  const anyModal = document.getElementById('notesOverlay').classList.contains('visible') ||
+                   document.getElementById('bulkNotesOverlay').classList.contains('visible');
+
+  // Ctrl/Cmd + K → focus search
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('searchInput').focus();
+    document.getElementById('searchInput').select();
+    return;
+  }
+
+  // Ctrl/Cmd + O → Open in Finder
+  if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
+    e.preventDefault();
+    const btn = document.getElementById('openFinderBtn');
+    if (btn && btn.classList.contains('visible')) openFinder();
+    return;
+  }
+
+  // Escape → close player / close modal / clear search (in that priority —
+  // never more than one of these per keypress).
+  if (e.key === 'Escape') {
+    if (document.getElementById('playerModal').classList.contains('open')) { closePlayer(); return; }
+    if (anyModal) { closeNotesModal(); closeBulkNotesModal(); return; }
+    const inp = document.getElementById('searchInput');
+    if (inp.value) { inp.value = ''; showEmpty(); return; }
+    return;
+  }
+
+  if (inInput || anyModal) return;
+
+  const cards = [...document.querySelectorAll('.clip-card, .list-row')];
+  if (!cards.length) return;
+
+  const isGrid = currentView === 'grid';
+
+  // Calculate grid column count dynamically
+  function gridCols() {
+    const grid = document.getElementById('resultsGrid');
+    if (!grid || !grid.firstElementChild) return 1;
+    const gridWidth = grid.offsetWidth;
+    const cardWidth = grid.firstElementChild.offsetWidth;
+    return Math.max(1, Math.round(gridWidth / cardWidth));
+  }
+
+  function moveFocus(newIdx) {
+    newIdx = Math.max(0, Math.min(newIdx, cards.length - 1));
+    kbFocusIdx = newIdx;
+    cards.forEach((c, i) => c.style.outline = i === kbFocusIdx ? '2px solid var(--accent)' : '');
+    cards[kbFocusIdx]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    moveFocus(isGrid ? kbFocusIdx + gridCols() : kbFocusIdx + 1);
+    return;
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    moveFocus(isGrid ? kbFocusIdx - gridCols() : kbFocusIdx - 1);
+    return;
+  }
+  if (e.key === 'ArrowRight') {
+    e.preventDefault();
+    moveFocus(kbFocusIdx + 1);
+    return;
+  }
+  if (e.key === 'ArrowLeft') {
+    e.preventDefault();
+    moveFocus(kbFocusIdx - 1);
+    return;
+  }
+
+  // Space → select focused card
+  if (e.key === ' ' && kbFocusIdx >= 0 && kbFocusIdx < cards.length) {
+    e.preventDefault();
+    cards[kbFocusIdx].click();
+    return;
+  }
+
+  // Enter → stage selected
+  if (e.key === 'Enter' && selected.size > 0) {
+    e.preventDefault();
+    stageSelected();
+  }
+});
+
+// ── CONFLICT CHECK ───────────────────────────────────────────────────────────
+async function checkConflictsBeforeStage(paths) {
+  if (!paths.length) return true;
+  try {
+    const res  = await fetch(`${API}/check-conflicts`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({editor: currentEditor, paths}),
+    });
+    const data = await res.json();
+    if (data.has_conflicts) {
+      const names = data.conflicts.map(c =>
+        `${c.path.split('/').pop()} (used by ${c.locked_by})`).join('\n');
+      return confirm(`⚠ These clips are in use by another editor:\n\n${names}\n\nStage anyway?`);
+    }
+    return true;
+  } catch(e) { return true; }
+}
+
+(async function bootAuth() {
+  if (getStoredSession()) { startClipstageApp(); return; }
+  let signedOut = false;
+  try { signedOut = sessionStorage.getItem('clipstage_signed_out') === '1'; sessionStorage.removeItem('clipstage_signed_out'); } catch (e) {}
+  // Token expired while the tab was closed? Try the refresh cookie before asking for a password.
+  if (!signedOut && (await refreshSession()) === 'ok' && getStoredSession()) { startClipstageApp(); return; }
+  showAuthGate(signedOut ? 'You have been signed out.' : 'Sign in with your newsroom account to continue.', true);
+})();
+</script>
+<!-- VIDEO PLAYER MODAL -->
+<div id="playerModal" onclick="if(event.target===this)closePlayer()">
+  <div id="playerWrap">
+    <button id="playerClose" onclick="closePlayer()">✕</button>
+    <video id="playerVideo" controls autoplay></video>
+  </div>
+  <div id="playerTitle"></div>
+</div>
+
+<script>
+// ── HOVER SCRUB ─────────────────────────────────────────────────────────────
+// Hover a thumbnail and move the mouse left→right to flip through the clip. The server builds ONE
+// strip image per clip (SCRUB_FRAMES frames, see api.py) the first time you hover it; after
+// that scrubbing is instant and makes no more requests. The play button then starts the preview
+// from the spot you stopped at.
+(function () {
+  const N = 12;                                  // must equal SCRUB_FRAMES in api.py
+  const DWELL_MS = 180;                          // hover this long before we fetch anything
+  const strips = new Map();                      // uid -> {state:'loading'|'ready'|'none', url}
+  let active = null;                             // {thumb, card, uid, dur, layer, bar, time, timer}
+
+  const secs = d => { const m = /^(\d+):(\d{2}):(\d{2})$/.exec(d || ''); return m ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0; };
+  const fmt = t => { t = Math.max(0, Math.floor(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+                     return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+
+  function remember(uid, entry) {                // keep at most 80 strips in memory
+    strips.set(uid, entry);
+    if (strips.size > 80) {
+      const oldest = strips.keys().next().value, o = strips.get(oldest);
+      if (o && o.url) URL.revokeObjectURL(o.url);
+      strips.delete(oldest);
+    }
+  }
+
+  async function ensureStrip(uid) {
+    const hit = strips.get(uid);
+    if (hit && hit.state !== 'loading') return hit;
+    if (hit) return hit.promise;
+    const entry = { state: 'loading', url: '' };
+    entry.promise = (async () => {
+      try {
+        const res = await fetch(`${API}/scrub/${uid}`);
+        if (res.ok) { entry.url = URL.createObjectURL(await res.blob()); entry.state = 'ready'; }
+        else if (res.status === 404) entry.state = 'none';      // unreadable / no duration: don't ask again
+        else { strips.delete(uid); return { state: 'retry' }; }  // 503 busy etc: try again on next hover
+      } catch (e) { strips.delete(uid); return { state: 'retry' }; }
+      return entry;
+    })();
+    remember(uid, entry);
+    return entry.promise;
+  }
+
+  function stop() {
+    if (!active) return;
+    clearTimeout(active.timer);
+    active.thumb.classList.remove('scrubbing', 'scrub-wait');
+    active.layer.remove(); active.bar.remove(); active.time.remove(); active.hint.remove();
+    active = null;
+  }
+
+  function paint(clientX) {
+    if (!active || !active.ready) return;
+    const r = active.thumb.getBoundingClientRect();
+    const x = Math.min(Math.max((clientX - r.left) / r.width, 0), 0.999);
+    const i = Math.floor(x * N);
+    active.layer.style.backgroundPosition = `${(i / (N - 1)) * 100}% 0`;
+    active.layer.classList.add('on');
+    active.bar.firstChild.style.width = (x * 100) + '%';
+    if (active.dur) {
+      const t = x * active.dur;
+      active.time.textContent = fmt(t);
+      active.card.dataset.scrubT = t.toFixed(1);
+      const pb = active.thumb.querySelector('.play-btn');
+      if (pb) pb.title = 'Play from ' + fmt(t);
+    }
+  }
+
+  document.addEventListener('mouseover', e => {
+    const thumb = e.target.closest && e.target.closest('.clip-thumb, .list-thumb');
+    if (!thumb || (active && active.thumb === thumb)) return;
+    stop();
+    const card = thumb.closest('.clip-card, .list-row');
+    const uid = card && card.dataset.uid;
+    if (!uid || !thumb.classList.contains('loaded')) return;      // nothing to scrub until the poster is there
+    card.dataset.scrubT = '';
+    const layer = Object.assign(document.createElement('div'), { className: 'scrub-layer' });
+    const bar = Object.assign(document.createElement('div'), { className: 'scrub-bar', innerHTML: '<i></i>' });
+    const time = Object.assign(document.createElement('div'), { className: 'scrub-time', textContent: '0:00' });
+    const hint = Object.assign(document.createElement('div'), { className: 'scrub-hint', textContent: 'loading preview…' });
+    thumb.append(layer, bar, time, hint);
+    thumb.classList.add('scrubbing');
+    active = { thumb, card, uid, dur: secs(card.dataset.dur), layer, bar, time, hint, ready: false, lastX: e.clientX, timer: 0 };
+    const me = active;
+    me.timer = setTimeout(async () => {
+      thumb.classList.add('scrub-wait');
+      const entry = await ensureStrip(uid);
+      if (active !== me) return;                                  // mouse already left
+      thumb.classList.remove('scrub-wait');
+      if (entry.state !== 'ready') return;
+      layer.style.backgroundImage = `url("${entry.url}")`;
+      layer.style.backgroundSize = `${N * 100}% 100%`;
+      me.ready = true;
+      paint(me.lastX);
+    }, DWELL_MS);
+  });
+
+  document.addEventListener('mousemove', e => {
+    if (!active) return;
+    if (e.target.closest && e.target.closest('.play-btn')) return;   // keep the time you stopped at
+    active.lastX = e.clientX;
+    paint(e.clientX);
+  }, { passive: true });
+
+  document.addEventListener('mouseout', e => {
+    if (active && !(e.relatedTarget && active.thumb.contains(e.relatedTarget))) stop();
+  });
+  window.addEventListener('blur', stop);
+
+  // Double-click a thumbnail to play the preview from the scrubbed spot (the two clicks cancel out
+  // on the selection checkbox, so the clip's selected state is unchanged).
+  document.addEventListener('dblclick', e => {
+    const thumb = e.target.closest && e.target.closest('.clip-thumb, .list-thumb');
+    const card = thumb && thumb.closest('.clip-card, .list-row');
+    if (!card || !card.dataset.uid) return;
+    playClip(card.dataset.uid, card.dataset.fname, parseFloat(card.dataset.scrubT) || 0);
+  });
+})();
+</script>
+<script src="/static/indexer_status.js"></script>
+<script>
+// Put the "Last full run …" line (injected by indexer_status.js) on its own full-width line.
+(function(){
+  function tag(){
+    document.querySelectorAll('.header *').forEach(function(el){
+      if (el.children.length < 4 && /^\s*Last full run/i.test(el.textContent||'') && !el.classList.contains('status-line') && !el.closest('.indexer-status')) {
+        el.classList.add('status-line');
+        var h=document.querySelector('.header'); if(h && el.parentElement!==h) h.appendChild(el);
+      }
+    });
+  }
+  new MutationObserver(tag).observe(document.querySelector('.header'),{childList:true,subtree:true,characterData:true});
+  tag();
+})();
+</script>
+
+<style>
+.v1-act{font-size:11px;padding:2px 8px;margin:0 4px 6px 0;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text)}
+.clip-card.expanded{grid-column:span 2}.clip-card.expanded .clip-path,.clip-card.expanded .clip-name{white-space:normal;overflow:visible;word-break:break-all}
+#v1size{position:fixed;left:10px;bottom:8px;z-index:6;width:130px}
+.list-table-head>*{resize:horizontal;overflow:hidden;min-width:16px}
+</style>
+<input id="v1size" type="range" min="180" max="420" title="Card size">
+<style id="v1cols"></style><style id="v1card"></style>
+<script>
+(function(){
+  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  function copy(t){const fallback=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()};
+    if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).catch(fallback);else fallback()}
+  document.addEventListener('click',e=>{const b=e.target.closest('.v1-act');if(!b)return;e.stopPropagation();e.preventDefault();
+    if(b.dataset.copy!==undefined){copy(b.dataset.copy);b.textContent='Copied';setTimeout(()=>b.textContent='Copy path',1200)}
+    else{const on=b.closest('.clip-card').classList.toggle('expanded');b.textContent=on?'Collapse':'Expand'}},true);
+  const size=document.getElementById('v1size'),card=document.getElementById('v1card');
+  const apply=()=>{card.textContent='.results-grid{grid-template-columns:repeat(auto-fill,minmax('+size.value+'px,1fr))!important}';put('v1size',size.value)};
+  size.value=get('v1size')||236;size.oninput=apply;apply();
+  const head=document.getElementById('listTableHead'),cols=document.getElementById('v1cols');
+  const set=w=>{if(w)cols.textContent='.list-table-head,.list-row{grid-template-columns:'+w+'!important}'};
+  set(get('v1cols'));
+  if(head)head.addEventListener('mouseup',()=>{const w=[...head.children].map(c=>Math.round(c.getBoundingClientRect().width)+'px');
+    if(w.length!==11||!head.offsetWidth)return;if([...head.children].some(c=>c.style.width)){[...head.children].forEach((c,i)=>{if(c.style.width)w[i]=c.style.width;c.style.width=''});set(w.join(' '));put('v1cols',w.join(' '))}});
+})();
+</script>
+<style>.v1-gone{opacity:.35;pointer-events:none}.v1-gone::after{content:"File moved or deleted";color:var(--red);font-size:11px}</style>
+<script>
+(function(){let timer;const seen=new WeakSet();
+ async function check(){const els=[...document.querySelectorAll('.clip-card[data-path],.list-row[data-path]')].filter(e=>!seen.has(e));
+  for(let i=0;i<els.length;i+=250){const part=els.slice(i,i+250);part.forEach(e=>seen.add(e));
+   try{const r=await fetch('/check-exists',{method:'POST',headers:{'Content-Type':'application/json','x-clipstage-csrf':'1'},body:JSON.stringify({paths:part.map(e=>e.dataset.path)})});
+    if(!r.ok)continue;const gone=new Set((await r.json()).missing);part.forEach(e=>{if(gone.has(e.dataset.path)){e.classList.add('v1-gone');e.draggable=false}})}catch(e){}}}
+ new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(check,200)}).observe(document.body,{childList:true,subtree:true});check();
+})();
+</script>
+
+<style id="ui2">
+.results-panel{padding-top:0}
+#tools{position:sticky;top:0;z-index:5;display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:10px 0;margin-bottom:8px;background:var(--bg,Canvas);border-bottom:1px solid var(--border);font-size:13px;color:var(--muted)}
+#tools #v1size{position:static;width:200px;accent-color:var(--accent)}
+.clip-card{border-radius:10px}
+.clip-card:hover{transform:none}
+.clip-thumb{aspect-ratio:16/9;height:auto}
+.clip-info{padding:10px 12px}
+.clip-name{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:break-word}
+.clip-card .clip-path,.clip-card .clip-meta-item.cat,.clip-card .clip-meta-item.vol,.clip-card .clip-meta-item.ext,.clip-card .clip-meta-item.dur,.clip-card .clip-meta-icon{display:none}
+.clip-card .clip-meta{display:flex;gap:12px;font-size:12px;color:var(--muted);border:0;padding:6px 0 0;margin:0}
+.clip-card .v1-act{opacity:0;margin:6px 0 0;transition:opacity .15s}
+.clip-card:hover .v1-act,.clip-card .v1-act:focus-visible{opacity:1}
+@media(hover:none){.clip-card .v1-act{opacity:1}}
+.staging-panel{position:relative;width:var(--stage-w,300px)}
+#grip{position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;touch-action:none;z-index:8}
+#grip::after{content:"";position:absolute;left:3px;top:calc(50% - 22px);width:4px;height:44px;border-radius:2px;background:var(--border)}
+#grip:hover::after,#grip:focus-visible::after{background:var(--accent)}
+.staging-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;align-content:start}
+.staging-list>.staging-empty{grid-column:1/-1}
+</style>
+<script>
+(function(){
+  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const size=document.getElementById('v1size'),panel=document.querySelector('.results-panel'),list=document.getElementById('resultsList');
+  const bar=document.createElement('div');bar.id='tools';bar.append('Size',size);panel.prepend(bar);size.setAttribute('aria-label','Card and list size');
+  const zoom=()=>{list.style.zoom=Math.max(.85,Math.min(1.6,size.value/236))};size.addEventListener('input',zoom);zoom();
+  const stage=document.querySelector('.staging-panel'),grip=document.createElement('div');
+  grip.id='grip';grip.tabIndex=0;grip.title='Drag to resize staging';grip.setAttribute('role','separator');grip.setAttribute('aria-label','Resize staging panel');stage.append(grip);
+  const width=w=>{w=Math.round(Math.max(220,Math.min(w,innerWidth*.6)));stage.style.setProperty('--stage-w',w+'px');put('stageW',w)};
+  if(get('stageW'))width(+get('stageW'));
+  grip.onpointerdown=e=>{e.preventDefault();grip.setPointerCapture(e.pointerId)};
+  grip.onpointermove=e=>{if(grip.hasPointerCapture(e.pointerId))width(stage.getBoundingClientRect().right-e.clientX)};
+  grip.onkeydown=e=>{const d={ArrowLeft:20,ArrowRight:-20}[e.key];if(d){e.preventDefault();e.stopPropagation();width(stage.offsetWidth+d)}};
+})();
+</script>
+</body>
+</html>

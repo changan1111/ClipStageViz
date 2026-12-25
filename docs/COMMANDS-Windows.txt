@@ -1,0 +1,24 @@
+WINDOWS - run inside the ClipStage folder (Command Prompt)
+
+Install        winget install ffmpeg
+               Install-ClipStage.bat
+Start          schtasks /Run /TN ClipStage-api
+               schtasks /Run /TN ClipStage-engine
+Stop           schtasks /End /TN ClipStage-api
+               schtasks /End /TN ClipStage-engine
+               (then check Task Manager for a leftover Python process)
+Health         curl http://localhost:8000/health
+Logs           powershell Get-Content api.log -Tail 50
+Index          .venv\Scripts\python backend\indexer.py
+               .venv\Scripts\python backend\indexer.py --full
+               .venv\Scripts\python backend\indexer.py --only EDIT
+Thumbnails     .venv\Scripts\python backend\generate_thumbs.py --limit 2000
+Admin user     .venv\Scripts\python backend\accounts.py create-admin you@example.com
+Backup         .venv\Scripts\python backend\backup_db.py
+Restore        (stop first) .venv\Scripts\python tools\restore.py backups\db\FILE.db
+Drag app       electron\windows\Install-Drag-App.bat
+Uninstall      windows\Uninstall-ClipStage.bat
+
+Do NOT use "indexer.py --dry": the flag is ignored and a real index runs.
+
+Activate       open http://localhost:8000/license
