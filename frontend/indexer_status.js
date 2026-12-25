@@ -324,7 +324,7 @@
       btn.disabled = true;
       scopeSel.disabled = true;
 
-      var elapsed = (Date.now() / 1000 + offset) - (s.started_at || 0);
+      var elapsed = s.started_at ? (Date.now() / 1000 + offset) - s.started_at : 0;
       $('idxTime').textContent = fmtDur(elapsed);
 
       var isAdmin = !!(getSession() && getSession().role === 'admin');
