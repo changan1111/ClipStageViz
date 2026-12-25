@@ -203,6 +203,8 @@ def stop_now(payload: dict = Body(default={}), admin=Depends(require_admin)):
     from clipstage_config import INDEX_STOP_FILE
     if payload.get("pause"):
         PAUSE.touch()
+    elif not busy():
+        raise HTTPException(409, "No job is running")
     INDEX_STOP_FILE.touch()
     running = [(k, p) for k, p in _procs.items() if p.poll() is None]
 

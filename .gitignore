@@ -21,3 +21,5 @@ node_modules/
 run-*.bat
 *private*
 *.pem
+*.lock*
+*-journal

@@ -10,12 +10,13 @@ STATUS = BASE_DIR / "index_status.json"
 
 
 PROGRESS = {}
+SCOPE = {}
 HISTORY = BASE_DIR / "run_history.jsonl"
 
 
 def status(state, message=""):
     STATUS.write_text(json.dumps({"state": state, "pid": os.getpid(), "updated_at": time.time(),
-                                  "message": message, "progress": PROGRESS}))
+                                  "message": message, "progress": PROGRESS, **SCOPE}))
 
 
 def alert(text):
@@ -125,6 +126,8 @@ def main():
     only = [v for i, x in enumerate(a) if x == "--only" and i + 1 < len(a) for v in a[i + 1].split(",")]
     folder = a[a.index("--folder") + 1] if "--folder" in a else None
     roots = {v: f"{VOLUMES_ROOT.as_posix()}/{v}" for v in SCAN_VOLUMES if not only or v in only}
+    SCOPE.update(scope=f"folder {folder}" if folder else ", ".join(roots) if only else "All volumes",
+                 volumes=list(roots))
     db = catalog.connect(str(BASE_DIR / "catalog.db"))
     INDEX_STOP_FILE.unlink(missing_ok=True)
     finished = threading.Event()
