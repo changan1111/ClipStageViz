@@ -12,7 +12,7 @@
 --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.25)}}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);
+body{margin:0;padding-left:104px;background:var(--bg);color:var(--ink);
 font:15px/1.55 -apple-system,"Segoe UI",system-ui,sans-serif;
 -webkit-font-smoothing:antialiased}
 h1{font-size:22px;font-weight:650;letter-spacing:-.01em;margin:0 0 3px}
@@ -24,27 +24,20 @@ pre{white-space:pre-wrap;font:12.5px/1.6 ui-monospace,Consolas,monospace;
 background:var(--bg);border:1px solid var(--line);border-radius:7px;
 padding:10px 12px;margin:6px 0}
 
-.shell{display:grid;grid-template-columns:208px 1fr;min-height:100vh}
-aside{background:var(--rail);color:var(--rail-ink);padding:22px 10px;
-display:flex;flex-direction:column}
-aside a{color:var(--rail-ink);text-decoration:none;display:block;
-padding:9px 14px;margin-top:auto;border-radius:7px;font-size:13.5px}
-aside a:hover{background:#ffffff14;color:#fff}
+.shell{min-height:100vh}
 nav{display:flex;flex-direction:column;gap:1px}
 nav button{display:block;width:100%;text-align:left;background:none;border:0;
 color:var(--rail-ink);padding:9px 14px;border-radius:7px;font:inherit;
 font-size:13.5px;cursor:pointer;transition:background .12s}
 nav button:hover{background:#ffffff0d;color:#fff}
 nav button[aria-current=true]{background:var(--rail-active);color:var(--rail-active-ink);font-weight:600}
-.page-nav{margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid #ffffff1a}
-.page-nav a{color:var(--rail-ink);text-decoration:none;display:block;
-padding:9px 14px;margin:0;border-radius:7px;font-size:13.5px}
-.page-nav a:hover{background:#ffffff14;color:#fff}
-.page-nav a[aria-current=page]{background:var(--rail-active);color:var(--rail-active-ink);font-weight:600}
-.manage-nav>a{color:var(--rail-ink);text-decoration:none;display:block;
-padding:9px 14px;margin:0 0 4px;border-radius:7px;font-size:13.5px;font-weight:600}
-.manage-nav>a[aria-current=page]{background:var(--rail-active);color:var(--rail-active-ink)}
-.manage-options{margin-left:8px;padding-left:6px;border-left:1px solid #ffffff24}
+#side{position:fixed;left:12px;top:12px;bottom:12px;width:80px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;border-radius:26px;background:linear-gradient(170deg,#101a44,#070b1f 60%,#1c1046);border:1px solid rgba(110,150,255,.35);box-shadow:0 14px 40px rgba(20,30,90,.35)}
+#side>a,#side>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:64px;height:62px;min-height:0;padding:0;border:0;border-radius:18px;background:none;color:#aab6e8;font:600 11px system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+#side svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#side>a:hover,#side>button:hover{background:rgba(120,140,255,.16);color:#fff}
+#side>a[aria-current=page],#side>button[aria-expanded=true]{color:#fff;background:linear-gradient(135deg,#2f7bff,#8b4dff);box-shadow:0 0 22px rgba(110,100,255,.75)}
+#manageMenu{position:absolute;left:92px;top:158px;display:none;flex-direction:column;align-items:stretch;gap:1px;width:min(190px,calc(100vw - 120px));max-height:calc(100vh - 24px);overflow-y:auto;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--rail);box-shadow:0 14px 40px rgba(0,0,0,.3)}
+#side.manage-open #manageMenu{display:flex}
 
 main{padding:30px 34px;max-width:1120px;min-width:0}
 section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
@@ -92,12 +85,23 @@ border-radius:var(--radius);padding:28px;box-shadow:var(--shadow)}
 #signin input,#signin button{width:100%;margin-top:10px}
 #signin h1{text-align:center;margin-bottom:4px}
 
-@media(max-width:720px){.shell{grid-template-columns:1fr}
-aside{flex-direction:row;flex-wrap:wrap;padding:12px}aside a{margin:0}.page-nav{margin:0;padding:0;border:0}.manage-nav{flex:1 1 100%}
-nav{flex-direction:row;flex-wrap:wrap}main{padding:18px}}
+@media(max-width:720px){main{padding:18px}}
 </style></head><body>
+<nav id="side" aria-label="Main menu">
+<a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
+<a href="/dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
+<button id="manageToggle" type="button" aria-label="Manage" aria-expanded="false" aria-controls="manageMenu" disabled><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></button>
+<div id="manageMenu" role="group" aria-label="Manage sections">
+<button data-go="overview" onclick="go('overview')" data-admin>Overview</button>
+<button data-go="indexing" onclick="go('indexing')" data-admin>Indexing</button>
+<button data-go="schedule" onclick="go('schedule')" data-admin>Schedule</button>
+<button data-go="users" onclick="go('users')" data-admin>People</button>
+<button data-go="logs" onclick="go('logs')" data-admin>Logs</button>
+<button data-go="account" onclick="go('account')">My password</button>
+</div>
+</nav>
 <form id="signin" hidden onsubmit="login();return false"><h1>Sign in to manage ClipStage</h1><input id="email" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button class="primary">Sign in</button></form>
-<div class="shell" id="app" hidden><aside><nav class="page-nav" aria-label="Main menu"><a href="/">Search</a><a href="/dashboard">Dashboard</a></nav><div class="manage-nav"><a href="/manage" aria-current="page">Manage</a><nav class="manage-options" aria-label="Manage sections"><button data-go="overview" onclick="go('overview')" data-admin>Overview</button><button data-go="indexing" onclick="go('indexing')" data-admin>Indexing</button><button data-go="schedule" onclick="go('schedule')" data-admin>Schedule</button><button data-go="users" onclick="go('users')" data-admin>People</button><button data-go="logs" onclick="go('logs')" data-admin>Logs</button><button data-go="account" onclick="go('account')">My password</button></nav></div></aside><main><div id="admin" hidden><div data-tab="overview" hidden><h1>Overview</h1><p>Is ClipStage healthy, and what is it doing now?</p><div class="bar"><span id="tally"></span><strong id="state">Idle</strong><span id="live"></span></div><section><h2>Health</h2><p id="health">Checking…</p><pre id="alerts"></pre></section><section><h2>Licence</h2><p>Client ID: <strong id="cid"></strong></p><p id="lic"></p><a href="/license">Change licence key</a></section></div><div data-tab="indexing" hidden><h1>Indexing</h1><p>Scan volumes for new, moved and removed clips.</p><section><h2>Setting up a new machine?</h2><p>To skip indexing from scratch, stop ClipStage on the <em>old</em> machine first, then copy these files from its ClipStage folder into this one, before running a scan here:</p><pre>clipstage.db
+<div class="shell" id="app" hidden><main><div id="admin" hidden><div data-tab="overview" hidden><h1>Overview</h1><p>Is ClipStage healthy, and what is it doing now?</p><div class="bar"><span id="tally"></span><strong id="state">Idle</strong><span id="live"></span></div><section><h2>Health</h2><p id="health">Checking…</p><pre id="alerts"></pre></section><section><h2>Licence</h2><p>Client ID: <strong id="cid"></strong></p><p id="lic"></p><a href="/license">Change licence key</a></section></div><div data-tab="indexing" hidden><h1>Indexing</h1><p>Scan volumes for new, moved and removed clips.</p><section><h2>Setting up a new machine?</h2><p>To skip indexing from scratch, stop ClipStage on the <em>old</em> machine first, then copy these files from its ClipStage folder into this one, before running a scan here:</p><pre>clipstage.db
 clipstage.db-wal   (if present)
 clipstage.db-shm   (if present)
 clipstage_search.db
@@ -105,15 +109,20 @@ clipstage_search.db-wal   (if present)
 clipstage_search.db-shm   (if present)</pre><p>This only gives correct results if both machines see the same volume names at the same path (for example <code>C:\Volumes\EDIT</code> on both). Afterward, run a normal scan below anyway — it is quick once these files exist, and it catches anything that differs on this machine.</p></section><section><h2>Run now</h2><p>Tick volumes, or leave all unticked to scan everything. A folder path overrides the ticks.</p><div id="vols"></div><div class="row"><input id="fold" placeholder="One folder path (optional)" size="34"><button class="primary" onclick="act(()=>api('/admin/run',{volumes:[...document.querySelectorAll('#vols input:checked')].map(x=>x.value),folder:$('fold').value}),'Indexing started')">Start full index</button><button onclick="act(()=>api('/admin/stop',{}),'Stopping')">Stop</button></div></section><section><h2>Run history</h2><label><input type="checkbox" id="auto"> Show automatic quick passes</label><table id="runs"></table></section><section><h2>Cleanup and emergency stop</h2><div class="row"><button onclick="preview()">Preview cleanup</button><input id="pv" placeholder="Volume name"><button class="danger" onclick="if(confirm('Remove all missing clips on '+$('pv').value+' at the next daily run?'))act(()=>api('/admin/approve-prune',{volume:$('pv').value}),'Approved')">Approve large cleanup</button></div><p id="prev"></p><div class="row"><button class="danger" onclick="if(confirm('Stop all jobs and pause schedules?'))act(()=>api('/admin/stop',{pause:true}),'Stopped and paused')">Stop jobs and pause schedules</button><button onclick="act(()=>api('/admin/resume',{}),'Schedules resumed')">Resume schedules</button></div></section></div><div data-tab="schedule" hidden><h1>Schedule</h1><p>Times use this computer’s clock.</p><section><div class="row"><label>Daily index at<input id=it type=time min=1></label><span><input type="checkbox" id="io" aria-label="Daily index at on"> On</span></div><div class="row"><label>Daily thumbnails at<input id=tt type=time min=1></label><span><input type="checkbox" id="to" aria-label="Daily thumbnails at on"> On</span></div><div class="row"><label>Quick pass every (minutes)<input id=qe type=number min=1></label><span><input type="checkbox" id="qo" aria-label="Quick pass every (minutes) on"> On</span></div><div class="row"><label>Reconnect NAS every (minutes, Mac)<input id=me type=number min=1></label><span><input type="checkbox" id="mo" aria-label="Reconnect NAS every (minutes, Mac) on"> On</span></div><button class="primary" onclick="act(()=>api('/admin/schedule',{index:{time:it.value,on:io.checked},thumbs:{time:tt.value,on:$('to').checked},quick:{every:$('qe').value,on:$('qo').checked},mount:{every:$('me').value,on:$('mo').checked}}),'Schedule saved')">Save schedule</button><p id="next"></p></section></div><div data-tab="users" hidden><h1>People</h1><p>Add editors and choose what each one can use. Admins get every licensed feature.</p><section><h2>Add a person</h2><div class="row"><label>Email<input id="ue" type="email"></label><label>Role<select id="ur"><option>editor</option><option>admin</option></select></label><label>Editor folder name<input id="un"></label><label>Valid until<input id="uv" type="date"></label><label>Temporary password<input id="up" type="password"></label><button class="primary" onclick="create()">Add person</button></div><p>Passwords need 10 or more characters with upper case, lower case and a number.</p></section><section><h2>Accounts</h2><table id="list"></table></section></div><div data-tab="logs" hidden><h1>Logs</h1><p>The latest output from the indexer and the app.</p><section><select id="logname" aria-label="Log"><option value="indexer">Indexer</option><option value="api">App</option></select><pre id="log"></pre></section></div></div><div data-tab="account" hidden><h1>My password</h1><p>Change the password you sign in with.</p><section><div class="row"><label>Current password<input id="cur" type="password"></label><label>New password<input id="new" type="password"></label><button class="primary" onclick="act(()=>api('/auth/password',{current:cur.value,new:$('new').value}),'Password changed')">Change password</button></div></section></div></main></div><div id="msg" role="status"></div>
 <script>
 const $=id=>document.getElementById(id);
+const side=$('side'),manageToggle=$('manageToggle');
+function setManageMenu(open){side.classList.toggle('manage-open',open);manageToggle.setAttribute('aria-expanded',String(open))}
+manageToggle.onclick=()=>setManageMenu(!side.classList.contains('manage-open'));
+document.addEventListener('click',e=>{if(!side.contains(e.target))setManageMenu(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setManageMenu(false)});
 async function api(url,body){const r=await fetch(url,body?{method:'POST',headers:{'Content-Type':'application/json','x-clipstage-csrf':'1'},body:JSON.stringify(body)}:{});const d=await r.json();if(!r.ok)throw new Error(d.detail);return d}
 function say(t,bad){const m=$('msg');m.textContent=t;m.className=bad?'show bad':'show';clearTimeout(say.t);say.t=setTimeout(()=>m.className='',5000)}
 async function act(fn,ok){try{await fn();say(ok);await load()}catch(e){say(e.message,true)}}
-function go(n){for(const s of document.querySelectorAll('[data-tab]'))s.hidden=s.dataset.tab!==n;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.go===n)}
+function go(n){for(const s of document.querySelectorAll('[data-tab]'))s.hidden=s.dataset.tab!==n;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.go===n);setManageMenu(false)}
 function login(){act(()=>api('/auth/login',{email:$('email').value,password:$('pw').value}),'Signed in')}
 function create(){act(()=>api('/admin/users',{email:ue.value,role:ur.value,editor_name:un.value,valid_through:uv.value,password:up.value}),'User added')}
 function cell(tr,text,click){const td=tr.insertCell(),el=document.createElement(click?'button':'span');el.textContent=text;if(click)el.onclick=click;td.append(el)}
 async function load(){let me;try{me=await api('/auth/me')}catch(e){me=null}
-const admin=!!me&&me.role==='admin';$('signin').hidden=!!me;$('app').hidden=!me;$('admin').hidden=!admin;
+const admin=!!me&&me.role==='admin';$('signin').hidden=!!me;$('app').hidden=!me;$('admin').hidden=!admin;manageToggle.disabled=!me;if(!me)setManageMenu(false);
 for(const x of document.querySelectorAll('nav [data-admin]'))x.hidden=!admin;
 if(!admin){go('account');return}
 if(!load.done){go('overview');load.done=1}
