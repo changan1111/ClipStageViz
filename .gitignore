@@ -23,3 +23,5 @@ run-*.bat
 *.pem
 *.lock*
 *-journal
+electron/mac/ClipStage Drag.app/Contents/Info.plist
+electron/mac/.DS_Store

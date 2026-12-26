@@ -340,7 +340,7 @@
       if (stopping) {
         msg = 'Stopping — finishing the current step…';
       } else if (p.phase === 'reading durations' && p.to_probe) {
-        msg = 'Reading durations: ' + n(p.probed) + ' of ' + n(p.to_probe) + ' clips';
+        msg = 'Reading clip durations ' + n(p.probed) + ' / ' + n(p.to_probe);
         pct = 100 * (p.probed || 0) / p.to_probe;
       } else if (p.phase === 'updating search') {
         msg = 'Updating the search index…';
