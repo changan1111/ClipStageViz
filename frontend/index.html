@@ -1172,7 +1172,7 @@ button, select, input { transition: border-color .15s var(--ease), background .1
 .edit-btn { z-index: 4; border-radius: 8px; }
 .clip-info { padding: 12px 14px 13px; }
 .clip-name { font-size: 12.5px; font-weight: 600; line-height: 1.38; margin-bottom: 5px; padding-right: 0;
-             display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+             display: -webkit-box; line-clamp: 2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
 .clip-path { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; opacity: .6; }
 .clip-meta { border-top-style: dashed; padding-top: 9px; gap: 6px 10px; }
 .clip-meta-val { font-size: 10px; }
@@ -1649,8 +1649,44 @@ window.fetch = async function(input, init) {
       showAuthGate('Your session expired or is no longer active. Please sign in again.', true);
     }
   }
+  // A new account must replace its temporary password before anything else works.
+  if (response.status === 403 && !isPublicRequest) {
+    response.clone().json().then(d => { if (/temporary password/i.test(d.detail || '')) askNewPassword(); }).catch(() => {});
+  }
   return response;
 };
+
+function askNewPassword() {
+  if (document.getElementById('pwDialog')) return;
+  const box = document.createElement('dialog');
+  box.id = 'pwDialog';
+  box.style.cssText = 'margin:auto;width:min(380px,92vw);padding:22px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text)';
+  box.innerHTML = '<h3>Set your own password</h3><p style="margin:8px 0">You signed in with a temporary password. Use 10 or more characters with upper case, lower case and a number.</p>' +
+    ['Temporary password', 'New password', 'New password again'].map(t =>
+      `<label style="display:block;margin:10px 0">${t}<input type="password" style="display:block;width:100%;box-sizing:border-box;padding:8px;margin-top:4px"></label>`).join('') +
+    '<p role="alert" style="color:var(--red);min-height:1.4em"></p><button type="button">Change password</button> <button type="button">Log out</button>';
+  const [current, next, again] = box.querySelectorAll('input'), msg = box.querySelector('[role=alert]'), [save, out] = box.querySelectorAll('button');
+  save.className = out.className = 'v1-act';
+  save.onclick = async () => {
+    if (next.value !== again.value) { msg.textContent = 'The two new passwords do not match.'; return; }
+    save.disabled = true;
+    try {
+      // nativeFetch: a wrong current password answers 401, which must not sign the person out.
+      const r = await nativeFetch('/auth/password', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-ClipStage-CSRF': '1' },
+        body: JSON.stringify({ current: current.value, new: next.value }) });
+      if (r.ok) { location.reload(); return; }
+      const d = await r.json();
+      msg.textContent = typeof d.detail === 'string' ? d.detail : 'Could not change the password.';
+    } catch (e) { msg.textContent = 'Could not reach the server.'; }
+    save.disabled = false;
+  };
+  again.onkeydown = e => { if (e.key === 'Enter') save.click(); };
+  out.onclick = () => { box.close(); box.remove(); document.getElementById('logoutBtn').click(); };
+  box.oncancel = e => e.preventDefault();
+  document.body.append(box);
+  box.showModal();
+}
 
 // Header: who is signed in + Log out. Always rendered here (not by indexer_status.js).
 function renderUserBox() {
@@ -3271,7 +3307,7 @@ async function checkConflictsBeforeStage(paths) {
 .clip-card:hover{transform:none}
 .clip-thumb{aspect-ratio:16/9;height:auto}
 .clip-info{padding:10px 12px}
-.clip-name{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:break-word}
+.clip-name{font-size:13px;line-height:1.35;display:-webkit-box;line-clamp:2;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;word-break:break-word}
 .clip-card .clip-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
 .clip-card .clip-meta-val{font-size:11px}
 .clip-card .v1-act{opacity:0;margin:6px 0 0;transition:opacity .15s}
@@ -3297,6 +3333,82 @@ async function checkConflictsBeforeStage(paths) {
   grip.onpointerdown=e=>{e.preventDefault();grip.setPointerCapture(e.pointerId)};
   grip.onpointermove=e=>{if(grip.hasPointerCapture(e.pointerId))width(stage.getBoundingClientRect().right-e.clientX)};
   grip.onkeydown=e=>{const d={ArrowLeft:20,ArrowRight:-20}[e.key];if(d){e.preventDefault();e.stopPropagation();width(stage.offsetWidth+d)}};
+})();
+</script>
+<style id="sidenav">
+body{box-sizing:border-box;padding-left:104px!important}
+#side{position:fixed;left:12px;top:12px;bottom:44px;width:80px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;border-radius:26px;background:linear-gradient(170deg,#101a44,#070b1f 60%,#1c1046);border:1px solid rgba(110,150,255,.35);box-shadow:0 14px 40px rgba(20,30,90,.35)}
+#side>a,#side>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:64px;height:62px;border:0;border-radius:18px;background:none;color:#aab6e8;font:600 11px system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+#side svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#side>a:hover,#side>button:hover{background:rgba(120,140,255,.16);color:#fff}
+#side>a.on{color:#fff;background:linear-gradient(135deg,#2f7bff,#8b4dff);box-shadow:0 0 22px rgba(110,100,255,.75)}
+#side>#me{margin-top:auto;width:48px;height:48px;border-radius:50%;font-size:19px;color:#fff;background:linear-gradient(135deg,#ff9a3d,#ff4d8d)}
+#side #userBox{position:absolute;left:92px;bottom:0;display:none;flex-direction:column;align-items:flex-start;gap:10px;width:max-content;padding:16px;border-radius:16px;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:0 14px 40px rgba(0,0,0,.3)}
+#side.open #userBox{display:flex}
+</style>
+<script id="sidenavjs">
+(function(){
+  const nav=document.createElement('nav');nav.id='side';nav.setAttribute('aria-label','Main menu');
+  const icon=d=>'<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+  const link=(a,text,d,target)=>{a.innerHTML=icon(d)+'<span>'+text+'</span>';a.removeAttribute('style');if(target)a.target=target;nav.append(a);return a};
+  const search=link(document.createElement('a'),'Search','M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3');
+  search.href='#';search.className='on';search.onclick=e=>{e.preventDefault();document.getElementById('searchInput').focus()};
+  const dash=link(document.createElement('a'),'Dashboard','M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z','clipstage-dashboard');dash.href='/dashboard';
+  const manage=document.querySelector('a[href="/manage"]');
+  if(manage)link(manage,'Manage','M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4','clipstage-manage');
+  const user=document.getElementById('userBox');
+  if(user){const me=document.createElement('button');me.id='me';me.type='button';me.title='Your account';me.setAttribute('aria-label','Your account');me.textContent='👤';
+    const name=()=>{const c=user.textContent.trim()[0];if(c)me.textContent=c.toUpperCase()};new MutationObserver(name).observe(user,{childList:true,subtree:true,characterData:true});name();
+    me.onclick=e=>{e.stopPropagation();nav.classList.toggle('open')};
+    document.addEventListener('click',e=>{if(!user.contains(e.target))nav.classList.remove('open')});nav.append(me,user)}
+  document.body.append(nav);
+})();
+</script>
+<style id="lens">
+/* Same language as the side menu: deep navy glass, blue to violet accent, soft rounded panels */
+body.dark.lens{--bg:#070b1f;--surface:#101a44;--surface2:#18245a;--border:rgba(120,150,255,.24);--accent:#8b7bff;--accent-dim:rgba(120,120,255,.17);--accent-border:rgba(139,123,255,.6);--blue-bright:#5fd0ff;--muted:#a3b0e0;--text:#dde4ff;--text-bright:#fff;
+  background:radial-gradient(900px 560px at 40% 30%,rgba(47,90,220,.28),transparent),radial-gradient(800px 600px at 100% 100%,rgba(120,50,190,.3),transparent),#070b1f;background-attachment:fixed}
+body.lens .header,body.lens #filterPanel,body.lens .staging-panel{background:linear-gradient(170deg,rgba(20,32,82,.92),rgba(9,14,40,.92) 60%,rgba(30,18,72,.92));border:1px solid var(--border);border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+body.lens .header{margin:12px 12px 0 0}
+body.lens #filterPanel{margin:10px 12px 0 0;padding-top:8px;padding-bottom:8px}
+body.lens .staging-panel{margin:10px 12px 10px 0;overflow:visible}
+body.lens .results-panel,body.lens #tools{background:transparent}
+body.lens #tools{border:0;backdrop-filter:blur(12px)}
+body.lens .header::after{margin:-8px 0}
+body.lens .staging-header,body.lens .staging-footer{background:transparent;border-color:var(--border)}
+body.lens .brand-title,body.lens .staging-title{font-family:system-ui,sans-serif;font-weight:800;letter-spacing:.5px}
+body.lens .brand-sub,body.lens .staging-title{color:#8fc6ff}
+body.lens .search-wrap input{background:rgba(5,10,32,.8);border:1px solid #3d6fff;box-shadow:0 0 22px rgba(61,111,255,.35);color:#fff}
+body.lens .search-wrap input:focus{box-shadow:0 0 0 3px rgba(139,123,255,.45),0 0 30px rgba(61,111,255,.55)}
+body.lens select,body.lens input[type=number],body.lens .header button,body.lens .staging-panel button,body.lens .pager button{border-radius:12px;background-color:var(--surface2);border:1px solid var(--border);color:var(--text)}
+body.lens .header button:hover,body.lens .pager button:hover:not(:disabled){border-color:var(--accent);color:#fff}
+body.lens .view-toggle{border-radius:14px;background:rgba(5,10,32,.6)}
+body.lens .view-btn.active,body.lens .pager button.cur,body.lens #stageBtn{background:linear-gradient(135deg,#2f7bff,#8b4dff);border-color:transparent;color:#fff;box-shadow:0 0 18px rgba(110,100,255,.65)}
+body.lens #v1size{accent-color:#8b7bff}
+body.lens .facet-card{background:rgba(20,30,75,.55);border:1px solid var(--border);border-radius:18px}
+body.lens .clip-card,body.lens .list-row{background:rgba(20,30,78,.72);border:1px solid var(--border);border-radius:18px}
+body.lens .clip-card:hover,body.lens .list-row:hover{border-color:#7ab8ff;box-shadow:0 0 26px rgba(61,123,255,.45)}
+body.lens .clip-card.selected,body.lens .list-row.selected{border-color:#8b7bff;box-shadow:0 0 0 2px #8b7bff,0 0 30px rgba(139,77,255,.6)}
+body.lens .clip-meta-item.size .clip-meta-val,body.lens .list-col.size{color:#ffd479}
+body.lens .staging-card{border:1px solid var(--border);border-radius:14px;background:rgba(5,10,32,.55);margin-bottom:0}
+body.lens .staging-card.sel{border-color:#8b7bff;background:var(--accent-dim)}
+body.lens .kbd-hint{background:rgba(9,14,40,.95);border-top:1px solid var(--border);color:var(--muted)}
+body.lens kbd{background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text)}
+body.lens #emptyState .icon{width:150px;height:150px;border-radius:50%;display:grid;place-content:center;font-size:56px;opacity:1;border:3px solid #49b6ff;background:radial-gradient(#132a6e,#070d2b 70%);box-shadow:0 0 55px #2f7bff,inset 0 0 36px #2f7bff88}
+body.lens #emptyState .title{font-size:26px;color:#fff;margin-top:16px}
+body.lens .login-box,body.lens .notes-box,body.lens dialog{border-radius:22px;border:1px solid var(--border)}
+</style>
+<script id="lensjs">
+(function(){
+  // "Lens" becomes the default once; Light, Dark and Midnight stay in the theme menu.
+  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const base=window.applyThemeByName;
+  window.applyThemeByName=name=>{document.body.classList.remove('lens');
+    if(name!=='lens')return base(name);
+    base('dark');document.body.classList.add('lens');put('clipstage_theme','lens');document.getElementById('themeSelect').value='lens'};
+  document.getElementById('themeSelect').add(new Option('✨ Lens','lens'),0);
+  const first=!get('lens_set');put('lens_set','1');
+  applyThemeByName(first?'lens':get('clipstage_theme')||'lens');
 })();
 </script>
 </body>

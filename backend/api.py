@@ -166,7 +166,7 @@ app = FastAPI(
     openapi_url="/openapi.json" if ENABLE_DOCS else None,
 )
 
-PUBLIC_PATHS = {"/manage", "/", "/health", "/auth/login", "/auth/logout", "/auth/refresh", "/static/indexer_status.js",
+PUBLIC_PATHS = {"/dashboard", "/manage", "/", "/health", "/auth/login", "/auth/logout", "/auth/refresh", "/static/indexer_status.js",
                 "/license", "/license/status", "/license/activate"}
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
@@ -181,7 +181,7 @@ async def gatekeeper(request: Request, call_next):
     path = request.url.path
     licensed = await run_in_threadpool(licensing.features)
     if not licensed:
-        if path in ("/", "/manage"):
+        if path in ("/", "/manage", "/dashboard"):
             return RedirectResponse("/license")
         if not path.startswith(("/license", "/auth/", "/health", "/static/")):
             return JSONResponse(status_code=403, content={"detail": "ClipStage is not activated. Open /license"})
@@ -635,6 +635,17 @@ def search_clips(q: str = "", sort: str = "", page: int = 1, per_page: int = 30,
         result["truncated"] = True
         result["shown"] = len(hits)
     return result
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard_page():
+    return (BASE_DIR / "frontend" / "dashboard.html").read_text(encoding="utf-8")
+
+
+@app.get("/stats")
+def archive_stats(group: str = "", volume: str = "", folder: str = "", who: Who = Depends(get_who)):
+    import stats
+    return stats.collect(backend.path, BASE_DIR, group, volume, folder)
 
 
 @app.get("/facets/volumes")

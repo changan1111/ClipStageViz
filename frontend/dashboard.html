@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipStage Smart Lens</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:22px;color:#e8edff;font:14px/1.45 system-ui,sans-serif;background:radial-gradient(900px 600px at 30% 20%,#15307a,transparent),radial-gradient(800px 600px at 100% 100%,#3a1470,transparent),#050818;background-attachment:fixed;min-height:100vh}
+h1{margin:0 0 16px;font-size:24px}h2{margin:0 0 12px;font-size:16px}
+.glass{background:rgba(20,30,75,.55);border:1px solid rgba(120,160,255,.25);border-radius:20px;padding:18px;backdrop-filter:blur(12px)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
+#lens{position:relative;height:540px;overflow:hidden}
+#lens svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#3d7bff}
+#core{position:absolute;left:50%;top:50%;translate:-50% -50%;width:200px;height:200px;border-radius:50%;display:grid;place-content:center;text-align:center;border:3px solid #49b6ff;background:radial-gradient(#132a6e,#070d2b 70%);box-shadow:0 0 60px #2f7bff,inset 0 0 40px #2f7bff88;cursor:pointer;color:inherit;font:inherit}
+#core b{font-size:44px;line-height:1.1}
+.node{position:absolute;translate:-50% -50%;width:150px;border:0;background:none;color:inherit;font:600 14px system-ui,sans-serif;text-align:center;cursor:pointer}
+.node i{display:block;width:86px;height:86px;margin:0 auto 6px;border-radius:50%;border:2px solid #7ab8ff;background:linear-gradient(135deg,#2f7bff,#a04dff) center/cover;box-shadow:0 0 24px #3d7bff99;transition:scale .2s}
+.node:hover i,.node[aria-pressed=true] i{scale:1.14;box-shadow:0 0 36px #7ab8ff}.node small{display:block;font-weight:400;color:#a9b8ee}
+.clip{display:flex;gap:12px;align-items:center;margin-bottom:10px}.clip img,.clip u{width:92px;height:54px;flex:none;border-radius:10px;object-fit:cover;background:linear-gradient(135deg,#1d3a8f,#4b1d8f)}
+.clip div{min-width:0}.clip strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small{color:#a9b8ee}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}
+.bar{margin-bottom:11px}.bar span{display:flex;justify-content:space-between}.bar em{display:block;height:8px;margin-top:4px;border-radius:8px;background:linear-gradient(90deg,#2fd4ff,#a04dff);min-width:6px}
+#days{display:flex;align-items:flex-end;gap:4px;height:110px}#days i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(#35e0a1,#2f7bff55)}
+section.full{margin-top:16px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}.head h2{margin:0}
+.arrow,.copy{border:1px solid rgba(120,160,255,.35);background:#18245a;color:#fff;cursor:pointer;border-radius:50%;width:38px;height:38px;font-size:20px}
+.arrow:hover{background:linear-gradient(135deg,#2f7bff,#8b4dff)}
+.track{display:flex;gap:14px;overflow-x:auto;scroll-behavior:smooth;scroll-snap-type:x mandatory;padding:14px 4px 4px;scrollbar-width:none}
+.tile{flex:0 0 230px;scroll-snap-align:start;text-align:left;cursor:pointer;color:inherit;font:inherit;padding:16px;border-radius:18px;border:1px solid rgba(120,160,255,.3);background:linear-gradient(150deg,#16286a,#0b1234 60%,#2a1660)}
+.tile:hover,.tile:focus-visible{border-color:#7ab8ff;box-shadow:0 0 22px #3d7bff88}.tile strong,.tile small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile b{display:block;font-size:32px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}#grid .clip{display:block;margin:0;min-width:0}#grid img,#grid u{display:block;width:100%;height:auto;aspect-ratio:16/9;margin-bottom:6px}
+.copy{width:auto;height:auto;font-size:12px;border-radius:10px;padding:3px 10px;margin-top:4px}
+@media(max-width:900px){.top{grid-template-columns:1fr}#lens{height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}#lens svg{display:none}#core,.node{position:static;translate:none}}
+</style>
+<h1>Smart Lens</h1>
+<div class="top"><section class="glass" id="lens"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><g vector-effect="non-scaling-stroke"><ellipse cx="50" cy="50" rx="36" ry="33" opacity=".7"/><ellipse cx="50" cy="50" rx="46" ry="21" opacity=".35"/><ellipse cx="50" cy="50" rx="25" ry="44" opacity=".2"/></g></svg>
+<button id="core" type="button"><b id="total">…</b><span id="sub">Loading</span></button></section>
+<aside class="glass"><h2 id="heading">Recently added</h2><div id="list"></div></aside></div>
+<section class="glass full"><div class="head"><h2>Categories</h2><span><button class="arrow" type="button" data-to="cats" data-dir="-1" aria-label="Scroll Categories left">‹</button> <button class="arrow" type="button" data-to="cats" data-dir="1" aria-label="Scroll Categories right">›</button></span></div><div class="track" id="cats"></div></section>
+<section class="glass full" id="results" hidden><h2 id="rtitle"></h2><div id="grid"></div></section>
+<section class="glass full"><div class="head"><h2>Volumes</h2><span><button class="arrow" type="button" data-to="vols" data-dir="-1" aria-label="Scroll Volumes left">‹</button> <button class="arrow" type="button" data-to="vols" data-dir="1" aria-label="Scroll Volumes right">›</button></span></div><div class="track" id="vols"></div></section>
+<section class="glass full"><div class="head"><h2>Top folders</h2><span><button class="arrow" type="button" data-to="folders" data-dir="-1" aria-label="Scroll Top folders left">‹</button> <button class="arrow" type="button" data-to="folders" data-dir="1" aria-label="Scroll Top folders right">›</button></span></div><div class="track" id="folders"></div></section>
+<section class="glass full"><h2>Clips by file date</h2><div id="days"></div><small id="range"></small></section>
+<script>
+const $=id=>document.getElementById(id),n=x=>Math.round(x).toLocaleString();
+const size=mb=>mb>=1048576?(mb/1048576).toFixed(2)+' TB':mb>=1024?(mb/1024).toFixed(1)+' GB':n(mb)+' MB';
+function el(p,tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;p.append(e);return e}
+function card(c){const r=document.createElement('div');r.className='clip';const i=el(r,'img');i.alt='';i.loading='lazy';i.onerror=()=>i.replaceWith(document.createElement('u'));i.src='/thumb/'+encodeURIComponent(c.id);
+  const t=el(r,'div');el(t,'strong',c.name).title=c.name;el(t,'small',[c.volume,c.date,c.duration].filter(Boolean).join(' · '));return r}
+function show(title,clips){$('heading').textContent=title;$('list').textContent='';clips.forEach(c=>$('list').append(card(c)))}
+function copy(text,button){const done=()=>button.textContent='Copied';
+  const old=()=>{const a=el(document.body,'textarea',text);a.select();document.execCommand('copy');a.remove();done()};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done,old);else old()}
+let asked=0;
+async function open_(title,filter){const mine=++asked;$('results').hidden=false;$('rtitle').textContent='Loading '+title+'…';$('grid').textContent='';
+  $('results').scrollIntoView({behavior:'smooth'});
+  try{const r=await fetch('/stats?'+new URLSearchParams(filter)),d=await r.json();if(!r.ok)throw 0;if(mine!==asked)return;
+    $('rtitle').textContent=title+': '+n(d.total)+' clips'+(d.total>d.clips.length?' (showing the newest '+d.clips.length+')':'');
+    d.clips.forEach(c=>{const k=card(c),b=el(k,'button','Copy path','copy');b.type='button';b.onclick=()=>copy(c.path,b);$('grid').append(k)})}
+  catch(e){$('rtitle').textContent='Could not load these clips. Reload the page and try again.'}}
+function tiles(box,items){items.forEach(([title,count,extra,filter])=>{const b=el($(box),'button',null,'tile');b.type='button';el(b,'strong',title).title=title;el(b,'b',n(count));el(b,'small',extra||'clips');b.onclick=()=>open_(title,filter)})}
+document.querySelectorAll('.arrow').forEach(a=>a.onclick=()=>$(a.dataset.to).scrollBy({left:a.dataset.dir*488}));
+async function load(){
+  let r=await fetch('/stats');
+  if(r.status===401){await fetch('/auth/refresh',{method:'POST',headers:{'X-ClipStage-CSRF':'1'}});r=await fetch('/stats')}
+  const d=await r.json();
+  if(!r.ok){$('sub').textContent='Sign in on the search page, then reload';return}
+  const vols=Object.entries(d.volumes),sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+  $('total').textContent=n(vols.reduce((a,[,v])=>a+v.clips,0));$('sub').textContent='Clips';
+  const groups=Object.entries(d.groups).map(([g,o])=>[g,sum(o)]).sort((a,b)=>(a[0]==='Other')-(b[0]==='Other')||b[1]-a[1]).slice(0,7);
+  const nodes=[];
+  groups.forEach(([g,count],i)=>{const a=-Math.PI/2+2*Math.PI*(i+.5)/groups.length,b=el($('lens'),'button',null,'node');b.type='button';
+    b.style.left=50+36*Math.cos(a)+'%';b.style.top=50+33*Math.sin(a)+'%';
+    const pic=el(b,'i'),first=d.picks[g]&&d.picks[g][0];el(b,'span',g);el(b,'small',n(count)+' clips');
+    if(first){const u='/thumb/'+encodeURIComponent(first.id),t=new Image();t.onload=()=>pic.style.backgroundImage='url("'+u+'")';t.src=u}
+    b.onclick=()=>{nodes.forEach(x=>x.setAttribute('aria-pressed',x===b));show(g,d.picks[g]||[]);open_(g,{group:g})};nodes.push(b)});
+  $('core').onclick=()=>{nodes.forEach(x=>x.setAttribute('aria-pressed',false));show('Recently added',d.recent)};
+  show('Recently added',d.recent);
+  tiles('cats',Object.entries(d.groups).map(([g,o])=>[g,sum(o),'',{group:g}]).sort((a,b)=>b[1]-a[1]));
+  tiles('vols',vols.map(([k,v])=>[k,v.clips,size(v.size_mb),{volume:k}]));
+  tiles('folders',d.folders.map(([k,c])=>[k,c,'',{folder:k}]));
+  const max=Math.max(1,...d.days.map(x=>x[1]));d.days.forEach(([day,c])=>{const i=el($('days'),'i');i.style.height=Math.max(5,100*c/max)+'%';i.title=day+': '+c+' clips'});
+  if(d.days.length)$('range').textContent=d.days[0][0]+' to '+d.days[d.days.length-1][0];
+}
+load().catch(()=>$('sub').textContent='Could not load');
+</script>
