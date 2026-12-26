@@ -643,9 +643,10 @@ def dashboard_page():
 
 
 @app.get("/stats")
-def archive_stats(group: str = "", volume: str = "", folder: str = "", who: Who = Depends(get_who)):
+def archive_stats(group: str = "", volume: str = "", folder: str = "", q: str = "", offset: int = 0,
+                  who: Who = Depends(get_who)):
     import stats
-    return stats.collect(backend.path, BASE_DIR, group, volume, folder)
+    return stats.collect(backend.path, BASE_DIR, group, volume, folder, q[:200], max(0, offset))
 
 
 @app.get("/facets/volumes")

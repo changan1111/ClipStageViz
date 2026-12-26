@@ -15,9 +15,10 @@ GROUPS = {
 }
 
 
-def collect(db_path, base_dir, group="", volume="", folder=""):
-    """Counts for the dashboard. With a filter, also lists the matching clips (first 200)."""
+def collect(db_path, base_dir, group="", volume="", folder="", q="", offset=0):
+    """Counts for the dashboard. With a filter, also lists matching clips, 200 at a time from offset."""
     matches, total = [], 0
+    terms = q.lower().split()
     groups = GROUPS
     try:
         groups = json.loads((base_dir / "groups.json").read_text(encoding="utf-8"))
@@ -44,9 +45,10 @@ def collect(db_path, base_dir, group="", volume="", folder=""):
             text = " " + split.sub(" ", f"{name} {notes or ''}".lower()) + " "
             found = [g for g, ws in words.items() if any(w in text for w in ws)]
             if ((group or volume or folder) and (not group or group in (found or ["Other"]))
-                    and (not volume or vol == volume) and (not folder or f"{vol} / {folder_name}" == folder)):
+                    and (not volume or vol == volume) and (not folder or f"{vol} / {folder_name}" == folder)
+                    and all(t in name.lower() for t in terms)):
                 total += 1
-                if len(matches) < 200:
+                if total > offset and len(matches) < 200:
                     matches.append(clip)
             for g in found or ["Other"]:
                 table.setdefault(g, Counter())[vol] += 1

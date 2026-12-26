@@ -24,6 +24,7 @@ section.full{margin-top:16px}.head{display:flex;justify-content:space-between;al
 .tile{flex:0 0 230px;scroll-snap-align:start;text-align:left;cursor:pointer;color:inherit;font:inherit;padding:16px;border-radius:18px;border:1px solid rgba(120,160,255,.3);background:linear-gradient(150deg,#16286a,#0b1234 60%,#2a1660)}
 .tile:hover,.tile:focus-visible{border-color:#7ab8ff;box-shadow:0 0 22px #3d7bff88}.tile strong,.tile small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tile b{display:block;font-size:32px}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:14px}#grid .clip{display:block;margin:0;min-width:0}#grid img,#grid u{display:block;width:100%;height:auto;aspect-ratio:16/9;margin-bottom:6px}
+#find{width:min(420px,100%);padding:10px 14px;border-radius:12px;border:1px solid #3d6fff;background:#070d2b;color:#fff;font:inherit}#more{display:block;margin:16px auto 0;padding:10px 28px;font-size:14px}#more[hidden]{display:none}
 .copy{width:auto;height:auto;font-size:12px;border-radius:10px;padding:3px 10px;margin-top:4px}
 @media(max-width:900px){.top{grid-template-columns:1fr}#lens{height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}#lens svg{display:none}#core,.node{position:static;translate:none}}
 </style>
@@ -32,7 +33,7 @@ section.full{margin-top:16px}.head{display:flex;justify-content:space-between;al
 <button id="core" type="button"><b id="total">…</b><span id="sub">Loading</span></button></section>
 <aside class="glass"><h2 id="heading">Recently added</h2><div id="list"></div></aside></div>
 <section class="glass full"><div class="head"><h2>Categories</h2><span><button class="arrow" type="button" data-to="cats" data-dir="-1" aria-label="Scroll Categories left">‹</button> <button class="arrow" type="button" data-to="cats" data-dir="1" aria-label="Scroll Categories right">›</button></span></div><div class="track" id="cats"></div></section>
-<section class="glass full" id="results" hidden><h2 id="rtitle"></h2><div id="grid"></div></section>
+<section class="glass full" id="results" hidden><h2 id="rtitle"></h2><input id="find" type="search" placeholder="Search inside this list by file name" aria-label="Search inside this list"><div id="grid"></div><button id="more" type="button" class="copy" hidden>Load more</button></section>
 <section class="glass full"><div class="head"><h2>Volumes</h2><span><button class="arrow" type="button" data-to="vols" data-dir="-1" aria-label="Scroll Volumes left">‹</button> <button class="arrow" type="button" data-to="vols" data-dir="1" aria-label="Scroll Volumes right">›</button></span></div><div class="track" id="vols"></div></section>
 <section class="glass full"><div class="head"><h2>Top folders</h2><span><button class="arrow" type="button" data-to="folders" data-dir="-1" aria-label="Scroll Top folders left">‹</button> <button class="arrow" type="button" data-to="folders" data-dir="1" aria-label="Scroll Top folders right">›</button></span></div><div class="track" id="folders"></div></section>
 <section class="glass full"><h2>Clips by file date</h2><div id="days"></div><small id="range"></small></section>
@@ -46,13 +47,16 @@ function show(title,clips){$('heading').textContent=title;$('list').textContent=
 function copy(text,button){const done=()=>button.textContent='Copied';
   const old=()=>{const a=el(document.body,'textarea',text);a.select();document.execCommand('copy');a.remove();done()};
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done,old);else old()}
-let asked=0;
-async function open_(title,filter){const mine=++asked;$('results').hidden=false;$('rtitle').textContent='Loading '+title+'…';$('grid').textContent='';
-  $('results').scrollIntoView({behavior:'smooth'});
-  try{const r=await fetch('/stats?'+new URLSearchParams(filter)),d=await r.json();if(!r.ok)throw 0;if(mine!==asked)return;
-    $('rtitle').textContent=title+': '+n(d.total)+' clips'+(d.total>d.clips.length?' (showing the newest '+d.clips.length+')':'');
-    d.clips.forEach(c=>{const k=card(c),b=el(k,'button','Copy path','copy');b.type='button';b.onclick=()=>copy(c.path,b);$('grid').append(k)})}
-  catch(e){$('rtitle').textContent='Could not load these clips. Reload the page and try again.'}}
+let asked=0,current=null,shown=0,timer;
+async function fetchClips(){const mine=++asked,{title,filter}=current;$('more').disabled=true;
+  try{const r=await fetch('/stats?'+new URLSearchParams({...filter,q:$('find').value,offset:shown})),d=await r.json();if(!r.ok)throw 0;if(mine!==asked)return;
+    d.clips.forEach(c=>{const k=card(c),b=el(k,'button','Copy path','copy');b.type='button';b.onclick=()=>copy(c.path,b);$('grid').append(k)});
+    shown+=d.clips.length;$('rtitle').textContent=title+': showing '+n(shown)+' of '+n(d.total)+' clips';
+    $('more').hidden=shown>=d.total;$('more').disabled=false}
+  catch(e){if(mine!==asked)return;$('rtitle').textContent='Could not load these clips. Reload the page and try again.';$('more').disabled=false}}
+function reload(){shown=0;$('grid').textContent='';$('more').hidden=true;$('rtitle').textContent='Loading '+current.title+'…';fetchClips()}
+function open_(title,filter){current={title,filter};$('find').value='';$('results').hidden=false;reload();$('results').scrollIntoView({behavior:'smooth'})}
+$('find').oninput=()=>{clearTimeout(timer);timer=setTimeout(reload,300)};$('more').onclick=fetchClips;
 function tiles(box,items){items.forEach(([title,count,extra,filter])=>{const b=el($(box),'button',null,'tile');b.type='button';el(b,'strong',title).title=title;el(b,'b',n(count));el(b,'small',extra||'clips');b.onclick=()=>open_(title,filter)})}
 document.querySelectorAll('.arrow').forEach(a=>a.onclick=()=>$(a.dataset.to).scrollBy({left:a.dataset.dir*488}));
 async function load(){
