@@ -201,6 +201,7 @@ def service(port):
                 "Label": f"com.clipstage.{name}", "ProgramArguments": [str(PY), *args], "WorkingDirectory": str(HERE),
                 "RunAtLoad": True, "KeepAlive": True, "StandardOutPath": str(HERE / f"{name}.log"),
                 "StandardErrorPath": str(HERE / f"{name}.log"),
+                "SoftResourceLimits": {"NumberOfFiles": 10240}, "HardResourceLimits": {"NumberOfFiles": 10240},
                 "EnvironmentVariables": {"PATH": os.environ["PATH"], "PYTHONUNBUFFERED": "1"}}))
             run("launchctl", "unload", plist, check=False, capture_output=True)
             run("launchctl", "load", plist)

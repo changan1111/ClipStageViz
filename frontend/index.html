@@ -1317,7 +1317,7 @@ button{cursor:pointer} :focus-visible{outline:2px solid var(--blue-bright);outli
     <button id="stageBtn" onclick="stageSelected()">⬇ Stage Clips</button>
     <button id="clearBtn" onclick="clearStaging()">Clear Staging</button>
 
-    <a target="clipstage-manage" href="/manage" style="color:var(--muted);font-size:12px">Manage</a>
+    <a href="/manage" style="color:var(--muted);font-size:12px">Manage</a>
     <!-- Indexer button (#10) -->
     <button id="indexerBtn" onclick="runIndexer()" title="Refresh clip index" style="background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--muted);padding:7px 10px;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;">
       <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -3373,9 +3373,9 @@ body{box-sizing:border-box;padding-left:104px!important}
   const link=(a,text,d,target)=>{a.innerHTML=icon(d)+'<span>'+text+'</span>';a.removeAttribute('style');if(target)a.target=target;nav.append(a);return a};
   const search=link(document.createElement('a'),'Search','M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3');
   search.href='#';search.className='on';search.onclick=e=>{e.preventDefault();document.getElementById('searchInput').focus()};
-  const dash=link(document.createElement('a'),'Dashboard','M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z','clipstage-dashboard');dash.href='/dashboard';
+  const dash=link(document.createElement('a'),'Dashboard','M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z');dash.href='/dashboard';
   const manage=document.querySelector('a[href="/manage"]');
-  if(manage)link(manage,'Manage','M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4','clipstage-manage');
+  if(manage)link(manage,'Manage','M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4');
   const user=document.getElementById('userBox');
   if(user){const me=document.createElement('button');me.id='me';me.type='button';me.title='Your account';me.setAttribute('aria-label','Your account');me.textContent='👤';
     const name=()=>{const c=user.textContent.trim()[0];if(c)me.textContent=c.toUpperCase()};new MutationObserver(name).observe(user,{childList:true,subtree:true,characterData:true});name();
