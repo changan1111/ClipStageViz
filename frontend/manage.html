@@ -36,6 +36,11 @@ color:var(--rail-ink);padding:9px 14px;border-radius:7px;font:inherit;
 font-size:13.5px;cursor:pointer;transition:background .12s}
 nav button:hover{background:#ffffff0d;color:#fff}
 nav button[aria-current=true]{background:var(--rail-active);color:var(--rail-active-ink);font-weight:600}
+.page-nav{margin-top:auto}
+.page-nav a{color:var(--rail-ink);text-decoration:none;display:block;
+padding:9px 14px;margin:0;border-radius:7px;font-size:13.5px}
+.page-nav a:hover{background:#ffffff14;color:#fff}
+.page-nav a[aria-current=page]{background:var(--rail-active);color:var(--rail-active-ink);font-weight:600}
 
 main{padding:30px 34px;max-width:1120px;min-width:0}
 section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
@@ -84,11 +89,11 @@ border-radius:var(--radius);padding:28px;box-shadow:var(--shadow)}
 #signin h1{text-align:center;margin-bottom:4px}
 
 @media(max-width:720px){.shell{grid-template-columns:1fr}
-aside{flex-direction:row;flex-wrap:wrap;padding:12px}aside a{margin:0}
+aside{flex-direction:row;flex-wrap:wrap;padding:12px}aside a{margin:0}.page-nav{margin-top:0}
 nav{flex-direction:row;flex-wrap:wrap}main{padding:18px}}
 </style></head><body>
 <form id="signin" hidden onsubmit="login();return false"><h1>Sign in to manage ClipStage</h1><input id="email" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button class="primary">Sign in</button></form>
-<div class="shell" id="app" hidden><aside><nav><button data-go="overview" onclick="go('overview')" data-admin>Overview</button><button data-go="indexing" onclick="go('indexing')" data-admin>Indexing</button><button data-go="schedule" onclick="go('schedule')" data-admin>Schedule</button><button data-go="users" onclick="go('users')" data-admin>People</button><button data-go="logs" onclick="go('logs')" data-admin>Logs</button><button data-go="account" onclick="go('account')">My password</button></nav><a href="/">Back to clips</a></aside><main><div id="admin" hidden><div data-tab="overview" hidden><h1>Overview</h1><p>Is ClipStage healthy, and what is it doing now?</p><div class="bar"><span id="tally"></span><strong id="state">Idle</strong><span id="live"></span></div><section><h2>Health</h2><p id="health">Checking…</p><pre id="alerts"></pre></section><section><h2>Licence</h2><p>Client ID: <strong id="cid"></strong></p><p id="lic"></p><a href="/license">Change licence key</a></section></div><div data-tab="indexing" hidden><h1>Indexing</h1><p>Scan volumes for new, moved and removed clips.</p><section><h2>Setting up a new machine?</h2><p>To skip indexing from scratch, stop ClipStage on the <em>old</em> machine first, then copy these files from its ClipStage folder into this one, before running a scan here:</p><pre>clipstage.db
+<div class="shell" id="app" hidden><aside><nav><button data-go="overview" onclick="go('overview')" data-admin>Overview</button><button data-go="indexing" onclick="go('indexing')" data-admin>Indexing</button><button data-go="schedule" onclick="go('schedule')" data-admin>Schedule</button><button data-go="users" onclick="go('users')" data-admin>People</button><button data-go="logs" onclick="go('logs')" data-admin>Logs</button><button data-go="account" onclick="go('account')">My password</button></nav><nav class="page-nav" aria-label="Main menu"><a href="/">Search</a><a href="/dashboard">Dashboard</a><a href="/manage" aria-current="page">Manage</a></nav></aside><main><div id="admin" hidden><div data-tab="overview" hidden><h1>Overview</h1><p>Is ClipStage healthy, and what is it doing now?</p><div class="bar"><span id="tally"></span><strong id="state">Idle</strong><span id="live"></span></div><section><h2>Health</h2><p id="health">Checking…</p><pre id="alerts"></pre></section><section><h2>Licence</h2><p>Client ID: <strong id="cid"></strong></p><p id="lic"></p><a href="/license">Change licence key</a></section></div><div data-tab="indexing" hidden><h1>Indexing</h1><p>Scan volumes for new, moved and removed clips.</p><section><h2>Setting up a new machine?</h2><p>To skip indexing from scratch, stop ClipStage on the <em>old</em> machine first, then copy these files from its ClipStage folder into this one, before running a scan here:</p><pre>clipstage.db
 clipstage.db-wal   (if present)
 clipstage.db-shm   (if present)
 clipstage_search.db
