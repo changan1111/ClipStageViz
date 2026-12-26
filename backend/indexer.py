@@ -1,4 +1,5 @@
 """ClipStage 1.0.0: scan with the new catalogue, then update the search index the screens use."""
+import sqlite3
 import json, os, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 import store, catalog, licensing
@@ -82,7 +83,7 @@ def sync(db):
         doc = {"id": uid, "filename": c["name"], "path": path, "size_mb": round(c["size"] / 1048576, 2),
                "date": time.strftime("%Y-%m-%d", time.localtime(c["mtime"])), "category": top,
                "volume": c["vol"], "folder": top, "ext": os.path.splitext(c["name"])[1][1:].upper(),
-               "duration": ""}
+               "duration": "", "probed": False}
         u = user.get(uid) or {}
         doc.update({k: u[k] for k in USER_FIELDS if u.get(k)})
         doc.update(use_count=int(u.get("use_count") or 0), hidden=bool(u.get("hidden")))
@@ -101,18 +102,29 @@ def sync(db):
     with db:
         db.executemany("DELETE FROM synced WHERE cid=?", [(cid,) for cid in stale])
     PROGRESS.update(phase="reading durations")
+    # also pick up clips an earlier run added but never reached (stopped, restarted or crashed)
+    queued = {d["id"] for d in docs}
+    idx = sqlite3.connect(str(backend.path), timeout=60)
+    try:
+        docs += [{"id": i, "path": p} for i, p in idx.execute(
+            "SELECT id, path FROM docs WHERE duration='' AND probed=0") if i not in queued]
+    finally:
+        idx.close()
     probe_start = time.time()
     # durations last, so clips are already searchable; a limited batch per run
     def probe(d):
-        return {"id": d["id"], "duration": get_duration(d["path"])[0]}
+        duration, definitive = get_duration(d["path"])
+        return {"id": d["id"], "duration": duration, "probed": definitive}
     top = max(1, int(os.environ.get("CLIPSTAGE_PROBE_THREADS") or 8))
     workers, n = top, 0
     while n < len(docs) and not INDEX_STOP_FILE.exists():
         batch = docs[n:n + 200]
         with ThreadPoolExecutor(workers) as pool:
-            found = [p for p in pool.map(probe, batch) if p["duration"]]
-        if found:
-            backend.update_many(found)
+            results = list(pool.map(probe, batch))
+        found = [p for p in results if p["duration"]]
+        read = [p for p in results if p["probed"]]      # unreadable ones too, so they aren't retried
+        if read:
+            backend.update_many(read)
         n += len(batch)
         workers = max(1, workers // 2) if len(found) < len(batch) * 0.7 else min(top, workers + 1)
         PROGRESS.update(probed=n, to_probe=len(docs), workers=workers)

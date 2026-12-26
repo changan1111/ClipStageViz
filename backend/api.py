@@ -637,6 +637,23 @@ def search_clips(q: str = "", sort: str = "", page: int = 1, per_page: int = 30,
     return result
 
 
+def _raise_open_file_limit(wanted: int = 8192) -> None:
+    """macOS services start with room for only 256 open files, which thumbnails and database
+    connections can use up (Errno 24). Windows has no such module and needs nothing."""
+    try:
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if hard != resource.RLIM_INFINITY:
+            wanted = min(wanted, hard)
+        if soft < wanted:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (wanted, hard))
+    except (ImportError, OSError, ValueError) as e:
+        print(f"Could not raise the open file limit: {e}", flush=True)
+
+
+_raise_open_file_limit()
+
+
 @app.get("/dashboard", response_class=HTMLResponse)
 def dashboard_page():
     return (BASE_DIR / "frontend" / "dashboard.html").read_text(encoding="utf-8")
