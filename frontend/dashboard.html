@@ -16,7 +16,7 @@ h1{margin:0 0 16px;font-size:24px}h2{margin:0 0 12px;font-size:16px}
 .clip div{min-width:0}.clip strong{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}small{color:#a9b8ee}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:16px}
 .bar{margin-bottom:11px}.bar span{display:flex;justify-content:space-between}.bar em{display:block;height:8px;margin-top:4px;border-radius:8px;background:linear-gradient(90deg,#2fd4ff,#a04dff);min-width:6px}
-#days{display:flex;align-items:flex-end;gap:4px;height:110px}#days i{flex:1;border-radius:4px 4px 0 0;background:linear-gradient(#35e0a1,#2f7bff55)}
+#days{display:flex;align-items:flex-end;gap:4px;height:110px}#dated[hidden]{display:none}#days i{flex:1;max-width:48px;border-radius:4px 4px 0 0;background:linear-gradient(#35e0a1,#2f7bff55)}
 section.full{margin-top:16px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px}.head h2{margin:0}
 .arrow,.copy{border:1px solid rgba(120,160,255,.35);background:#18245a;color:#fff;cursor:pointer;border-radius:50%;width:38px;height:38px;font-size:20px}
 .arrow:hover{background:linear-gradient(135deg,#2f7bff,#8b4dff)}
@@ -29,14 +29,14 @@ section.full{margin-top:16px}.head{display:flex;justify-content:space-between;al
 @media(max-width:900px){.top{grid-template-columns:1fr}#lens{height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}#lens svg{display:none}#core,.node{position:static;translate:none}}
 </style>
 <h1>Smart Lens</h1>
-<div class="top"><section class="glass" id="lens"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><g vector-effect="non-scaling-stroke"><ellipse cx="50" cy="50" rx="36" ry="33" opacity=".7"/><ellipse cx="50" cy="50" rx="46" ry="21" opacity=".35"/><ellipse cx="50" cy="50" rx="25" ry="44" opacity=".2"/></g></svg>
+<div class="top"><section class="glass" id="lens"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><g><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="36" ry="33" opacity=".7"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="46" ry="21" opacity=".35"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="25" ry="44" opacity=".2"/></g></svg>
 <button id="core" type="button"><b id="total">…</b><span id="sub">Loading</span></button></section>
 <aside class="glass"><h2 id="heading">Recently added</h2><div id="list"></div></aside></div>
 <section class="glass full"><div class="head"><h2>Categories</h2><span><button class="arrow" type="button" data-to="cats" data-dir="-1" aria-label="Scroll Categories left">‹</button> <button class="arrow" type="button" data-to="cats" data-dir="1" aria-label="Scroll Categories right">›</button></span></div><div class="track" id="cats"></div></section>
 <section class="glass full" id="results" hidden><h2 id="rtitle"></h2><input id="find" type="search" placeholder="Search inside this list by file name" aria-label="Search inside this list"><div id="grid"></div><button id="more" type="button" class="copy" hidden>Load more</button></section>
 <section class="glass full"><div class="head"><h2>Volumes</h2><span><button class="arrow" type="button" data-to="vols" data-dir="-1" aria-label="Scroll Volumes left">‹</button> <button class="arrow" type="button" data-to="vols" data-dir="1" aria-label="Scroll Volumes right">›</button></span></div><div class="track" id="vols"></div></section>
 <section class="glass full"><div class="head"><h2>Top folders</h2><span><button class="arrow" type="button" data-to="folders" data-dir="-1" aria-label="Scroll Top folders left">‹</button> <button class="arrow" type="button" data-to="folders" data-dir="1" aria-label="Scroll Top folders right">›</button></span></div><div class="track" id="folders"></div></section>
-<section class="glass full"><h2>Clips by file date</h2><div id="days"></div><small id="range"></small></section>
+<section class="glass full" id="dated" hidden><h2>Clips by file date</h2><div id="days"></div><small id="range"></small></section>
 <script>
 const $=id=>document.getElementById(id),n=x=>Math.round(x).toLocaleString();
 const size=mb=>mb>=1048576?(mb/1048576).toFixed(2)+' TB':mb>=1024?(mb/1024).toFixed(1)+' GB':n(mb)+' MB';
@@ -78,8 +78,18 @@ async function load(){
   tiles('cats',Object.entries(d.groups).map(([g,o])=>[g,sum(o),'',{group:g}]).sort((a,b)=>b[1]-a[1]));
   tiles('vols',vols.map(([k,v])=>[k,v.clips,size(v.size_mb),{volume:k}]));
   tiles('folders',d.folders.map(([k,c])=>[k,c,'',{folder:k}]));
+  $('dated').hidden=d.days.length<2;
   const max=Math.max(1,...d.days.map(x=>x[1]));d.days.forEach(([day,c])=>{const i=el($('days'),'i');i.style.height=Math.max(5,100*c/max)+'%';i.title=day+': '+c+' clips'});
   if(d.days.length)$('range').textContent=d.days[0][0]+' to '+d.days[d.days.length-1][0];
 }
+let turn=0,last=0,hold=false;
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+['pointerenter','focusin'].forEach(e=>$('lens').addEventListener(e,()=>hold=true));
+['pointerleave','focusout'].forEach(e=>$('lens').addEventListener(e,()=>hold=false));
+function orbit(now){if(!hold&&!still.matches&&last)turn+=(now-last)/120000*2*Math.PI;last=now;
+  const all=$('lens').querySelectorAll('.node');
+  all.forEach((b,i)=>{const a=-Math.PI/2+2*Math.PI*(i+.5)/all.length+turn;b.style.left=50+36*Math.cos(a)+'%';b.style.top=50+33*Math.sin(a)+'%'});
+  requestAnimationFrame(orbit)}
+requestAnimationFrame(orbit);
 load().catch(()=>$('sub').textContent='Could not load');
 </script>
