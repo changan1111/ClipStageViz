@@ -1,9 +1,14 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ClipStage Smart Lens</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:22px;color:#e8edff;font:14px/1.45 system-ui,sans-serif;background:radial-gradient(900px 600px at 30% 20%,#15307a,transparent),radial-gradient(800px 600px at 100% 100%,#3a1470,transparent),#050818;background-attachment:fixed;min-height:100vh}
+*{box-sizing:border-box}body{margin:0;padding:22px 22px 22px 104px;color:#e8edff;font:14px/1.45 system-ui,sans-serif;background:radial-gradient(900px 600px at 30% 20%,#15307a,transparent),radial-gradient(800px 600px at 100% 100%,#3a1470,transparent),#050818;background-attachment:fixed;min-height:100vh}
 h1{margin:0 0 16px;font-size:24px}h2{margin:0 0 12px;font-size:16px}
 .glass{background:rgba(20,30,75,.55);border:1px solid rgba(120,160,255,.25);border-radius:20px;padding:18px;backdrop-filter:blur(12px)}
+#side{position:fixed;left:12px;top:12px;bottom:12px;width:80px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;border-radius:26px;background:linear-gradient(170deg,#101a44,#070b1f 60%,#1c1046);border:1px solid rgba(110,150,255,.35);box-shadow:0 14px 40px rgba(20,30,90,.35)}
+#side a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:64px;height:62px;border-radius:18px;background:none;color:#aab6e8;font:600 11px system-ui,sans-serif;text-decoration:none;transition:background .2s,color .2s,box-shadow .2s}
+#side svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#side a:hover{background:rgba(120,140,255,.16);color:#fff}
+#side a[aria-current=page]{color:#fff;background:linear-gradient(135deg,#2f7bff,#8b4dff);box-shadow:0 0 22px rgba(110,100,255,.75)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px}
 #lens{position:relative;height:540px;overflow:hidden}
 #lens svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#3d7bff}
@@ -28,6 +33,11 @@ section.full{margin-top:16px}.head{display:flex;justify-content:space-between;al
 .copy{width:auto;height:auto;font-size:12px;border-radius:10px;padding:3px 10px;margin-top:4px}
 @media(max-width:900px){.top{grid-template-columns:1fr}#lens{height:auto;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}#lens svg{display:none}#core,.node{position:static;translate:none}}
 </style>
+<nav id="side" aria-label="Main menu">
+<a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
+<a href="/dashboard" aria-current="page" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
+<a href="/manage" aria-label="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a>
+</nav>
 <h1>Smart Lens</h1>
 <div class="top"><section class="glass" id="lens"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><g><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="36" ry="33" opacity=".7"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="46" ry="21" opacity=".35"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="25" ry="44" opacity=".2"/></g></svg>
 <button id="core" type="button"><b id="total">…</b><span id="sub">Loading</span></button></section>
