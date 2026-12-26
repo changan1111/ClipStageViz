@@ -59,13 +59,18 @@ function open_(title,filter){current={title,filter};$('find').value='';$('result
 $('find').oninput=()=>{clearTimeout(timer);timer=setTimeout(reload,300)};$('more').onclick=fetchClips;
 function tiles(box,items){items.forEach(([title,count,extra,filter])=>{const b=el($(box),'button',null,'tile');b.type='button';el(b,'strong',title).title=title;el(b,'b',n(count));el(b,'small',extra||'clips');b.onclick=()=>open_(title,filter)})}
 document.querySelectorAll('.arrow').forEach(a=>a.onclick=()=>$(a.dataset.to).scrollBy({left:a.dataset.dir*488}));
+// Petrol-pump style count from 0 to the total in 2 seconds, slowing near the end.
+function countUp(box,to){if(matchMedia('(prefers-reduced-motion: reduce)').matches){box.textContent=n(to);return}
+  box.style.fontVariantNumeric='tabular-nums';let start;
+  requestAnimationFrame(function step(now){start??=now;const t=Math.min(1,(now-start)/2000);
+    box.textContent=n(to*(1-(1-t)**3));if(t<1)requestAnimationFrame(step)})}
 async function load(){
   let r=await fetch('/stats');
   if(r.status===401){await fetch('/auth/refresh',{method:'POST',headers:{'X-ClipStage-CSRF':'1'}});r=await fetch('/stats')}
   const d=await r.json();
   if(!r.ok){$('sub').textContent='Sign in on the search page, then reload';return}
   const vols=Object.entries(d.volumes),sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
-  $('total').textContent=n(vols.reduce((a,[,v])=>a+v.clips,0));$('sub').textContent='Clips';
+  countUp($('total'),vols.reduce((a,[,v])=>a+v.clips,0));$('sub').textContent='Clips';
   const groups=Object.entries(d.groups).map(([g,o])=>[g,sum(o)]).sort((a,b)=>(a[0]==='Other')-(b[0]==='Other')||b[1]-a[1]).slice(0,7);
   const nodes=[];
   groups.forEach(([g,count],i)=>{const a=-Math.PI/2+2*Math.PI*(i+.5)/groups.length,b=el($('lens'),'button',null,'node');b.type='button';
