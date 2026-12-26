@@ -2245,6 +2245,7 @@ function renderClipsRaw(clips) {
           <div class="clip-path">${escapeHtml(clip.path || '')}</div>
 <button type="button" class="v1-act" data-copy="${escapeHtml(clip.path || '')}">Copy path</button>
 <button type="button" class="v1-act" data-open="${escapeHtml(clip.path || '')}">Open path</button>
+<button type="button" class="v1-act" data-push="${escapeHtml(clip.path || '')}">Push</button>
           <div class="clip-meta">
             <div class="clip-meta-item dur">
               <span class="clip-meta-icon">⏱</span>
@@ -2314,6 +2315,7 @@ function renderClipsRaw(clips) {
           <div class="list-path">${escapeHtml(clip.path || '')}</div>
 <button type="button" class="v1-act" data-copy="${escapeHtml(clip.path || '')}">Copy path</button>
 <button type="button" class="v1-act" data-open="${escapeHtml(clip.path || '')}">Open path</button>
+<button type="button" class="v1-act" data-push="${escapeHtml(clip.path || '')}">Push</button>
         </div>
         <div class="list-col">${escapeHtml(clip.duration || '—')}</div>
         <div class="list-col" style="font-size:10px">${escapeHtml(clip.date || '—')}</div>
@@ -3266,6 +3268,10 @@ async function checkConflictsBeforeStage(paths) {
 
 <style>
 .v1-act{font-size:11px;padding:2px 8px;margin:0 4px 6px 0;border:1px solid var(--border);border-radius:6px;background:var(--surface2);color:var(--text)}
+.push-dialog{margin:auto;width:min(420px,92vw);padding:18px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.push-dialog h3{margin:0 0 10px}
+.push-dialog select{width:100%;padding:8px;margin:8px 0 14px;border:1px solid var(--border);border-radius:7px;background:var(--surface2);color:var(--text)}
+.push-dialog .push-actions{display:flex;justify-content:flex-end;gap:8px}
 .clip-card.expanded{grid-column:span 2}.clip-card.expanded .clip-path,.clip-card.expanded .clip-name{white-space:normal;overflow:visible;word-break:break-all}
 #v1size{position:fixed;left:10px;bottom:8px;z-index:6;width:130px}
 .list-table-head>*{resize:horizontal;overflow:hidden;min-width:16px}
@@ -3278,7 +3284,7 @@ async function checkConflictsBeforeStage(paths) {
   function copy(t){const fallback=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()};
     if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).catch(fallback);else fallback()}
   document.addEventListener('click',async e=>{
-    const b=e.target.closest('.v1-act[data-copy],.v1-act[data-open]');
+    const b=e.target.closest('.v1-act[data-copy],.v1-act[data-open],.v1-act[data-push]');
     if(!b)return;
     e.stopPropagation();e.preventDefault();
     if(b.dataset.copy!==undefined){
@@ -3296,6 +3302,47 @@ async function checkConflictsBeforeStage(paths) {
         copy(b.dataset.open);
         showToast('Open path is available in the ClipStage desktop app. The path was copied.', 'info');
       }
+    }
+    if(b.dataset.push!==undefined){
+      if(!window.clipstageNative||!window.clipstageNative.pushPaths){
+        showToast('Push is available in the ClipStage desktop app.', 'info');
+        return;
+      }
+      const card=b.closest('.clip-card,.list-row');
+      const paths=(card&&card.classList.contains('selected')&&selected.size>1)
+        ? [...selected]
+        : [b.dataset.push];
+      const box=document.createElement('dialog');
+      box.className='push-dialog';
+      box.innerHTML=`<h3>Push to Playout/Inbox</h3>
+        <div>${paths.length===1?'1 clip selected':paths.length+' clips selected'}</div>
+        <select id="pushCategory" aria-label="Destination category">
+          <option value="NEWS" selected>News</option>
+          <option value="PROGRAMS">Programs</option>
+          <option value="PROMOS">Promos</option>
+          <option value="ADS">ADS</option>
+        </select>
+        <div class="push-actions">
+          <button type="button" class="v1-act" id="pushCancel">Cancel</button>
+          <button type="button" class="v1-act" id="pushConfirm">Copy to folder</button>
+        </div>`;
+      box.querySelector('#pushCancel').onclick=()=>box.close();
+      box.querySelector('#pushConfirm').onclick=async()=>{
+        const confirm=box.querySelector('#pushConfirm');
+        confirm.disabled=true;
+        const category=box.querySelector('#pushCategory').value;
+        const result=await window.clipstageNative.pushPaths(paths,category);
+        box.close();
+        if(result&&result.ok){
+          showToast(`Copied ${result.pushed.length} clip${result.pushed.length===1?'':'s'} to ${category}`, 'success');
+        }else{
+          const reason=result&&(result.reason||result.errors&&result.errors.map(x=>x.error).join('; '));
+          showToast(reason||'Push failed', 'error');
+        }
+      };
+      box.onclose=()=>box.remove();
+      document.body.append(box);
+      box.showModal();
     }
   },true);
   const size=document.getElementById('v1size'),card=document.getElementById('v1card');

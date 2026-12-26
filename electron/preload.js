@@ -8,4 +8,5 @@ contextBridge.exposeInMainWorld('clipstageNative', {
   openLocal: (editor) => ipcRenderer.send('clipstage-open-local', editor),
   startDragPaths: (paths) => ipcRenderer.send('clipstage-start-drag-paths', paths),
   openPath: (hostPath) => ipcRenderer.invoke('clipstage-open-path', hostPath),
+  pushPaths: (hostPaths, category) => ipcRenderer.invoke('clipstage-push-paths', hostPaths, category),
 });

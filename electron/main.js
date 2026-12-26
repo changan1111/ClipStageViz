@@ -105,6 +105,33 @@ function resolveNas(t) {
 // Kept for the callers below: the local path of the real file, or null if it is not reachable from here.
 function realNasPath(t) { return resolveNas(t).path; }
 
+const PUSH_CATEGORIES = ['NEWS', 'PROGRAMS', 'PROMOS', 'ADS'];
+
+// Finds this computer's mounted copy of the playout inbox.  Config can define an exact folder:
+// "pushInbox": "/Volumes/PLAYOUT/INBOX" or "C:\\Volumes\\PLAYOUT\\INBOX".
+// Without it, ClipStage checks the normal PLAYOUT/INBOX location and EDIT/PLAYOUT/INBOX.
+function findPushInboxDir(hostPaths) {
+  if (typeof cfg.pushInbox === 'string' && cfg.pushInbox && AD.isAbsolute(cfg.pushInbox)) {
+    return cfg.pushInbox;
+  }
+
+  const candidates = [];
+  const add = (p) => { if (typeof p === 'string' && p && !candidates.includes(p)) candidates.push(p); };
+  const names = localVolumeNames();
+
+  detect('PLAYOUT', names).candidates.forEach((n) => add(AD.join(AD.volumesRoot(), [n, 'INBOX'])));
+  detect('EDIT', names).candidates.forEach((n) => add(AD.join(AD.volumesRoot(), [n, 'PLAYOUT', 'INBOX'])));
+  add(AD.join(AD.volumesRoot(), ['PLAYOUT', 'INBOX']));
+  add(AD.join(AD.volumesRoot(), ['EDIT', 'PLAYOUT', 'INBOX']));
+
+  for (const p of Array.isArray(hostPaths) ? hostPaths : []) {
+    const parsed = parseHostPath(p);
+    if (!parsed) continue;
+    detect(parsed.volume, names).candidates.forEach((n) => add(AD.join(AD.volumesRoot(), [n, 'PLAYOUT', 'INBOX'])));
+  }
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
 // Explains a failed lookup using the first clip: which share it needs and which folders were checked.
 function nasHint(paths) {
   const first = (Array.isArray(paths) ? paths : [paths]).find((p) => parseHostPath(p));
@@ -262,6 +289,55 @@ ipcMain.handle('clipstage-open-path', (event, hostPath) => {
     return { ok: true, local: real };
   } catch (err) {
     return { ok: false, reason: 'Could not open file: ' + String(err && err.message ? err.message : err) };
+  }
+});
+
+// Copy selected archive clips into Playout/Inbox/<category>.  Source files are never moved or deleted.
+ipcMain.handle('clipstage-push-paths', (event, hostPaths, category) => {
+  try {
+    if (!fromServerPage(event)) return { ok: false, reason: 'Push refused: page origin is not allowed.' };
+    const list = (Array.isArray(hostPaths) ? hostPaths : [hostPaths]).slice(0, 200);
+    if (!list.length || list.some((p) => typeof p !== 'string')) {
+      return { ok: false, reason: 'No valid clips selected.' };
+    }
+    category = typeof category === 'string' ? category.toUpperCase() : '';
+    if (!PUSH_CATEGORIES.includes(category)) {
+      return { ok: false, reason: 'Choose News, Programs, Promos, or ADS.' };
+    }
+
+    const inbox = findPushInboxDir(list);
+    if (!inbox) {
+      return { ok: false, reason: 'Playout/Inbox was not found. Set "pushInbox" in config.json to the mounted INBOX folder.' };
+    }
+    const destDir = AD.join(inbox, [category]);
+    fs.mkdirSync(destDir, { recursive: true });
+
+    const pushed = [];
+    const errors = [];
+    for (const hostPath of list) {
+      const source = realNasPath(hostPath);
+      if (!source || !fs.existsSync(source) || !fs.statSync(source).isFile()) {
+        errors.push({ path: hostPath, error: 'File not found on this computer.' });
+        continue;
+      }
+      const ext = path.extname(source);
+      const stem = path.basename(source, ext);
+      let dest = path.join(destDir, path.basename(source));
+      let n = 1;
+      while (fs.existsSync(dest)) {
+        dest = path.join(destDir, `${stem}__${n}${ext}`);
+        n++;
+      }
+      try {
+        fs.copyFileSync(source, dest);
+        pushed.push(dest);
+      } catch (err) {
+        errors.push({ path: hostPath, error: String(err && err.message ? err.message : err) });
+      }
+    }
+    return { ok: errors.length === 0, pushed, errors, destination: destDir };
+  } catch (err) {
+    return { ok: false, reason: 'Could not push clips: ' + String(err && err.message ? err.message : err) };
   }
 });
 
