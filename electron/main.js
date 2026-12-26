@@ -249,6 +249,22 @@ ipcMain.on('clipstage-start-drag-paths', (event, paths) => {
   }
 });
 
+// Reveal an archive file in the editor computer's file manager.
+ipcMain.handle('clipstage-open-path', (event, hostPath) => {
+  try {
+    if (!fromServerPage(event)) return { ok: false, reason: 'Open refused: page origin is not allowed.' };
+    if (typeof hostPath !== 'string') return { ok: false, reason: 'Invalid file path.' };
+    const real = realNasPath(hostPath);
+    if (!real) {
+      return { ok: false, reason: 'File not found on this computer. ' + nasHint(hostPath) };
+    }
+    shell.showItemInFolder(real);
+    return { ok: true, local: real };
+  } catch (err) {
+    return { ok: false, reason: 'Could not open file: ' + String(err && err.message ? err.message : err) };
+  }
+});
+
 // Keep the local links folder in step with the staging panel (Mac desktop app).
 ipcMain.handle('clipstage-sync-local', (event, editor, clips) => {
   try {

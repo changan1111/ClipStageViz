@@ -47,10 +47,19 @@ function show(title,clips){$('heading').textContent=title;$('list').textContent=
 function copy(text,button){const done=()=>button.textContent='Copied';
   const old=()=>{const a=el(document.body,'textarea',text);a.select();document.execCommand('copy');a.remove();done()};
   if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(text).then(done,old);else old()}
+async function openPath(text,button){
+  if(window.clipstageNative&&window.clipstageNative.openPath){
+    const result=await window.clipstageNative.openPath(text);
+    if(!result||!result.ok) alert(result&&result.reason ? result.reason : 'Could not open this file');
+  }else{
+    copy(text,button);
+  }
+}
 let asked=0,current=null,shown=0,timer;
 async function fetchClips(){const mine=++asked,{title,filter}=current;$('more').disabled=true;
   try{const r=await fetch('/stats?'+new URLSearchParams({...filter,q:$('find').value,offset:shown})),d=await r.json();if(!r.ok)throw 0;if(mine!==asked)return;
-    d.clips.forEach(c=>{const k=card(c),b=el(k,'button','Copy path','copy');b.type='button';b.onclick=()=>copy(c.path,b);$('grid').append(k)});
+    d.clips.forEach(c=>{const k=card(c),b=el(k,'button','Copy path','copy');b.type='button';b.onclick=()=>copy(c.path,b);
+      const o=el(k,'button','Open path','copy');o.type='button';o.onclick=()=>openPath(c.path,o);$('grid').append(k)});
     shown+=d.clips.length;$('rtitle').textContent=title+': showing '+n(shown)+' of '+n(d.total)+' clips';
     $('more').hidden=shown>=d.total;$('more').disabled=false}
   catch(e){if(mine!==asked)return;$('rtitle').textContent='Could not load these clips. Reload the page and try again.';$('more').disabled=false}}

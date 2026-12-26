@@ -2244,6 +2244,7 @@ function renderClipsRaw(clips) {
           <div class="clip-name">${clip.filename_hl || escapeHtml(clip.filename)}${starBadge(clip.use_count)}</div>
           <div class="clip-path">${escapeHtml(clip.path || '')}</div>
 <button type="button" class="v1-act" data-copy="${escapeHtml(clip.path || '')}">Copy path</button>
+<button type="button" class="v1-act" data-open="${escapeHtml(clip.path || '')}">Open path</button>
           <div class="clip-meta">
             <div class="clip-meta-item dur">
               <span class="clip-meta-icon">⏱</span>
@@ -2312,6 +2313,7 @@ function renderClipsRaw(clips) {
           <div class="list-name">${clip.filename_hl || escapeHtml(clip.filename)}</div>
           <div class="list-path">${escapeHtml(clip.path || '')}</div>
 <button type="button" class="v1-act" data-copy="${escapeHtml(clip.path || '')}">Copy path</button>
+<button type="button" class="v1-act" data-open="${escapeHtml(clip.path || '')}">Open path</button>
         </div>
         <div class="list-col">${escapeHtml(clip.duration || '—')}</div>
         <div class="list-col" style="font-size:10px">${escapeHtml(clip.date || '—')}</div>
@@ -3275,9 +3277,27 @@ async function checkConflictsBeforeStage(paths) {
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
   function copy(t){const fallback=()=>{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove()};
     if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).catch(fallback);else fallback()}
-  document.addEventListener('click',e=>{const b=e.target.closest('.v1-act[data-copy]');if(!b)return;e.stopPropagation();e.preventDefault();
-    if(b.dataset.copy!==undefined){copy(b.dataset.copy);b.textContent='Copied';setTimeout(()=>b.textContent='Copy path',1200)}
-    else{const on=b.closest('.clip-card').classList.toggle('expanded');b.textContent=on?'Collapse':'Expand'}},true);
+  document.addEventListener('click',async e=>{
+    const b=e.target.closest('.v1-act[data-copy],.v1-act[data-open]');
+    if(!b)return;
+    e.stopPropagation();e.preventDefault();
+    if(b.dataset.copy!==undefined){
+      copy(b.dataset.copy);b.textContent='Copied';
+      setTimeout(()=>b.textContent='Copy path',1200);
+      return;
+    }
+    if(b.dataset.open!==undefined){
+      if(window.clipstageNative&&window.clipstageNative.openPath){
+        const result=await window.clipstageNative.openPath(b.dataset.open);
+        if(!result||!result.ok){
+          showToast(result&&result.reason ? result.reason : 'Could not open this file', 'error');
+        }
+      }else{
+        copy(b.dataset.open);
+        showToast('Open path is available in the ClipStage desktop app. The path was copied.', 'info');
+      }
+    }
+  },true);
   const size=document.getElementById('v1size'),card=document.getElementById('v1card');
   const apply=()=>{card.textContent='.results-grid{grid-template-columns:repeat(auto-fill,minmax('+size.value+'px,1fr))!important}';put('v1size',size.value)};
   size.value=get('v1size')||236;size.oninput=apply;apply();
