@@ -293,7 +293,7 @@ ipcMain.handle('clipstage-open-path', (event, hostPath) => {
 });
 
 // Copy selected archive clips into Playout/Inbox/<category>.  Source files are never moved or deleted.
-ipcMain.handle('clipstage-push-paths', (event, hostPaths, category) => {
+ipcMain.handle('clipstage-push-paths', async (event, hostPaths, category) => {
   try {
     if (!fromServerPage(event)) return { ok: false, reason: 'Push refused: page origin is not allowed.' };
     const list = (Array.isArray(hostPaths) ? hostPaths : [hostPaths]).slice(0, 200);
@@ -322,16 +322,20 @@ ipcMain.handle('clipstage-push-paths', (event, hostPaths, category) => {
       }
       const ext = path.extname(source);
       const stem = path.basename(source, ext);
-      let dest = path.join(destDir, path.basename(source));
-      let n = 1;
-      while (fs.existsSync(dest)) {
-        dest = path.join(destDir, `${stem}__${n}${ext}`);
-        n++;
-      }
+      // Copy under a hidden temporary name, so playout never picks up a half-copied file.
+      const temp = path.join(destDir, `.${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2)}.part`);
       try {
-        fs.copyFileSync(source, dest);
+        await fs.promises.copyFile(source, temp);      // async: the window stays responsive
+        let dest = path.join(destDir, path.basename(source));
+        let n = 1;
+        while (fs.existsSync(dest)) {
+          dest = path.join(destDir, `${stem}__${n}${ext}`);
+          n++;
+        }
+        fs.renameSync(temp, dest);
         pushed.push(dest);
       } catch (err) {
+        await fs.promises.rm(temp, { force: true }).catch(() => {});
         errors.push({ path: hostPath, error: String(err && err.message ? err.message : err) });
       }
     }

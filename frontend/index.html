@@ -3331,8 +3331,9 @@ async function checkConflictsBeforeStage(paths) {
         const confirm=box.querySelector('#pushConfirm');
         confirm.disabled=true;
         const category=box.querySelector('#pushCategory').value;
-        const result=await window.clipstageNative.pushPaths(paths,category);
         box.close();
+        showToast(`Copying to ${category}… keep ClipStage open`, 'success');
+        const result=await window.clipstageNative.pushPaths(paths,category);
         if(result&&result.ok){
           showToast(`Copied ${result.pushed.length} clip${result.pushed.length===1?'':'s'} to ${category}`, 'success');
         }else{
