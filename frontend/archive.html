@@ -14,6 +14,16 @@ th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(120,160,255,
 tbody tr:hover{background:rgba(120,140,255,.1)}td{overflow-wrap:anywhere}.count{color:#a9b8ee;font-weight:400}a{color:#9cc4ff}
 button,select,input[type=search],input[type=date]{font:inherit;color:#fff;background:#18245a;border:1px solid rgba(120,160,255,.4);border-radius:10px;padding:6px 12px;margin:8px 6px 0 0}button{cursor:pointer}button:hover{background:linear-gradient(135deg,#2f7bff,#8b4dff)}button.danger{border-color:#ff6b81}
 .pill{display:inline-block;padding:1px 9px;border-radius:9px;background:#22306e;margin:0 8px 6px 0}.warn{background:#7a5200}.bad{background:#8a1f36}
+</style><style>/* same colours as Manage */
+:root{color-scheme:light dark;--bg:#edf0ec;--card:#fff;--ink:#16202b;--mute:#5c6b6c;--line:#d7ddd4;--link:#14589c}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1420;--card:#121f2d;--ink:#e4ebf0;--mute:#8ea2ae;--line:#223141;--link:#8fc4ff}}
+body{background:var(--bg);color:var(--ink)}
+.glass{background:var(--card);border:1px solid var(--line);backdrop-filter:none}
+th{background:var(--card);color:var(--mute)}th,td{border-bottom-color:var(--line)}.count{color:var(--mute)}a{color:var(--link)}
+button,select,input[type=search],input[type=date]{color:var(--ink);background:var(--card);border:1px solid var(--line)}
+button:hover{background:var(--bg)}button.danger{border-color:#b23a2e}
+tbody tr:hover{background:var(--bg)}
+.pill{background:var(--card);border:1px solid var(--line)}.warn{background:#f3e3c9;color:#5b3a0d}.bad{background:#f6e1de;color:#7a1f16}
 </style></head><body>
 <nav id="side" aria-label="Main menu">
 <a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
