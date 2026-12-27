@@ -1,5 +1,5 @@
 """Live health of the machine running ClipStage. Admin only, no licence feature."""
-import platform, time
+import platform, sys, threading, time
 from pathlib import Path
 import psutil
 from fastapi import APIRouter, Depends
@@ -8,8 +8,7 @@ from accounts import Who, require_admin
 
 router = APIRouter()
 
-@router.get("/api/system")
-def system(admin: Who = Depends(require_admin)):
+def snapshot():
     procs = list(psutil.process_iter(["pid", "name", "memory_info", "create_time"]))
     for p in procs:
         try: p.cpu_percent()
@@ -25,7 +24,7 @@ def system(admin: Who = Depends(require_admin)):
         except psutil.Error: pass
     found = [x for x in found if x["pid"] != 0]
     disks = []
-    for d in psutil.disk_partitions(all=True):
+    for d in psutil.disk_partitions(all=sys.platform != "win32"):
         try:
             u = psutil.disk_usage(d.mountpoint)
             if u.total > 1e9: disks.append({"path": d.mountpoint, "gb": round(u.total / 1e9), "free": round(u.free / 1e9), "percent": u.percent})
@@ -36,6 +35,21 @@ def system(admin: Who = Depends(require_admin)):
             "sent_gb": round(n.bytes_sent / 1e9, 2), "recv_gb": round(n.bytes_recv / 1e9, 2), "processes": len(found),
             "ffmpeg": [x for x in found if x["name"].lower().startswith(("ffmpeg", "ffprobe"))],
             "top": sorted(found, key=lambda x: (x["cpu"], x["mb"]), reverse=True)[:15], "disks": disks}
+
+LAST, DATA, BUSY = [0.0], {}, threading.Lock()
+
+def sample():  # scans in the background only while someone has the page open
+    try:
+        while time.time() - LAST[0] < 30:
+            DATA.update(snapshot()); time.sleep(5)
+    finally: BUSY.release()
+
+@router.get("/api/system")
+def system(admin: Who = Depends(require_admin)):
+    if time.time() - LAST[0] > 30: DATA.clear()
+    LAST[0] = time.time()
+    if BUSY.acquire(blocking=False): threading.Thread(target=sample, daemon=True).start()
+    return dict(DATA) or {"loading": True}
 
 @router.get("/system", response_class=HTMLResponse)
 def page():

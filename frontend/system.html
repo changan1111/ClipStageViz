@@ -30,6 +30,7 @@ tbody tr:hover{background:var(--bg)}
 <a href="/dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
 <a href="/archive" aria-label="Archive"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a>
 <a href="/manage" aria-label="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a>
+<a href="/system" aria-label="System" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a>
 </nav>
 <h1>System</h1><p id="msg" role="status">Reading…</p><div id="sum"></div><p><button id="go">Refresh</button></p>
 <section class="glass"><h2>FFmpeg processes <span class="count" id="ffn"></span></h2><div class="scroll"><table id="ff"></table></div></section>
@@ -40,6 +41,7 @@ const $=i=>document.getElementById(i);
 function table(id,head,rows){const t=$(id);t.textContent="";const h=t.createTHead().insertRow();for(const c of head){const th=document.createElement("th");th.textContent=c;h.append(th)}
  const b=t.createTBody();for(const r of rows){const tr=b.insertRow();for(const v of r)tr.insertCell().textContent=v}if(!rows.length)b.insertRow().insertCell().textContent="None running."}
 async function load(){try{const r=await fetch("/api/system"),s=await r.json();if(!r.ok)throw Error(s.detail);
+ if(s.loading){$("msg").textContent="Reading…";setTimeout(load,2000);return}
  $("sum").replaceChildren(...[`${s.host} (${s.os})`,`CPU ${s.cpu}% of ${s.cores} cores`,`Memory ${s.ram_used}% of ${s.ram_gb} GB`,`${s.processes} processes`,`${s.ffmpeg.length} FFmpeg`,`Up ${s.up_hours} hours`,`Network since start: ${s.sent_gb} GB sent, ${s.recv_gb} GB received`].map(v=>{const e=document.createElement("span");e.className="pill";e.textContent=v;return e}));
  const head=["PID","Name","CPU %","Memory MB","Running (min)"],row=p=>[p.pid,p.name,p.cpu,p.mb,p.mins];
  $("ffn").textContent=`(${s.ffmpeg.length})`;table("ff",head,s.ffmpeg.map(row));table("top",head,s.top.map(row));

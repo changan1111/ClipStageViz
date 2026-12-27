@@ -90,6 +90,7 @@ border-radius:var(--radius);padding:28px;box-shadow:var(--shadow)}
 <nav id="side" aria-label="Main menu">
 <a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
 <a href="/dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
+<a href="/archive" aria-label="Archive"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a>
 <button id="manageToggle" type="button" aria-label="Manage" aria-expanded="false" aria-controls="manageMenu" disabled><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></button>
 <div id="manageMenu" role="group" aria-label="Manage sections">
 <button data-go="overview" onclick="go('overview')" data-admin>Overview</button>
@@ -99,6 +100,7 @@ border-radius:var(--radius);padding:28px;box-shadow:var(--shadow)}
 <button data-go="logs" onclick="go('logs')" data-admin>Logs</button>
 <button data-go="account" onclick="go('account')">My password</button>
 </div>
+<a href="/system" aria-label="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a>
 </nav>
 <form id="signin" hidden onsubmit="login();return false"><h1>Sign in to manage ClipStage</h1><input id="email" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button class="primary">Sign in</button></form>
 <div class="shell" id="app" hidden><main><div id="admin" hidden><div data-tab="overview" hidden><h1>Overview</h1><p>Is ClipStage healthy, and what is it doing now?</p><div class="bar"><span id="tally"></span><strong id="state">Idle</strong><span id="live"></span></div><section><h2>Health</h2><p id="health">Checking…</p><pre id="alerts"></pre></section><section><h2>Licence</h2><p>Client ID: <strong id="cid"></strong></p><p id="lic"></p><a href="/license">Change licence key</a></section></div><div data-tab="indexing" hidden><h1>Indexing</h1><p>Scan volumes for new, moved and removed clips.</p><section><h2>Setting up a new machine?</h2><p>To skip indexing from scratch, stop ClipStage on the <em>old</em> machine first, then copy these files from its ClipStage folder into this one, before running a scan here:</p><pre>clipstage.db
@@ -156,7 +158,5 @@ async function preview(){try{const d=await api('/admin/preview-cleanup');$('prev
 async function health(){if(!$('admin').hidden){try{const h=await api('/admin/health-summary');$('health').textContent=`Scheduler: ${h.scheduler?'running':'NOT RUNNING'} · Clips: ${h.clips} · Free disk: ${h.disk_free_gb} GB · FFmpeg: ${h.ffmpeg?'found':'MISSING'} · `+Object.entries(h.volumes).map(([v,ok])=>v+(ok?' ✓':' ✗')).join('  ')}catch(e){$('health').textContent=e.message}}
 setTimeout(health,15000)}
 setTimeout(health,1000);
-</script><script>fetch('/archive').then(r=>{if(!r.ok)return;const a=document.createElement('a');a.href='/archive';a.setAttribute('aria-label','Archive');a.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span>';document.querySelector('#side a[href="/dashboard"]').after(a)});</script>
-<script>fetch('/auth/me').then(r=>r.ok?r.json():{}).then(u=>{const n=document.querySelector('#side');if(u.role!=='admin'||!n)return;const a=document.createElement('a');a.href='/system';a.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span>';const m=n.querySelector('a[href="/manage"]');m?m.after(a):n.append(a)});</script>
-<script src="/static/userbox.js"></script>
+</script><script src="/static/userbox.js"></script>
 </body></html>

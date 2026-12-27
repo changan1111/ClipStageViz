@@ -1,12 +1,17 @@
 // Account button at the bottom of the side menu: who is signed in, and Log out.
 addEventListener('load', async () => {
   const nav = document.querySelector('#side');
-  if (!nav || document.getElementById('me')) return;
+  if (!nav) return;
+  // Buttons are in the menu from the start; take away the ones this person may not use.
+  const drop = name => nav.querySelector(`a[href="/${name}"]`)?.remove();
+  fetch('/archive').then(x => { if (x.status === 403 || x.status === 404) drop('archive'); });
   const r = await fetch('/auth/me').catch(() => null);
   if (!r || !r.ok) return;
   const u = await r.json();
+  if (u.role !== 'admin') drop('system');
+  if (nav.querySelector('#me, #acct')) return;
   const me = document.createElement('button');
-  me.id = 'me'; me.type = 'button'; me.title = u.username;
+  me.id = 'acct'; me.type = 'button'; me.title = u.username;
   me.setAttribute('aria-label', 'Your account'); me.textContent = u.username.charAt(0).toUpperCase();
   me.style.cssText = 'margin-top:auto;flex:none;width:48px;height:48px;border:0;border-radius:50%;padding:0;font:600 19px system-ui;color:#fff;cursor:pointer;background:linear-gradient(135deg,#ff9a3d,#ff4d8d)';
   const box = document.createElement('div');

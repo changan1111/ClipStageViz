@@ -3422,9 +3422,10 @@ body{box-sizing:border-box;padding-left:104px!important}
   const search=link(document.createElement('a'),'Search','M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3');
   search.href='#';search.className='on';search.onclick=e=>{e.preventDefault();document.getElementById('searchInput').focus()};
   const dash=link(document.createElement('a'),'Dashboard','M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z');dash.href='/dashboard';
-  fetch('/archive').then(r=>{if(!r.ok)return;const arc=link(document.createElement('a'),'Archive','M4 8h16v12H4zM3 4h18v4H3zM10 12h4');arc.href='/archive';dash.after(arc)});
+  const arc=link(document.createElement('a'),'Archive','M4 8h16v12H4zM3 4h18v4H3zM10 12h4');arc.href='/archive';
   const manage=document.querySelector('a[href="/manage"]');
   if(manage)link(manage,'Manage','M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4');
+  const sys=link(document.createElement('a'),'System','M3 4h18v12H3zM8 20h8M12 16v4');sys.href='/system';
   const user=document.getElementById('userBox');
   if(user){const me=document.createElement('button');me.id='me';me.type='button';me.title='Your account';me.setAttribute('aria-label','Your account');me.textContent='👤';
     const name=()=>{const c=user.textContent.trim()[0];if(c)me.textContent=c.toUpperCase()};new MutationObserver(name).observe(user,{childList:true,subtree:true,characterData:true});name();
@@ -3445,6 +3446,6 @@ body{padding-top:12px;padding-right:12px!important;box-sizing:border-box}
 #tools{border-radius:18px}
 .kbd-hint{left:104px!important;right:12px!important;border-radius:18px 18px 0 0}
 </style>
-<script>fetch('/auth/me').then(r=>r.ok?r.json():{}).then(u=>{const n=document.querySelector('#side');if(u.role!=='admin'||!n)return;const a=document.createElement('a');a.href='/system';a.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span>';const m=n.querySelector('a[href="/manage"]');m?m.after(a):n.append(a)});</script>
+<script src="/static/userbox.js"></script>
 </body>
 </html>

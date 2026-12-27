@@ -28,8 +28,9 @@ tbody tr:hover{background:var(--bg)}
 <nav id="side" aria-label="Main menu">
 <a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
 <a href="/dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
-<a href="/archive" aria-current="page" aria-label="Archive"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a>
+<a href="/archive" aria-label="Archive" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a>
 <a href="/manage" aria-label="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a>
+<a href="/system" aria-label="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a>
 </nav>
 <h1>Archive</h1>
 <div id="disks"></div>
@@ -89,6 +90,5 @@ $("manual").onclick=()=>go(()=>{const f=ticked("oth").map(x=>x.file);if(!f.lengt
 const merge=t=>go(()=>{const f=ticked(t).map(x=>x.file),n=prompt("Joined in file-time order:\n"+f.join("\n")+"\n\nSave merged file as:");if(n)return api("merge",{files:f,name:n})});
 $("merge").onclick=()=>merge("oth");$("merge2").onclick=()=>merge("arc");
 go(async()=>{});setInterval(()=>{if(S&&[...S.playout,...S.ingest].some(x=>x.status==="queued"))load().catch(e=>$("msg").textContent=e.message)},15000);
-</script><script>fetch('/auth/me').then(r=>r.ok?r.json():{}).then(u=>{const n=document.querySelector('#side');if(u.role!=='admin'||!n)return;const a=document.createElement('a');a.href='/system';a.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span>';const m=n.querySelector('a[href="/manage"]');m?m.after(a):n.append(a)});</script>
-<script src="/static/userbox.js"></script>
+</script><script src="/static/userbox.js"></script>
 </body></html>

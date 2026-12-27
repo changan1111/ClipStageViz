@@ -36,7 +36,9 @@ section.full{margin-top:16px}.head{display:flex;justify-content:space-between;al
 <nav id="side" aria-label="Main menu">
 <a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
 <a href="/dashboard" aria-current="page" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
+<a href="/archive" aria-label="Archive"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a>
 <a href="/manage" aria-label="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a>
+<a href="/system" aria-label="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a>
 </nav>
 <h1>Smart Lens</h1>
 <div class="top"><section class="glass" id="lens"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><g><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="36" ry="33" opacity=".7"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="46" ry="21" opacity=".35"/><ellipse vector-effect="non-scaling-stroke" cx="50" cy="50" rx="25" ry="44" opacity=".2"/></g></svg>
@@ -117,6 +119,4 @@ function orbit(now){if(!hold&&!still.matches&&last)turn+=(now-last)/120000*2*Mat
 requestAnimationFrame(orbit);
 load().catch(()=>$('sub').textContent='Could not load');
 </script>
-<script>fetch('/archive').then(r=>{if(!r.ok)return;const a=document.createElement('a');a.href='/archive';a.setAttribute('aria-label','Archive');a.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span>';document.querySelector('#side a[href="/dashboard"]').after(a)});</script>
-<script>fetch('/auth/me').then(r=>r.ok?r.json():{}).then(u=>{const n=document.querySelector('#side');if(u.role!=='admin'||!n)return;const a=document.createElement('a');a.href='/system';a.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span>';const m=n.querySelector('a[href="/manage"]');m?m.after(a):n.append(a)});</script>
 <script src="/static/userbox.js"></script>
