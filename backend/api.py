@@ -232,6 +232,8 @@ app.include_router(archive_preview.router)
 import archive_ops
 app.include_router(archive_ops.router)
 archive_ops.start()
+import system_info
+app.include_router(system_info.router)
 
 
 @app.get("/license", response_class=HTMLResponse)

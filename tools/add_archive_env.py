@@ -6,7 +6,7 @@ ENV = Path(__file__).resolve().parent.parent / ".env"
 P = "CLIPSTAGE_ARCHIVE_"
 WANT = {"BLAZE_URL": "", "BLAZE_USERNAME": "", "BLAZE_PASSWORD_HASH": "",
         P + "REMOVE": "off", P + "AUTO": "off", P + "TIME": "23:00", P + "DAYS": "2",
-        P + "INGEST_DAYS": "7", P + "HODS": ""}
+        P + "INGEST_DAYS": "7", P + "HODS": "", P + "WINDOW": ""}
 
 old = ENV.read_text(encoding="utf-8-sig") if ENV.exists() else ""
 have = {l.split("=", 1)[0].strip() for l in old.splitlines() if "=" in l}

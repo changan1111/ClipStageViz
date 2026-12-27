@@ -99,8 +99,25 @@ def scan(who):
     for x in found["delete"]: add("delete", "PLAYOUT", x["file"], x["story"])
     log(who, "scan", "PLAYOUT"); return found["review"]
 
+def may_copy(now=None):
+    w = env("CLIPSTAGE_ARCHIVE_WINDOW", "").strip()  # e.g. 22:00-06:00, empty = any time
+    if not w: return True
+    a, b = (x.strip().zfill(5) for x in w.split("-"))
+    t = (now or dt.datetime.now()).strftime("%H:%M")
+    return a <= t < b if a < b else t >= a or t < b
+
 def worker():
-    while True: run(*Q.get())
+    held = set()
+    while True:
+        i, who = Q.get()
+        try:
+            j = rows("SELECT kind FROM jobs WHERE id=?", i)[0]
+            if j["kind"] in ("archive", "copy") and not may_copy():
+                Q.put((i, who)); held.add(i)
+                if len(held) >= Q.qsize(): time.sleep(30); held.clear()
+                continue
+            run(i, who)
+        except Exception as e: log(who, f"failed: {e}", f"job {i}")
 
 def nightly():
     last = None
@@ -113,7 +130,11 @@ def nightly():
         time.sleep(60)
 
 def start():
-    db("UPDATE jobs SET status='pending',note='Interrupted, approve again' WHERE status='queued'")
+    if env("CLIPSTAGE_ARCHIVE_WINDOW", "").strip():  # copies held for the night survive a restart
+        for j in rows("SELECT id FROM jobs WHERE status='queued' AND kind IN('archive','copy')"): Q.put((j["id"], "resumed"))
+        db("UPDATE jobs SET status='pending',note='Interrupted, approve again' WHERE status='queued' AND kind NOT IN('archive','copy')")
+    else:
+        db("UPDATE jobs SET status='pending',note='Interrupted, approve again' WHERE status='queued'")
     for f in (worker, nightly): threading.Thread(target=f, daemon=True).start()
 
 def hod(who):
@@ -136,14 +157,14 @@ def state(who: Who = Depends(get_who)):
     def item(area, p):
         rel = str(p.relative_to(root(area))); j = latest.get((area, rel), {})
         x = info.get(rel, {}) if area == "PLAYOUT" else {}
-        return {"file": rel, "gb": round(p.stat().st_size / 1e9, 3), "story": x.get("story") or j.get("story") or "",
+        return {"modified": dt.date.fromtimestamp(p.stat().st_mtime).isoformat(), "file": rel, "gb": round(p.stat().st_size / 1e9, 3), "story": x.get("story") or j.get("story") or "",
                 "aired": x.get("aired", ""), "why": x.get("why", ""), "id": j.get("id"), "kind": j.get("kind", ""),
                 "status": j.get("status", ""), "due": j.get("due", ""), "note": j.get("note", ""),
                 "name": ap.free_name(x.get("story") or j.get("story") or p.stem, p.suffix, set()) if area == "PLAYOUT" else p.name}
-    return {"hod": hod(who), "disks": disks, "today": dt.date.today().isoformat(),
+    return {"hod": hod(who), "disks": disks, "today": dt.date.today().isoformat(), "window": env("CLIPSTAGE_ARCHIVE_WINDOW", ""),
             "playout": [item("PLAYOUT", p) for p in files("PLAYOUT")],
             "ingest": [item("INGEST", p) for p in files("INGEST")],
-            "log": rows("SELECT * FROM log ORDER BY rowid DESC LIMIT 500")}
+            "log": rows("SELECT * FROM log ORDER BY rowid DESC LIMIT 5000")}
 
 @router.post("/scan")
 def do_scan(who: Who = Depends(get_who)):

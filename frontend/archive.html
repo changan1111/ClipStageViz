@@ -12,7 +12,7 @@ h1{margin:0 0 16px;font-size:24px}h2{margin:0 0 12px;font-size:16px}
 section{margin-bottom:16px}.scroll{overflow:auto;max-height:420px}table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(120,160,255,.18);vertical-align:top}th{position:sticky;top:0;background:#131f52;font-size:12px;color:#a9b8ee}
 tbody tr:hover{background:rgba(120,140,255,.1)}td{overflow-wrap:anywhere}.count{color:#a9b8ee;font-weight:400}a{color:#9cc4ff}
-button,select,input[type=search]{font:inherit;color:#fff;background:#18245a;border:1px solid rgba(120,160,255,.4);border-radius:10px;padding:6px 12px;margin:8px 6px 0 0}button{cursor:pointer}button:hover{background:linear-gradient(135deg,#2f7bff,#8b4dff)}button.danger{border-color:#ff6b81}
+button,select,input[type=search],input[type=date]{font:inherit;color:#fff;background:#18245a;border:1px solid rgba(120,160,255,.4);border-radius:10px;padding:6px 12px;margin:8px 6px 0 0}button{cursor:pointer}button:hover{background:linear-gradient(135deg,#2f7bff,#8b4dff)}button.danger{border-color:#ff6b81}
 .pill{display:inline-block;padding:1px 9px;border-radius:9px;background:#22306e;margin:0 8px 6px 0}.warn{background:#7a5200}.bad{background:#8a1f36}
 </style></head><body>
 <nav id="side" aria-label="Main menu">
@@ -23,6 +23,7 @@ button,select,input[type=search]{font:inherit;color:#fff;background:#18245a;bord
 </nav>
 <h1>Archive</h1>
 <div id="disks"></div>
+<p><input type="search" id="q" placeholder="Search file or story" aria-label="Search files"> <label>Date <input type="date" id="day"></label> <label>Rows per page <select id="per"><option>100<option selected>500<option>1000<option value="100000">All</select></label></p>
 <p><button id="scan">Read Blaze now</button> <a href="/api/archive/report.csv">Download audit for Excel</a></p><p id="msg" role="status"></p>
 <section class="glass"><h2>Aired: to archive <span class="count" id="arcn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Type<th>Saves as<th>Status</thead><tbody id="arc"></tbody></table></div><button id="ok">Approve and archive</button><button id="merge2">Merge ticked</button></section>
 <section class="glass"><h2>Aired (DEL): to delete, HOD approval <span class="count" id="deln"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Status</thead><tbody id="del"></tbody></table></div><button class="danger" data-j="approve" data-t="del">Approve delete</button><button data-j="reject" data-t="del">Reject and archive</button></section>
@@ -33,13 +34,25 @@ button,select,input[type=search]{font:inherit;color:#fff;background:#18245a;bord
 const $=i=>document.getElementById(i);let S;const types={};
 const el=(t,v)=>{const e=document.createElement(t);if(v!=null)e.append(v);return e};
 const base=p=>p.split(/[\\/]/).pop();
-const ticked=t=>[...$(t).querySelectorAll("input:checked")].map(x=>x.row);
+const sel={},page={},data={},cellsOf={};
+const ticked=t=>(data[t]||[]).filter(x=>sel[t].has(x.file));
 async function api(path,body){const r=await fetch("/api/archive/"+path,body&&{method:"POST",headers:{"Content-Type":"application/json","x-clipstage-csrf":"1"},body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.detail);return j}
-function fill(id,items,cells){const keep=new Set(ticked(id).map(x=>x.file));$(id+"n").textContent=`(${items.length})`;
- $(id).replaceChildren(...items.map(x=>{const tr=el("tr"),b=el("input");b.type="checkbox";b.row=x;b.checked=keep.has(x.file);b.setAttribute("aria-label","Select "+x.file);tr.append(el("td",b),...cells(x).map(c=>el("td",c)));return tr}));
- if(!items.length){const td=el("td","Nothing here.");td.colSpan=8;const tr=el("tr");tr.append(td);$(id).append(tr)}}
+function fill(id,items,cells){data[id]=items;cellsOf[id]=cells;sel[id]??=new Set;page[id]??=0;
+ for(const f of sel[id])if(!items.some(x=>x.file===f))sel[id].delete(f);draw(id)}
+function draw(id){const q=$("q").value.toLowerCase(),d=$("day").value;
+ const found=data[id].filter(x=>(x.file+" "+x.story).toLowerCase().includes(q)&&(!d||(x.aired?new Date(x.aired).toLocaleDateString("en-CA"):x.modified)===d));
+ const per=+$("per").value,pages=Math.max(1,Math.ceil(found.length/per));page[id]=Math.min(page[id],pages-1);const shown=found.slice(page[id]*per,(page[id]+1)*per),S_=sel[id];
+ const count=()=>$(id+"n").textContent=`(${found.length}${S_.size?`, ${S_.size} selected`:""})`;count();
+ const body=$(id),table=body.closest("table");
+ const box=(on,label,change)=>{const b=el("input");b.type="checkbox";b.checked=on;b.setAttribute("aria-label",label);b.onchange=()=>change(b.checked);return b};
+ table.tHead.rows[0].cells[0].replaceChildren(box(shown.length>0&&shown.every(x=>S_.has(x.file)),"Select this page",v=>{for(const x of shown)v?S_.add(x.file):S_.delete(x.file);draw(id)}));
+ body.replaceChildren(...shown.map(x=>{const tr=el("tr");tr.append(el("td",box(S_.has(x.file),"Select "+x.file,v=>{v?S_.add(x.file):S_.delete(x.file);count()})),...cellsOf[id](x).map(c=>el("td",c)));return tr}));
+ if(!shown.length){const td=el("td","Nothing here.");td.colSpan=8;const tr=el("tr");tr.append(td);body.append(tr)}
+ let nav=$(id+"p");if(!nav){nav=el("div");nav.id=id+"p";table.parentNode.after(nav)}
+ const btn=(t,step,off)=>{const b=el("button",t);b.disabled=off;b.onclick=()=>{page[id]+=step;draw(id)};return b};
+ nav.replaceChildren(...pages>1?[btn("Previous",-1,!page[id])," Page "+(page[id]+1)+" of "+pages+" ",btn("Next",1,page[id]===pages-1)]:[])}
 const when=a=>a?new Date(a).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):"";
-const status=x=>x.status==="waiting"?(x.due>S.today?"Edit done, due "+x.due:"Waiting for HOD"):x.status==="pending"?"Waiting for approval":x.status+(x.note?": "+x.note:"");
+const status=x=>x.status==="waiting"?(x.due>S.today?"Edit done, due "+x.due:"Waiting for HOD"):x.status==="pending"?"Waiting for approval":x.status==="queued"&&S.window?"Approved, copies during "+S.window:x.status+(x.note?": "+x.note:"");
 const size=x=>x.gb<1?(x.gb*1000).toFixed(1)+" MB":x.gb.toFixed(1)+" GB";
 const open=x=>["pending","queued","failed"].includes(x.status);
 function typeBox(x,out){const s=el("select");s.setAttribute("aria-label","Type");for(const t of ["FILE","FILE_ANI","FILE_RAW"])s.append(el("option",t));s.value=types[x.file]||"FILE";
@@ -56,12 +69,16 @@ async function load(){S=await api("state");
  audit()}
 async function go(f){$("msg").textContent="";try{await f();await load()}catch(e){$("msg").textContent=e.message}}
 $("find").oninput=audit;
+$("per").onchange=()=>{for(const id in data){page[id]=0;draw(id)}};
+$("q").oninput=$("day").onchange=()=>{for(const id in data){page[id]=0;sel[id].clear();draw(id)}};
 $("scan").onclick=()=>go(()=>api("scan",{}));
-$("ok").onclick=()=>go(async()=>{const by={};for(const x of ticked("arc"))(by[types[x.file]||"FILE"]??=[]).push(x.id);for(const t in by)await api("act",{action:"approve",type:t,ids:by[t]})});
-for(const b of document.querySelectorAll("[data-j]"))b.onclick=()=>go(()=>{const r=ticked(b.dataset.t).filter(x=>x.id);if(!r.length||!confirm(`${b.textContent}:\n${r.map(x=>x.file).join("\n")}`))return;return api("act",{action:b.dataset.j,ids:r.map(x=>x.id)})});
+$("ok").onclick=()=>go(async()=>{const by={};const r=ticked("arc");if(!r.length||!confirm(`Archive ${r.length} file(s)?`))return;for(const x of r)(by[types[x.file]||"FILE"]??=[]).push(x.id);for(const t in by)await api("act",{action:"approve",type:t,ids:by[t]})});
+for(const b of document.querySelectorAll("[data-j]"))b.onclick=()=>go(()=>{const r=ticked(b.dataset.t).filter(x=>x.id);if(!r.length||!confirm(`${b.textContent}:\n${r.length+" file(s)\n"+r.slice(0,20).map(x=>x.file).join("\n")}`))return;return api("act",{action:b.dataset.j,ids:r.map(x=>x.id)})});
 for(const b of document.querySelectorAll("[data-r]"))b.onclick=()=>go(()=>api("act",{action:b.dataset.r,files:ticked("ing").map(x=>x.file)}));
 $("manual").onclick=()=>go(()=>{const f=ticked("oth").map(x=>x.file);if(!f.length)return;const story=prompt("Story name (empty keeps each file name)");if(story!=null)return api("act",{action:"manual",type:$("mtype").value,story,files:f})});
 const merge=t=>go(()=>{const f=ticked(t).map(x=>x.file),n=prompt("Joined in file-time order:\n"+f.join("\n")+"\n\nSave merged file as:");if(n)return api("merge",{files:f,name:n})});
 $("merge").onclick=()=>merge("oth");$("merge2").onclick=()=>merge("arc");
-go(async()=>{});setInterval(()=>go(async()=>{}),30000);
-</script></body></html>
+go(async()=>{});setInterval(()=>{if(S&&[...S.playout,...S.ingest].some(x=>x.status==="queued"))load().catch(e=>$("msg").textContent=e.message)},15000);
+</script><script>fetch('/auth/me').then(r=>r.ok?r.json():{}).then(u=>{const n=document.querySelector('#side');if(u.role!=='admin'||!n)return;const a=document.createElement('a');a.href='/system';a.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span>';const m=n.querySelector('a[href="/manage"]');m?m.after(a):n.append(a)});</script>
+<script src="/static/userbox.js"></script>
+</body></html>

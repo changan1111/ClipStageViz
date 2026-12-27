@@ -1,0 +1,39 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ClipStage System</title>
+<style>
+
+*{box-sizing:border-box}body{margin:0;padding:22px 22px 22px 104px;color:#e8edff;font:14px/1.45 system-ui,sans-serif;background:radial-gradient(900px 600px at 30% 20%,#15307a,transparent),radial-gradient(800px 600px at 100% 100%,#3a1470,transparent),#050818;background-attachment:fixed;min-height:100vh}
+h1{margin:0 0 16px;font-size:24px}h2{margin:0 0 12px;font-size:16px}
+.glass{background:rgba(20,30,75,.55);border:1px solid rgba(120,160,255,.25);border-radius:20px;padding:18px;backdrop-filter:blur(12px)}
+#side{position:fixed;left:12px;top:12px;bottom:12px;width:80px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;border-radius:26px;background:linear-gradient(170deg,#101a44,#070b1f 60%,#1c1046);border:1px solid rgba(110,150,255,.35);box-shadow:0 14px 40px rgba(20,30,90,.35)}
+#side a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:64px;height:62px;border-radius:18px;background:none;color:#aab6e8;font:600 11px system-ui,sans-serif;text-decoration:none;transition:background .2s,color .2s,box-shadow .2s}
+#side svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#side a:hover{background:rgba(120,140,255,.16);color:#fff}
+#side a[aria-current=page]{color:#fff;background:linear-gradient(135deg,#2f7bff,#8b4dff);box-shadow:0 0 22px rgba(110,100,255,.75)}
+section{margin-bottom:16px}.scroll{overflow:auto;max-height:420px}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(120,160,255,.18);vertical-align:top}th{position:sticky;top:0;background:#131f52;font-size:12px;color:#a9b8ee}
+tbody tr:hover{background:rgba(120,140,255,.1)}td{overflow-wrap:anywhere}.count{color:#a9b8ee;font-weight:400}a{color:#9cc4ff}
+button,select,input[type=search],input[type=date]{font:inherit;color:#fff;background:#18245a;border:1px solid rgba(120,160,255,.4);border-radius:10px;padding:6px 12px;margin:8px 6px 0 0}button{cursor:pointer}button:hover{background:linear-gradient(135deg,#2f7bff,#8b4dff)}button.danger{border-color:#ff6b81}
+.pill{display:inline-block;padding:1px 9px;border-radius:9px;background:#22306e;margin:0 8px 6px 0}.warn{background:#7a5200}.bad{background:#8a1f36}
+</style></head><body>
+<nav id="side" aria-label="Main menu">
+<a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
+<a href="/dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
+<a href="/archive" aria-label="Archive"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a>
+<a href="/manage" aria-label="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a>
+</nav>
+<h1>System</h1><p id="msg" role="status">Reading…</p><div id="sum"></div><p><button id="go">Refresh</button></p>
+<section class="glass"><h2>FFmpeg processes <span class="count" id="ffn"></span></h2><div class="scroll"><table id="ff"></table></div></section>
+<section class="glass"><h2>Busiest processes <span class="count" id="topn"></span></h2><div class="scroll"><table id="top"></table></div></section>
+<section class="glass"><h2>Drives <span class="count" id="diskn"></span></h2><div class="scroll"><table id="disk"></table></div></section>
+<script>
+const $=i=>document.getElementById(i);
+function table(id,head,rows){const t=$(id);t.textContent="";const h=t.createTHead().insertRow();for(const c of head){const th=document.createElement("th");th.textContent=c;h.append(th)}
+ const b=t.createTBody();for(const r of rows){const tr=b.insertRow();for(const v of r)tr.insertCell().textContent=v}if(!rows.length)b.insertRow().insertCell().textContent="None running."}
+async function load(){try{const r=await fetch("/api/system"),s=await r.json();if(!r.ok)throw Error(s.detail);
+ $("sum").replaceChildren(...[`${s.host} (${s.os})`,`CPU ${s.cpu}% of ${s.cores} cores`,`Memory ${s.ram_used}% of ${s.ram_gb} GB`,`${s.processes} processes`,`${s.ffmpeg.length} FFmpeg`,`Up ${s.up_hours} hours`,`Network since start: ${s.sent_gb} GB sent, ${s.recv_gb} GB received`].map(v=>{const e=document.createElement("span");e.className="pill";e.textContent=v;return e}));
+ const head=["PID","Name","CPU %","Memory MB","Running (min)"],row=p=>[p.pid,p.name,p.cpu,p.mb,p.mins];
+ $("ffn").textContent=`(${s.ffmpeg.length})`;table("ff",head,s.ffmpeg.map(row));table("top",head,s.top.map(row));
+ table("disk",["Drive","Size GB","Free GB","Used %"],s.disks.map(d=>[d.path,d.gb,d.free,d.percent]));$("msg").textContent=""}catch(e){$("msg").textContent=e.message}}
+$("go").onclick=load;load();setInterval(()=>{if(!document.hidden)load()},10000);
+</script><script src="/static/userbox.js"></script>
+</body></html>

@@ -3445,5 +3445,6 @@ body{padding-top:12px;padding-right:12px!important;box-sizing:border-box}
 #tools{border-radius:18px}
 .kbd-hint{left:104px!important;right:12px!important;border-radius:18px 18px 0 0}
 </style>
+<script>fetch('/auth/me').then(r=>r.ok?r.json():{}).then(u=>{const n=document.querySelector('#side');if(u.role!=='admin'||!n)return;const a=document.createElement('a');a.href='/system';a.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span>';const m=n.querySelector('a[href="/manage"]');m?m.after(a):n.append(a)});</script>
 </body>
 </html>
