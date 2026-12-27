@@ -1,0 +1,223 @@
+"""Archive actions: verified copy, approvals, delete, merge, storage, report."""
+import csv, datetime as dt, hashlib, io, json, os, queue, shutil, sqlite3, subprocess, threading, time
+from pathlib import Path
+from fastapi import APIRouter, Body, Depends, HTTPException
+from fastapi.responses import Response
+from accounts import Who, get_who
+import archive_preview as ap
+
+router = APIRouter(prefix="/api/archive")
+env = os.getenv
+def root(k): return Path(env(f"CLIPSTAGE_ARCHIVE_{k}", f"/Volumes/{k}"))
+Q, LOCK = queue.Queue(), threading.RLock()
+
+def db(sql, *a):
+    with LOCK:
+        c = sqlite3.connect(env("CLIPSTAGE_ARCHIVE_DB", str(Path(__file__).parent / "archive.db")))
+        c.row_factory = sqlite3.Row
+        c.execute("CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY,kind,area,src,story,type,status,stamp,due,note)")
+        c.execute("CREATE TABLE IF NOT EXISTS log(at,who,action,src,dst)")
+        with c: cur = c.execute(sql, a); out = [dict(r) for r in cur.fetchall()] or cur.lastrowid
+        c.close(); return out
+
+def rows(sql, *a): r = db(sql, *a); return r if isinstance(r, list) else []
+def log(who, action, src, dst=""): db("INSERT INTO log VALUES(?,?,?,?,?)", dt.datetime.now().isoformat(" ", "seconds"), who, action, str(src), str(dst))
+
+def inside(area, rel):
+    base = root(area).resolve(); p = (base / rel).resolve()
+    if base not in p.parents or not p.is_file(): raise HTTPException(422, f"File not found in {area}: {rel}")
+    return p
+
+def stamp(p): s = p.stat(); return f"{s.st_size}:{s.st_mtime_ns}"
+
+def digest(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        while b := f.read(8 << 20): h.update(b)
+    return h.hexdigest()
+
+def free(name):
+    p, n = root("EDIT") / name, 1
+    while p.exists():
+        n += 1; p = root("EDIT") / f"{Path(name).stem}_{n:02d}{Path(name).suffix}"
+    return p
+
+def copy_verified(src, name):
+    if not root("EDIT").is_dir(): raise OSError("EDIT is not mounted")
+    before = stamp(src)
+    part = root("EDIT") / f".{os.urandom(6).hex()}.part"
+    try:
+        shutil.copyfile(src, part)
+        with open(part, "rb+") as f: os.fsync(f.fileno())
+        if digest(src) != digest(part) or stamp(src) != before: raise OSError("Copy does not match the source")
+        with LOCK:
+            dst = free(name); part.rename(dst)
+        return dst
+    finally:
+        part.unlink(missing_ok=True)
+
+def add(kind, area, src, story="", type="FILE", status="pending", due=""):
+    if rows("SELECT 1 FROM jobs WHERE area=? AND src=? AND status IN('pending','queued','failed','waiting')", area, src): return
+    return db("INSERT INTO jobs(kind,area,src,story,type,status,stamp,due,note) VALUES(?,?,?,?,?,?,?,?,'')",
+              kind, area, src, story, type, status, stamp(inside(area, src)), due)
+
+def queue_job(i, who): db("UPDATE jobs SET status='queued',note='' WHERE id=?", i); Q.put((i, who))
+
+def run(i, who):
+    j = rows("SELECT * FROM jobs WHERE id=?", i)[0]
+    try:
+        src = inside(j["area"], j["src"])
+        if stamp(src) != j["stamp"]: raise OSError("File changed after it was listed")
+        if j["kind"] in ("delete", "ingest"):
+            src.unlink(); log(who, "deleted", src)
+        else:
+            name = src.name
+            if j["type"]: name = ap.free_name(j["story"], src.suffix, set()).replace("FILE_", j["type"] + "_", 1)
+            dst = copy_verified(src, name); log(who, "copied and verified", src, dst)
+            if j["kind"] == "archive":
+                if env("CLIPSTAGE_ARCHIVE_REMOVE", "off") == "on": src.unlink(); log(who, "removed original", src, dst)
+                else: log(who, "original kept (removal is off)", src, dst)
+        db("UPDATE jobs SET status='done' WHERE id=?", i)
+    except Exception as e:
+        db("UPDATE jobs SET status='failed',note=? WHERE id=?", str(e), i); log(who, f"failed: {e}", j["src"])
+
+def copied(rel):
+    return bool(rows("SELECT 1 FROM jobs WHERE kind='archive' AND area='PLAYOUT' AND src=? AND status='done' AND stamp=?", rel, stamp(inside("PLAYOUT", rel))))
+
+def scan(who):
+    days = [dt.date.today() - dt.timedelta(n) for n in range(int(env("CLIPSTAGE_ARCHIVE_DAYS", "2")))]
+    b = ap.Blaze(); clips = [c for d in days for c in b.clips(d)]
+    found = ap.build(clips, root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc))
+    db("CREATE TABLE IF NOT EXISTS info(file PRIMARY KEY,story,aired,why)")
+    db("UPDATE info SET why=''")
+    for k in ("archive", "delete", "review"):
+        for x in found[k]: db("INSERT OR REPLACE INTO info VALUES(?,?,?,?)", x["file"], x["story"], x["aired"], x.get("why", ""))
+    for x in found["archive"]:
+        if copied(x["file"]): continue
+        i = add("archive", "PLAYOUT", x["file"], x["story"])
+        if i and env("CLIPSTAGE_ARCHIVE_AUTO", "off") == "on": queue_job(i, "auto")
+    for x in found["delete"]: add("delete", "PLAYOUT", x["file"], x["story"])
+    log(who, "scan", "PLAYOUT"); return found["review"]
+
+def worker():
+    while True: run(*Q.get())
+
+def nightly():
+    last = None
+    while True:
+        now = dt.datetime.now()
+        if now.strftime("%H:%M") >= env("CLIPSTAGE_ARCHIVE_TIME", "23:00") and last != now.date():
+            last = now.date()
+            try: scan("nightly")
+            except Exception as e: log("nightly", f"failed: {e}", "scan")
+        time.sleep(60)
+
+def start():
+    db("UPDATE jobs SET status='pending',note='Interrupted, approve again' WHERE status='queued'")
+    for f in (worker, nightly): threading.Thread(target=f, daemon=True).start()
+
+def hod(who):
+    names = [x.strip().lower() for x in env("CLIPSTAGE_ARCHIVE_HODS", "").split(",") if x.strip()]
+    return who.email.lower() in names if names else who.is_admin
+
+def files(area): return sorted((p for p in root(area).rglob("*") if p.suffix.lower() in ap.MEDIA and not p.name.startswith(".") and p.is_file()), key=lambda p: p.stat().st_mtime)
+
+@router.get("/state")
+def state(who: Who = Depends(get_who)):
+    disks = []
+    for v in ("INGEST", "PLAYOUT", "EDIT", "EDIT2"):
+        if root(v).is_dir():
+            u = shutil.disk_usage(root(v)); pc = round(100 * u.used / u.total)
+            disks.append({"name": v, "percent": pc, "warn": max([t for t in (70, 80, 90) if pc >= t], default=0)})
+    db("CREATE TABLE IF NOT EXISTS info(file PRIMARY KEY,story,aired,why)")
+    info = {r["file"]: r for r in rows("SELECT * FROM info")}
+    jobs = rows("SELECT * FROM jobs ORDER BY id DESC")
+    latest = {(j["area"], j["src"]): j for j in reversed(jobs)}
+    def item(area, p):
+        rel = str(p.relative_to(root(area))); j = latest.get((area, rel), {})
+        x = info.get(rel, {}) if area == "PLAYOUT" else {}
+        return {"file": rel, "gb": round(p.stat().st_size / 1e9, 3), "story": x.get("story") or j.get("story") or "",
+                "aired": x.get("aired", ""), "why": x.get("why", ""), "id": j.get("id"), "kind": j.get("kind", ""),
+                "status": j.get("status", ""), "due": j.get("due", ""), "note": j.get("note", ""),
+                "name": ap.free_name(x.get("story") or j.get("story") or p.stem, p.suffix, set()) if area == "PLAYOUT" else p.name}
+    return {"hod": hod(who), "disks": disks, "today": dt.date.today().isoformat(),
+            "playout": [item("PLAYOUT", p) for p in files("PLAYOUT")],
+            "ingest": [item("INGEST", p) for p in files("INGEST")],
+            "log": rows("SELECT * FROM log ORDER BY rowid DESC LIMIT 500")}
+
+@router.post("/scan")
+def do_scan(who: Who = Depends(get_who)):
+    try: return {"review": scan(who.email)}
+    except Exception as e: raise HTTPException(502, str(e))
+
+@router.post("/act")
+def act(p: dict = Body(...), who: Who = Depends(get_who)):
+    a, names, ids = p.get("action"), p.get("files", []), p.get("ids", [])
+    kind = p.get("type", "FILE")
+    if kind not in ("FILE", "FILE_ANI", "FILE_RAW"): raise HTTPException(422, "Unknown type")
+    if a in ("approve", "reject"):
+        for i in ids:
+            found = rows("SELECT * FROM jobs WHERE id=? AND status IN('pending','failed','waiting')", i)
+            if not found: continue
+            j = found[0]
+            if j["kind"] in ("delete", "ingest"):
+                if not hod(who): raise HTTPException(403, "Only the HOD can approve or reject deletion")
+                if j["due"] and j["due"] > dt.date.today().isoformat(): continue
+            if a == "approve":
+                if j["kind"] == "archive": db("UPDATE jobs SET type=? WHERE id=?", kind, i)
+                queue_job(i, who.email)
+            else:
+                log(who.email, "rejected", j["src"])
+                if j["kind"] == "delete":
+                    db("UPDATE jobs SET kind='archive' WHERE id=?", i); queue_job(i, who.email)
+                else: db("UPDATE jobs SET status='rejected' WHERE id=?", i)
+    elif a == "manual":
+        story = p.get("story", "").strip()
+        for n in names:
+            i = add("archive", "PLAYOUT", n, story or Path(n).stem, kind)
+            if i: queue_job(i, who.email)
+    elif a == "raw":
+        for n in names:
+            i = add("copy", "INGEST", n, type="")
+            if i: queue_job(i, who.email)
+    elif a == "editdone":
+        due = (dt.date.today() + dt.timedelta(int(env("CLIPSTAGE_ARCHIVE_INGEST_DAYS", "7")))).isoformat()
+        for n in names:
+            if add("ingest", "INGEST", n, status="waiting", due=due): log(who.email, f"edit done, due {due}", n)
+    else: raise HTTPException(422, "Unknown action")
+    return {"ok": True}
+
+def signature(p):
+    out = subprocess.run(["ffprobe", "-v", "error", "-of", "json", "-show_entries",
+        "stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels:format=duration", str(p)], capture_output=True, text=True, check=True).stdout
+    j = json.loads(out); return j["streams"], float(j["format"]["duration"])
+
+def merge_files(paths, name, who):
+    listing = root("EDIT") / f".{os.urandom(6).hex()}.txt"; part = listing.with_suffix(".part.mxf")
+    try:
+        info = [signature(p) for p in paths]
+        if any(s != info[0][0] for s, _ in info): raise OSError("Clips have different formats; not merged")
+        listing.write_text("".join("file '%s'\n" % str(p).replace("'", "'\\''") for p in paths))
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing), "-map", "0:v", "-map", "0:a?", "-c", "copy", str(part)], check=True)
+        if abs(signature(part)[1] - sum(d for _, d in info)) > 1: raise OSError("Merged length is wrong")
+        with LOCK:
+            dst = free(name + ".mxf"); part.rename(dst)
+        log(who, "merged", ", ".join(p.name for p in paths), dst)
+    except Exception as e: log(who, f"merge failed: {e}", ", ".join(p.name for p in paths))
+    finally:
+        listing.unlink(missing_ok=True); part.unlink(missing_ok=True)
+
+@router.post("/merge")
+def merge(p: dict = Body(...), who: Who = Depends(get_who)):
+    paths = sorted((inside("PLAYOUT", n) for n in p.get("files", [])), key=lambda x: x.stat().st_mtime)
+    name = "".join(c for c in p.get("name", "") if c not in '\\/:*?"<>|').strip().lstrip(".")
+    if len(paths) < 2 or not name: raise HTTPException(422, "Pick two or more clips and give a name")
+    threading.Thread(target=merge_files, args=(paths, name, who.email), daemon=True).start()
+    return {"ok": True}
+
+@router.get("/report.csv")
+def report(who: Who = Depends(get_who)):
+    s = io.StringIO(); w = csv.writer(s); w.writerow(["Time", "User", "Action", "File", "Saved as"])
+    for r in rows("SELECT * FROM log ORDER BY rowid"):
+        w.writerow(["'" + v if str(v).startswith(("=", "+", "-", "@")) else v for v in r.values()])
+    return Response("\ufeff" + s.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=archive-report.csv"})

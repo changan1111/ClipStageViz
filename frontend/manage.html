@@ -131,7 +131,7 @@ try{const s=await api('/admin/schedule');it.value=s.index.time;io.checked=s.inde
 const {items}=await api('/admin/users');list.textContent='';
 for(const u of items){const tr=list.insertRow(),save=x=>act(()=>api('/admin/users',{id:u.id,...x}),'Saved');
 cell(tr,u.email);cell(tr,u.editor_name);
-const fs=tr.insertCell(),all=['search','notes','staging','delete','schedule','users'],has=u.features==='*'?all:u.features.split(',');
+const fs=tr.insertCell(),all=['search','notes','staging','delete','schedule','users','archive'],has=u.features==='*'?all:u.features.split(',');
 for(const f of all){const l=document.createElement('label'),b=document.createElement('input');b.type='checkbox';b.checked=u.role==='admin'||has.includes(f);b.disabled=u.role==='admin';
 b.onchange=()=>save({features:[...fs.querySelectorAll('input')].map((x,i)=>x.checked?all[i]:'').filter(Boolean)});l.append(b,f+' ');fs.append(l)}
 cell(tr,u.role,()=>save({role:u.role==='admin'?'editor':'admin'}));
@@ -156,4 +156,5 @@ async function preview(){try{const d=await api('/admin/preview-cleanup');$('prev
 async function health(){if(!$('admin').hidden){try{const h=await api('/admin/health-summary');$('health').textContent=`Scheduler: ${h.scheduler?'running':'NOT RUNNING'} · Clips: ${h.clips} · Free disk: ${h.disk_free_gb} GB · FFmpeg: ${h.ffmpeg?'found':'MISSING'} · `+Object.entries(h.volumes).map(([v,ok])=>v+(ok?' ✓':' ✗')).join('  ')}catch(e){$('health').textContent=e.message}}
 setTimeout(health,15000)}
 setTimeout(health,1000);
-</script></body></html>
+</script><script>fetch('/archive').then(r=>{if(!r.ok)return;const a=document.createElement('a');a.href='/archive';a.setAttribute('aria-label','Archive');a.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span>';document.querySelector('#side a[href="/dashboard"]').after(a)});</script>
+</body></html>

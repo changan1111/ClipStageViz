@@ -227,6 +227,11 @@ if ALLOWED_ORIGINS:
 
 app.include_router(accounts.router)
 app.include_router(scheduler.router)
+import archive_preview
+app.include_router(archive_preview.router)
+import archive_ops
+app.include_router(archive_ops.router)
+archive_ops.start()
 
 
 @app.get("/license", response_class=HTMLResponse)

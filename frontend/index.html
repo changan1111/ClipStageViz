@@ -3422,6 +3422,7 @@ body{box-sizing:border-box;padding-left:104px!important}
   const search=link(document.createElement('a'),'Search','M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3');
   search.href='#';search.className='on';search.onclick=e=>{e.preventDefault();document.getElementById('searchInput').focus()};
   const dash=link(document.createElement('a'),'Dashboard','M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z');dash.href='/dashboard';
+  fetch('/archive').then(r=>{if(!r.ok)return;const arc=link(document.createElement('a'),'Archive','M4 8h16v12H4zM3 4h18v4H3zM10 12h4');arc.href='/archive';dash.after(arc)});
   const manage=document.querySelector('a[href="/manage"]');
   if(manage)link(manage,'Manage','M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4');
   const user=document.getElementById('userBox');

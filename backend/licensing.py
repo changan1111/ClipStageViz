@@ -6,7 +6,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
 PUBLIC_KEY = "YDfmLQF+rDEMSFQiJS2LIgXtwtAGT2pWE8jMZINBGYE="   # written by the vendor tool: keygen.py init
 FILE = Path(__file__).resolve().parent.parent / "license.key"
-FEATURES = ("search", "notes", "staging", "delete", "schedule", "users")
+FEATURES = ("search", "notes", "staging", "delete", "schedule", "users", "archive")
 
 
 def _machine():
@@ -67,7 +67,8 @@ def activate(key):
     return why
 
 
-RULES = (("delete", r"DELETE /clip/|\w+ /admin/(restore|hidden)"),
+RULES = (("archive", r"\w+ /(api/)?archive"),
+         ("delete", r"DELETE /clip/|\w+ /admin/(restore|hidden)"),
          ("notes", r"\w+ /(clip/[^/]+/notes|clips/bulk-notes|meta/)"),
          ("staging", r"\w+ /(stage|staging|lock|check-conflicts|check-exists)"),
          ("search", r"\w+ /(search|facets|volumes|thumb|scrub|stream)"),

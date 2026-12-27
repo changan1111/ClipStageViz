@@ -1,0 +1,112 @@
+"""Archive PREVIEW: reads Blaze and PLAYOUT, moves and deletes nothing."""
+import datetime as dt, json, os, re, time, urllib.parse, urllib.request
+from http.cookiejar import CookieJar
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import HTMLResponse
+from accounts import Who, get_who
+
+router = APIRouter()
+DEL = re.compile(r"\s*\(DEL\)\s*", re.I)
+MEDIA = {".mxf", ".mov", ".mp4"}
+
+class Blaze:
+    def __init__(self):
+        self.fake = os.getenv("CLIPSTAGE_ARCHIVE_FAKE_BLAZE", "")
+        if self.fake:  # local testing only: never against the real volumes
+            if any(os.getenv("CLIPSTAGE_ARCHIVE_" + k, "/Volumes/").startswith("/Volumes/") for k in ("PLAYOUT", "EDIT", "INGEST")):
+                raise RuntimeError("Fake Blaze needs test folders for PLAYOUT, EDIT and INGEST")
+            return
+        self.url = os.getenv("BLAZE_URL", "").rstrip("/")
+        user, pw = os.getenv("BLAZE_USERNAME", ""), os.getenv("BLAZE_PASSWORD_HASH", "")
+        if not (self.url and user and pw):
+            raise RuntimeError("Set BLAZE_URL, BLAZE_USERNAME and BLAZE_PASSWORD_HASH in .env")
+        self.http = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+        form = {"username": user, "password": urllib.parse.unquote(pw), "_": int(time.time() * 1000)}
+        with self.http.open(urllib.request.Request(self.url + "/DataService/sessions",
+                urllib.parse.urlencode(form).encode(), {"X-Requested-With": "XMLHttpRequest"}), timeout=15) as r:
+            found = re.search(r"/sessions/([^/?#\s]+)\s*$", r.headers.get("Location") or "")
+            cookie = re.search(r"sessionId=([^;,\s]+)", " ".join(r.headers.get_all("Set-Cookie") or []))
+        sid = cookie or found
+        if not sid: raise RuntimeError("Blaze sent no session ID")
+        self.headers = {"Cookie": f"sessionId={sid[1]}; username={user}", "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest"}
+
+    def get(self, path, **params):
+        q = "?" + urllib.parse.urlencode(params) if params else ""
+        with self.http.open(urllib.request.Request(self.url + "/DataService" + path + q, headers=self.headers), timeout=15) as r:
+            return json.load(r) or {}
+
+    def clips(self, day):
+        """One row per media clip in the day's rundowns."""
+        if self.fake:
+            yield from (c for c in json.loads(Path(self.fake).read_text()) if c["start"][:10] == day.isoformat())
+            return
+        d = day.strftime("%d/%m/%y")
+        flt = json.dumps({"fromDate": d, "toDate": d}, separators=(",", ":"))
+        for show in self.get("/shows", filter=flt, channelId=1).get("shows") or []:
+            slugs = self.get(f"/shows/{show['id']}/slugs").get("slugs") or []
+            for s in [slugs] if isinstance(slugs, dict) else slugs:
+                story = s.get("storyId") or {}
+                if s.get("deleted") in (1, True) or not story.get("id") or story.get("clipCount") == 0: continue
+                j = self.get(f"/stories/{story['id']}/clips", clipType="media")
+                for c in (j.get("clips") if isinstance(j, dict) else j) or []:
+                    yield {"clip": c.get("title") or "", "story": s.get("slugTitle") or story.get("title") or "",
+                           "start": show.get("startTime")}
+
+def key(name):
+    p = Path(name.strip())
+    return (p.stem if p.suffix.lower() in MEDIA else p.name).casefold()
+
+def aired(start, now):
+    try: st = dt.datetime.fromisoformat(start)
+    except (TypeError, ValueError): return False
+    if not st.tzinfo: st = st.replace(tzinfo=dt.timezone.utc)
+    return now - st > dt.timedelta(minutes=60)
+
+def free_name(story, ext, taken):
+    base = "FILE_" + (re.sub(r'[\\/:*?"<>|]+', "", DEL.sub(" ", story)).strip() or "UNTITLED")
+    name, n = base + ext, 1
+    while name.casefold() in taken:
+        n += 1; name = f"{base}_{n:02d}{ext}"
+    taken.add(name.casefold())
+    return name
+
+def build(clips, playout, edit, now):
+    by_name = {}
+    for c in clips:
+        by_name.setdefault(key(DEL.sub(" ", c["clip"])), []).append(c)
+    taken = {p.name.casefold() for p in edit.iterdir()} if edit.is_dir() else set()
+    out = {"archive": [], "delete": [], "review": []}
+    for f in sorted(playout.rglob("*")):
+        if f.name.startswith(".") or f.suffix.lower() not in MEDIA or not f.is_file(): continue
+        rows = by_name.get(key(DEL.sub(" ", f.name)), [])
+        row = {"file": str(f.relative_to(playout)), "gb": round(f.stat().st_size / 1e9, 2),
+               "aired": max((c["start"] or "" for c in rows), default=""), "story": rows[0]["story"] if rows else ""}
+        marks = {bool(DEL.search(f"{c['story']} {c['clip']} {f.stem}")) for c in rows}
+        done = [c for c in rows if aired(c["start"], now)]
+        why = ("No Blaze story" if not rows else
+               "Not aired yet, or used again later" if len(done) < len(rows) else
+               "Stories disagree about (DEL)" if len(marks) > 1 else
+               "Still being written" if now.timestamp() - f.stat().st_mtime < 120 else "")
+        if why: out["review"].append({**row, "why": why})
+        elif True in marks: out["delete"].append({**row, "story": rows[0]["story"]})
+        else: out["archive"].append({**row, "story": rows[0]["story"],
+                                     "new_name": free_name(rows[0]["story"], f.suffix, taken)})
+    return out
+
+@router.get("/api/archive/preview")
+def preview(date: str = "", who: Who = Depends(get_who)):
+    playout = Path(os.getenv("CLIPSTAGE_ARCHIVE_PLAYOUT", "/Volumes/PLAYOUT"))
+    if not playout.is_dir(): raise HTTPException(503, f"{playout} is not mounted")
+    try:
+        day = dt.date.fromisoformat(date) if date else dt.date.today()
+        clips = list(Blaze().clips(day))
+    except Exception as e:  # show the reason on screen; never show a half list
+        raise HTTPException(502, f"Blaze read failed: {e}")
+    return build(clips, playout, Path(os.getenv("CLIPSTAGE_ARCHIVE_EDIT", "/Volumes/EDIT")),
+                 dt.datetime.now(dt.timezone.utc))
+
+@router.get("/archive", response_class=HTMLResponse)
+def page():
+    return (Path(__file__).parent.parent / "frontend" / "archive.html").read_text(encoding="utf-8")

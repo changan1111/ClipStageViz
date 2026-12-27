@@ -117,3 +117,4 @@ function orbit(now){if(!hold&&!still.matches&&last)turn+=(now-last)/120000*2*Mat
 requestAnimationFrame(orbit);
 load().catch(()=>$('sub').textContent='Could not load');
 </script>
+<script>fetch('/archive').then(r=>{if(!r.ok)return;const a=document.createElement('a');a.href='/archive';a.setAttribute('aria-label','Archive');a.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span>';document.querySelector('#side a[href="/dashboard"]').after(a)});</script>
