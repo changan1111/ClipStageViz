@@ -57,7 +57,7 @@ function draw(id){const q=$("q").value.toLowerCase(),d=$("day").value;
  const body=$(id),table=body.closest("table");
  const box=(on,label,change)=>{const b=el("input");b.type="checkbox";b.checked=on;b.setAttribute("aria-label",label);b.onchange=()=>change(b.checked);return b};
  table.tHead.rows[0].cells[0].replaceChildren(box(shown.length>0&&shown.every(x=>S_.has(x.file)),"Select this page",v=>{for(const x of shown)v?S_.add(x.file):S_.delete(x.file);draw(id)}));
- body.replaceChildren(...shown.map(x=>{const tr=el("tr");tr.append(el("td",box(S_.has(x.file),"Select "+x.file,v=>{v?S_.add(x.file):S_.delete(x.file);count()})),...cellsOf[id](x).map(c=>el("td",c)));return tr}));
+ body.replaceChildren(...shown.map(x=>{const tr=el("tr");tr.append(el("td",box(S_.has(x.file),"Select "+x.file,v=>{v?S_.add(x.file):S_.delete(x.file);count()})),...cellsOf[id](x).map(c=>el("td",c)));const pb=el("button","▶");pb.className="play";pb.title="Play preview";pb.setAttribute("aria-label","Play "+x.file);pb.onclick=()=>playFile(id==="ing"?"INGEST":"PLAYOUT",x.file);tr.cells[1].prepend(pb);return tr}));
  if(!shown.length){const td=el("td","Nothing here.");td.colSpan=8;const tr=el("tr");tr.append(td);body.append(tr)}
  let nav=$(id+"p");if(!nav){nav=el("div");nav.id=id+"p";table.parentNode.after(nav)}
  const btn=(t,step,off)=>{const b=el("button",t);b.disabled=off;b.onclick=()=>{page[id]+=step;draw(id)};return b};
@@ -91,4 +91,14 @@ const merge=t=>go(()=>{const f=ticked(t).map(x=>x.file),n=prompt("Joined in file
 $("merge").onclick=()=>merge("oth");$("merge2").onclick=()=>merge("arc");
 go(async()=>{});setInterval(()=>{if(S&&[...S.playout,...S.ingest].some(x=>x.status==="queued"))load().catch(e=>$("msg").textContent=e.message)},15000);
 </script><script src="/static/userbox.js"></script>
+<dialog id="pv"><p id="pvt"></p><video id="vid" controls autoplay playsinline></video><p><button id="pvs">From start</button><button id="pve">Last 15 seconds</button><button id="pvx">Close</button></p></dialog>
+<style>#pv{width:min(680px,92vw);border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#vid{width:100%;background:#000}td .play{margin:0 8px 0 0;padding:1px 9px}</style>
+<script>
+let now=null;
+function playFile(area,file,part="start"){now=[area,file];$("pvt").textContent=file;$("vid").src=`/api/archive/play?area=${area}&file=${encodeURIComponent(file)}&part=${part}`;if(!$("pv").open)$("pv").showModal()}
+function stopPlay(){$("vid").removeAttribute("src");$("vid").load()}
+$("vid").onerror=()=>{if($("vid").getAttribute("src"))$("pvt").textContent="Could not play "+now[1]+". Check FFmpeg, or close other previews."};
+$("pvs").onclick=()=>playFile(...now,"start");$("pve").onclick=()=>playFile(...now,"end");
+$("pvx").onclick=()=>$("pv").close();$("pv").onclose=stopPlay;
+</script>
 </body></html>

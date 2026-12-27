@@ -2,7 +2,7 @@
 import csv, datetime as dt, hashlib, io, json, os, queue, shutil, sqlite3, subprocess, threading, time
 from pathlib import Path
 from fastapi import APIRouter, Body, Depends, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from accounts import Who, get_who
 import archive_preview as ap
 
@@ -242,3 +242,29 @@ def report(who: Who = Depends(get_who)):
     for r in rows("SELECT * FROM log ORDER BY rowid"):
         w.writerow(["'" + v if str(v).startswith(("=", "+", "-", "@")) else v for v in r.values()])
     return Response("\ufeff" + s.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=archive-report.csv"})
+
+PLAYERS = threading.Semaphore(2)  # previews convert video, so limit how many run at once
+
+@router.get("/play")
+def play(area: str, file: str, part: str = "start", who: Who = Depends(get_who)):
+    """Low-resolution preview made on the fly. Nothing is written or changed."""
+    if area not in ("PLAYOUT", "INGEST"): raise HTTPException(422, "Unknown folder")
+    src = inside(area, file)
+    exe = shutil.which("ffmpeg")
+    if not exe: raise HTTPException(503, "FFmpeg is not installed")
+    if not PLAYERS.acquire(blocking=False): raise HTTPException(429, "Two previews are already playing")
+    cmd = [exe, "-v", "error", "-nostdin"] + (["-sseof", "-15"] if part == "end" else []) + ["-i", str(src),
+        "-map", "0:v:0", "-map", "0:a:0?", "-vf", "scale=640:-2", "-pix_fmt", "yuv420p", "-c:v", "libx264",
+        "-preset", "ultrafast", "-crf", "30", "-c:a", "aac", "-ac", "2",
+        "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1"]
+    try: proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError as e:
+        PLAYERS.release(); raise HTTPException(503, str(e))
+
+    def stream():
+        try:
+            while b := proc.stdout.read(64 << 10): yield b
+        finally:
+            proc.kill(); proc.wait(); PLAYERS.release()
+
+    return StreamingResponse(stream(), media_type="video/mp4")
