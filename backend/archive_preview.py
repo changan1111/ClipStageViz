@@ -34,7 +34,7 @@ class Blaze:
         except urllib.error.HTTPError as e:
             body = " ".join(e.read().decode("utf-8", "replace").split())[:300]
             err = RuntimeError(f"Blaze HTTP {e.code} on {'POST' if data else 'GET'} {path}: {body or '(empty answer)'}")
-            err.expired = "invalid.sessionId" in body or "authenticationFailed" in body
+            err.expired = bool(re.search(r"invalid\W*session|authenticationFailed", body, re.I))
             raise err from None
 
     def login(self):
