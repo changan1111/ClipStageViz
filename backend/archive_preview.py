@@ -29,9 +29,15 @@ class Blaze:
         """One call. A Blaze error names the call and Blaze's own answer (never the password or session ID)."""
         h = {"Accept": "application/json", "X-Requested-With": "XMLHttpRequest",
              "Referer": self.url + "/blaze/", "User-Agent": "clipstage/1", **(headers or {})}
+        what = f"BLAZE {'POST' if data else 'GET'} {path}"
+        print(f"{dt.datetime.now():%H:%M:%S} {what} ...", flush=True)
         try:
-            return self.http.open(urllib.request.Request(self.url + "/DataService" + path + query, data, h), timeout=15)
-        except urllib.error.HTTPError as e:
+            r = self.http.open(urllib.request.Request(self.url + "/DataService" + path + query, data, h), timeout=15)
+            print(f"{dt.datetime.now():%H:%M:%S} {what} -> {r.status}", flush=True)
+            return r
+        except OSError as e:
+            print(f"{dt.datetime.now():%H:%M:%S} {what} FAILED: {e}", flush=True)
+            if not isinstance(e, urllib.error.HTTPError): raise
             body = " ".join(e.read().decode("utf-8", "replace").split())[:300]
             err = RuntimeError(f"Blaze HTTP {e.code} on {'POST' if data else 'GET'} {path}: {body or '(empty answer)'}")
             err.expired = bool(re.search(r"invalid\W*session|authenticationFailed", body, re.I))
@@ -49,13 +55,15 @@ class Blaze:
 
     def get(self, path, **params):
         q = "?" + urllib.parse.urlencode({**params, "_": int(time.time() * 1000)})
-        for again in (True, False):
+        for tried in range(4):
             try:
                 with self.send(path, headers={"Cookie": self.cookie}, query=q) as r:
                     return json.load(r) or {}
             except RuntimeError as e:
-                if not (again and getattr(e, "expired", False)): raise
-                self.login()  # session was replaced or expired: log in once more
+                if not getattr(e, "expired", False): raise
+                if tried == 3: raise RuntimeError(f"{e} (still rejected after 3 new logins)") from None
+                time.sleep(tried)  # session was replaced or expired: wait, then log in again
+                self.login()
 
     def clips(self, day):
         """One row per media clip in the day's rundowns."""
