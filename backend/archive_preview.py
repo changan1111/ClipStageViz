@@ -119,15 +119,16 @@ def free_name(story, ext, taken):
     taken.add(name.casefold())
     return name
 
-def build(clips, playout, edit, now, files=None):
+def build(clips, playout, edit, now, files=None, matched_only=False):
     by_name = {}
     for c in clips:
         by_name.setdefault(key(DEL.sub(" ", c["clip"])), []).append(c)
     taken = {p.name.casefold() for p in edit.iterdir()} if edit.is_dir() else set()
     out = {"archive": [], "delete": [], "review": []}
     for f in (sorted(playout.rglob("*")) if files is None else files):
-        if f.name.startswith(".") or f.suffix.lower() not in MEDIA or not f.is_file(): continue
+        if f.name.startswith(".") or f.suffix.lower() not in MEDIA or (files is None and not f.is_file()): continue
         rows = by_name.get(key(DEL.sub(" ", f.name)), [])
+        if matched_only and not rows: continue  # no disk or database work for the rest
         row = {"file": str(f.relative_to(playout)), "gb": round(f.stat().st_size / 1e9, 2),
                "aired": max((c["start"] or "" for c in rows), default=""), "story": rows[0]["story"] if rows else ""}
         marks = {bool(DEL.search(f"{c['story']} {c['clip']} {f.stem}")) for c in rows}

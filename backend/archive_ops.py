@@ -159,7 +159,7 @@ def read_blaze():
 
 def save(found, who):
     db("CREATE TABLE IF NOT EXISTS info(file PRIMARY KEY,story,aired,why)")
-    db("UPDATE info SET why=''")
+    db("DELETE FROM info")  # only the latest result is listed
     for k in ("archive", "delete", "review"):
         for x in found[k]: db("INSERT OR REPLACE INTO info VALUES(?,?,?,?)", x["file"], x["story"], x["aired"], x.get("why", ""))
     for x in found["archive"]:
@@ -172,7 +172,7 @@ def save(found, who):
 def scan(who):  # all stages in one go: the nightly run
     clips = read_blaze()
     ap.log(f"SCAN Blaze done, {len(clips)} clips. Now reading {root('PLAYOUT')}")
-    return save(ap.build(clips, root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc)), who)
+    return save(ap.build(clips, root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc), list_media(root("PLAYOUT")), True), who)
 
 STAGE, BUSY = {}, threading.Lock()  # results of stages 1 and 2, kept until the API restarts
 
@@ -202,10 +202,10 @@ def stage(n, who):
         text = f"{len(STAGE['files'])} media files found in {p}"
     else:
         if "clips" not in STAGE or "files" not in STAGE: raise ValueError("Run stage 1 and stage 2 first")
-        found = ap.build(STAGE["clips"], root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc), STAGE["files"])
+        found = ap.build(STAGE["clips"], root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc), STAGE["files"], True)
         save(found, who)
-        matched = sum(1 for k in found for x in found[k] if x.get("why") != "No Blaze story")
-        text = f"{matched} files matched a clip: {len(found['archive'])} to archive, {len(found['delete'])} to delete, {len(found['review'])} other"
+        matched = sum(map(len, found.values()))
+        text = f"{matched} files matched a clip: {len(found['archive'])} to archive, {len(found['delete'])} to delete, {len(found['review'])} held back; {len(STAGE['files']) - matched} files not in these rundowns"
     text += f" ({time.time() - t0:.0f}s)"
     ap.log(f"STAGE {n}: {text}"); return text
 
@@ -273,7 +273,7 @@ def state(who: Who = Depends(get_who)):
                 "status": j.get("status", ""), "due": j.get("due", ""), "note": j.get("note", ""),
                 "name": ap.free_name(x.get("story") or j.get("story") or p.stem, p.suffix, set()) if area == "PLAYOUT" else p.name}
     out = {"hod": hod(who), "disks": disks, "today": dt.date.today().isoformat(), "window": env("CLIPSTAGE_ARCHIVE_WINDOW", ""),
-            "playout": [item("PLAYOUT", p) for p in files("PLAYOUT")],
+            "playout": [item("PLAYOUT", p) for p in sorted((root("PLAYOUT") / r for r in set(info) | {j["src"] for j in jobs if j["area"] == "PLAYOUT"}), key=str) if p.is_file()],
             "ingest": [item("INGEST", p) for p in files("INGEST")],
             "log": rows("SELECT * FROM log ORDER BY rowid DESC LIMIT 5000")}
     ap.log(f"PAGE ready: {len(out['playout'])} PLAYOUT and {len(out['ingest'])} INGEST files in {time.time() - t0:.0f}s")
