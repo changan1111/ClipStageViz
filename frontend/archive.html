@@ -92,9 +92,10 @@ $("per").onchange=()=>{for(const id in data){page[id]=0;draw(id)}};
 $("q").oninput=$("day").onchange=()=>{for(const id in data){page[id]=0;sel[id].clear();draw(id)}};
 async function runStage(n){const out=$("s"+n),bs=[1,2,3].map(i=>$("st"+i)),t0=Date.now();bs.forEach(b=>b.disabled=true);$("msg").textContent="";
  for(let i=n;i<=3;i++)$("s"+i).textContent="";
- const tick=()=>out.textContent=`Stage ${n}: working… ${Math.round((Date.now()-t0)/1000)}s`;tick();const timer=setInterval(tick,1000);
- try{const j=await api("stage/"+n,{});clearInterval(timer);out.textContent=`Stage ${n}: ${j.text}`;if(n===3){$("msg").textContent="Loading the tables…";await load();$("msg").textContent=""}}
- catch(e){clearInterval(timer);$("msg").textContent=e.message;if(out.textContent.includes("working"))out.textContent=`Stage ${n}: failed`}
+ let live="",done=false;const tick=()=>{const bar=document.createElement("progress");bar.setAttribute("aria-label",`Stage ${n} running`);out.replaceChildren(`Stage ${n}: working… ${live}${Math.round((Date.now()-t0)/1000)}s `,...n===2?[out.querySelector("progress")||bar]:[]);
+  if(n===2)api("stage-progress").then(p=>{if(!done&&p.files!=null)live=`${p.files} clips found in ${p.folders} folders, `}).catch(()=>{})};tick();const timer=setInterval(tick,1000);
+ try{const j=await api("stage/"+n,{});done=true;clearInterval(timer);out.textContent=`Stage ${n}: ${j.text}`;if(n===3){$("msg").textContent="Loading the tables…";await load();$("msg").textContent=""}}
+ catch(e){done=true;clearInterval(timer);$("msg").textContent=e.message;if(out.textContent.includes("working"))out.textContent=`Stage ${n}: failed`}
  finally{bs.forEach(b=>b.disabled=false)}}
 for(const n of [1,2,3])$("st"+n).onclick=()=>runStage(n);
 $("ok").onclick=()=>go(async()=>{const by={};const r=ticked("arc");if(!r.length||!confirm(`Archive ${r.length} file(s)?`))return;for(const x of r)(by[types[x.file]||"FILE"]??=[]).push(x.id);for(const t in by)await api("act",{action:"approve",type:t,ids:by[t]})});

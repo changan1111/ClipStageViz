@@ -176,11 +176,15 @@ def scan(who):  # all stages in one go: the nightly run
 
 STAGE, BUSY = {}, threading.Lock()  # results of stages 1 and 2, kept until the API restarts
 
+SEEN = {}  # live count for stage 2
+
 def list_media(top):
     found, said = [], time.time()
+    SEEN.update(files=0, folders=0)
     def fail(e): ap.log(f"STAGE 2 cannot read a folder: {e}")
     for n, (folder, _, names) in enumerate(os.walk(top, onerror=fail), 1):
         found += [Path(folder, x) for x in names if not x.startswith(".") and Path(x).suffix.lower() in ap.MEDIA]
+        SEEN.update(files=len(found), folders=n)
         if time.time() - said > 5:
             said = time.time(); ap.log(f"STAGE 2 so far: {n} folders, {len(found)} media files, now in {folder}")
     return sorted(found)
@@ -280,6 +284,9 @@ def do_scan(who: Who = Depends(get_who)):
     try: return {"review": scan(who.email)}
     except Exception as e:
         ap.log(f"SCAN FAILED: {e}"); raise HTTPException(502, str(e))
+
+@router.get("/stage-progress")
+def stage_progress(who: Who = Depends(get_who)): return SEEN
 
 @router.post("/stage/{n}")
 def do_stage(n: int, who: Who = Depends(get_who)):
