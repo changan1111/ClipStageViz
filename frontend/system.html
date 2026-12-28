@@ -32,20 +32,20 @@ tbody tr:hover{background:var(--bg)}
 <a href="/manage" aria-label="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a>
 <a href="/system" aria-label="System" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a>
 </nav>
-<h1>System</h1><p id="msg" role="status">Reading…</p><div id="sum"></div><p><button id="go">Refresh</button></p>
-<section class="glass"><h2>FFmpeg processes <span class="count" id="ffn"></span></h2><div class="scroll"><table id="ff"></table></div></section>
-<section class="glass"><h2>Busiest processes <span class="count" id="topn"></span></h2><div class="scroll"><table id="top"></table></div></section>
-<section class="glass"><h2>Drives <span class="count" id="diskn"></span></h2><div class="scroll"><table id="disk"></table></div></section>
+<h1>System</h1><p id="msg" role="status">Reading…</p><p><button id="go">Refresh</button> <button id="dl" disabled>Download report</button></p><div id="cards"></div>
+<style>#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}#cards section{margin:0;padding:14px 16px}#cards dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}#cards dt{opacity:.7}#cards dd{margin:0;text-align:right;overflow-wrap:anywhere}</style>
 <script>
-const $=i=>document.getElementById(i);
-function table(id,head,rows){const t=$(id);t.textContent="";const h=t.createTHead().insertRow();for(const c of head){const th=document.createElement("th");th.textContent=c;h.append(th)}
- const b=t.createTBody();for(const r of rows){const tr=b.insertRow();for(const v of r)tr.insertCell().textContent=v}if(!rows.length)b.insertRow().insertCell().textContent="None running."}
-async function load(){try{const r=await fetch("/api/system"),s=await r.json();if(!r.ok)throw Error(s.detail);
- if(s.loading){$("msg").textContent="Reading…";setTimeout(load,2000);return}
- $("sum").replaceChildren(...[`${s.host} (${s.os})`,`CPU ${s.cpu}% of ${s.cores} cores`,`Memory ${s.ram_used}% of ${s.ram_gb} GB`,`${s.processes} processes`,`${s.ffmpeg.length} FFmpeg`,`Up ${s.up_hours} hours`,`Network since start: ${s.sent_gb} GB sent, ${s.recv_gb} GB received`].map(v=>{const e=document.createElement("span");e.className="pill";e.textContent=v;return e}));
- const head=["PID","Name","CPU %","Memory MB","Running (min)"],row=p=>[p.pid,p.name,p.cpu,p.mb,p.mins];
- $("ffn").textContent=`(${s.ffmpeg.length})`;table("ff",head,s.ffmpeg.map(row));table("top",head,s.top.map(row));
- table("disk",["Drive","Size GB","Free GB","Used %"],s.disks.map(d=>[d.path,d.gb,d.free,d.percent]));$("msg").textContent=""}catch(e){$("msg").textContent=e.message}}
-$("go").onclick=load;load();setInterval(()=>{if(!document.hidden)load()},10000);
+const $=i=>document.getElementById(i);let cards,timer;
+const el=(t,v)=>{const e=document.createElement(t);if(v!=null)e.textContent=v;return e};
+async function load(){clearTimeout(timer);try{const r=await fetch("/api/system"),s=await r.json();if(!r.ok)throw Error(s.detail);
+ if(s.loading){$("msg").textContent="Reading…";timer=setTimeout(load,2000);return}cards=s.cards;
+ $("cards").replaceChildren(...Object.entries(cards).map(([t,items])=>{const c=el("section");c.className="glass";const d=el("dl");for(const[k,v]of Object.entries(items))d.append(el("dt",k),el("dd",v));c.append(el("h2",t),d);return c}));
+ $("msg").textContent="Updated "+new Date().toLocaleTimeString();$("dl").disabled=false}catch(e){$("msg").textContent=e.message}
+ timer=setTimeout(()=>{document.hidden?timer=setTimeout(load,10000):load()},10000)}
+$("go").onclick=load;
+$("dl").onclick=()=>{const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
+ const rows=[["Card","Item","Value"]];for(const[t,items]of Object.entries(cards))for(const[k,v]of Object.entries(items))rows.push([t,k,v]);
+ const a=el("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"}));a.download="system-report.csv";a.click();URL.revokeObjectURL(a.href)};
+load();
 </script><script src="/static/userbox.js"></script>
 </body></html>
