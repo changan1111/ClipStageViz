@@ -25,3 +25,10 @@ run-*.bat
 *-journal
 electron/mac/ClipStage Drag.app/Contents/Info.plist
 electron/mac/.DS_Store
+# Mac and Windows system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# never commit private keys
+*.pem
