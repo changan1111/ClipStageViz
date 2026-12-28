@@ -156,7 +156,9 @@ def copied(rel):
 def scan(who):
     days = [dt.date.today() - dt.timedelta(n) for n in range(int(env("CLIPSTAGE_ARCHIVE_DAYS", "2")))]
     b = ap.Blaze(); clips = [c for d in days for c in b.clips(d)]
+    ap.log(f"SCAN Blaze done, {len(clips)} clips. Now reading {root('PLAYOUT')} (mounted: {root('PLAYOUT').is_dir()})")
     found = ap.build(clips, root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc))
+    ap.log("SCAN matched: " + ", ".join(f"{k} {len(v)}" for k, v in found.items()) + ". Saving")
     db("CREATE TABLE IF NOT EXISTS info(file PRIMARY KEY,story,aired,why)")
     db("UPDATE info SET why=''")
     for k in ("archive", "delete", "review"):
@@ -166,7 +168,7 @@ def scan(who):
         i = add("archive", "PLAYOUT", x["file"], x["story"])
         if i and env("CLIPSTAGE_ARCHIVE_AUTO", "off") == "on": queue_job(i, "auto")
     for x in found["delete"]: add("delete", "PLAYOUT", x["file"], x["story"])
-    log(who, "scan", "PLAYOUT"); return found["review"]
+    log(who, "scan", "PLAYOUT"); ap.log("SCAN finished"); return found["review"]
 
 def may_copy(now=None):
     w = env("CLIPSTAGE_ARCHIVE_WINDOW", "").strip()  # e.g. 22:00-06:00, empty = any time
@@ -214,6 +216,7 @@ def files(area): return sorted((p for p in root(area).rglob("*") if p.suffix.low
 
 @router.get("/state")
 def state(who: Who = Depends(get_who)):
+    ap.log("PAGE building the file list"); t0 = time.time()
     disks = []
     for v in ("INGEST", "PLAYOUT", "EDIT", "EDIT2"):
         if root(v).is_dir():
@@ -230,15 +233,18 @@ def state(who: Who = Depends(get_who)):
                 "aired": x.get("aired", ""), "why": x.get("why", ""), "id": j.get("id"), "kind": j.get("kind", ""),
                 "status": j.get("status", ""), "due": j.get("due", ""), "note": j.get("note", ""),
                 "name": ap.free_name(x.get("story") or j.get("story") or p.stem, p.suffix, set()) if area == "PLAYOUT" else p.name}
-    return {"hod": hod(who), "disks": disks, "today": dt.date.today().isoformat(), "window": env("CLIPSTAGE_ARCHIVE_WINDOW", ""),
+    out = {"hod": hod(who), "disks": disks, "today": dt.date.today().isoformat(), "window": env("CLIPSTAGE_ARCHIVE_WINDOW", ""),
             "playout": [item("PLAYOUT", p) for p in files("PLAYOUT")],
             "ingest": [item("INGEST", p) for p in files("INGEST")],
             "log": rows("SELECT * FROM log ORDER BY rowid DESC LIMIT 5000")}
+    ap.log(f"PAGE ready: {len(out['playout'])} PLAYOUT and {len(out['ingest'])} INGEST files in {time.time() - t0:.0f}s")
+    return out
 
 @router.post("/scan")
 def do_scan(who: Who = Depends(get_who)):
     try: return {"review": scan(who.email)}
-    except Exception as e: raise HTTPException(502, str(e))
+    except Exception as e:
+        ap.log(f"SCAN FAILED: {e}"); raise HTTPException(502, str(e))
 
 @router.post("/act")
 def act(p: dict = Body(...), who: Who = Depends(get_who)):
