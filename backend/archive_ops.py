@@ -254,7 +254,7 @@ def hod(who):
 def files(area): return sorted((p for p in root(area).rglob("*") if p.suffix.lower() in ap.MEDIA and not p.name.startswith(".") and p.is_file()), key=lambda p: p.stat().st_mtime)
 
 @router.get("/state")
-def state(who: Who = Depends(get_who)):
+def state(who: Who = Depends(get_who), ingest: int = 0):
     ap.log("PAGE building the file list"); t0 = time.time()
     disks = []
     for v in ("INGEST", "PLAYOUT", "EDIT", "EDIT2"):
@@ -274,7 +274,8 @@ def state(who: Who = Depends(get_who)):
                 "name": ap.free_name(x.get("story") or j.get("story") or p.stem, p.suffix, set()) if area == "PLAYOUT" else p.name}
     out = {"hod": hod(who), "disks": disks, "today": dt.date.today().isoformat(), "window": env("CLIPSTAGE_ARCHIVE_WINDOW", ""),
             "playout": [item("PLAYOUT", p) for p in sorted((root("PLAYOUT") / r for r in set(info) | {j["src"] for j in jobs if j["area"] == "PLAYOUT"}), key=str) if p.is_file()],
-            "ingest": [item("INGEST", p) for p in files("INGEST")],
+            "ingest": [item("INGEST", p) for p in (files("INGEST") if ingest else
+                       sorted((root("INGEST") / j["src"] for j in {j["src"]: j for j in jobs if j["area"] == "INGEST"}.values()), key=str)) if p.is_file()],
             "log": rows("SELECT * FROM log ORDER BY rowid DESC LIMIT 5000")}
     ap.log(f"PAGE ready: {len(out['playout'])} PLAYOUT and {len(out['ingest'])} INGEST files in {time.time() - t0:.0f}s")
     return out

@@ -42,7 +42,7 @@ tbody tr:hover{background:var(--bg)}
 <section class="glass"><h2>Aired: to archive <span class="count" id="arcn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Type<th>Saves as<th>Status</thead><tbody id="arc"></tbody></table></div><button id="ok">Approve and archive</button><button id="merge2">Merge ticked</button></section>
 <section class="glass"><h2>Aired (DEL): to delete, HOD approval <span class="count" id="deln"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Status</thead><tbody id="del"></tbody></table></div><button class="danger" data-j="approve" data-t="del">Approve delete</button><button data-j="reject" data-t="del">Reject and archive</button></section>
 <section class="glass"><h2>Other PLAYOUT files <span class="count" id="othn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Size<th>Why it is here</thead><tbody id="oth"></tbody></table></div><select id="mtype" aria-label="Type"><option>FILE<option>FILE_ANI<option>FILE_RAW</select><button id="manual">Archive by hand</button><button id="merge">Merge ticked</button></section>
-<section class="glass"><h2>INGEST raw footage <span class="count" id="ingn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Size<th>Status</thead><tbody id="ing"></tbody></table></div><button data-r="raw">Copy raw to EDIT</button><button data-r="editdone">Edit done</button><button class="danger" data-j="approve" data-t="ing">Approve delete</button><button data-j="reject" data-t="ing">Reject</button></section>
+<section class="glass"><h2>INGEST raw footage <button id="allIng">Load all INGEST files (slow)</button> <span class="count" id="ingn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Size<th>Status</thead><tbody id="ing"></tbody></table></div><button data-r="raw">Copy raw to EDIT</button><button data-r="editdone">Edit done</button><button class="danger" data-j="approve" data-t="ing">Approve delete</button><button data-j="reject" data-t="ing">Reject</button></section>
 <section class="glass"><h2>Audit trail <span class="count" id="logn"></span></h2><input type="search" id="find" placeholder="Search file, user or action" aria-label="Search audit"><div class="scroll"><table><thead><tr><th>Time<th>User<th>Action<th>File<th>Saved as</thead><tbody id="log"></tbody></table></div></section>
 </div>
 <div id="summary" hidden><p><label>Day <input type="date" id="sday"></label> <button id="sdl">Download summary</button></p><p id="smsg" role="status"></p><div id="scards"></div></div>
@@ -77,7 +77,7 @@ function typeBox(x,out){const s=el("select");s.setAttribute("aria-label","Type")
  const show=()=>out.textContent=x.name.replace(/^FILE_/,s.value+"_");s.onchange=()=>{types[x.file]=s.value;show()};show();return s}
 function audit(){const q=$("find").value.toLowerCase(),r=S.log.filter(l=>Object.values(l).join(" ").toLowerCase().includes(q));$("logn").textContent=`(${r.length})`;
  $("log").replaceChildren(...r.map(l=>{const tr=el("tr");for(const v of [l.at,l.who,l.action,base(l.src),base(l.dst)])tr.append(el("td",v));tr.cells[3].title=l.src;tr.cells[4].title=l.dst;return tr}))}
-async function load(){S=await api("state");
+async function load(all){S=await api(all?"state?ingest=1":"state");
  $("disks").replaceChildren(...S.disks.map(d=>{const s=el("span",`${d.name} ${d.percent}% full`);s.className="pill"+(d.warn>=90?" bad":d.warn?" warn":"");return s}));
  const P=S.playout,arc=P.filter(x=>x.kind==="archive"&&open(x)),del=P.filter(x=>x.kind==="delete"&&open(x));
  fill("arc",arc,x=>{const out=el("span");return[x.file,x.story,when(x.aired),size(x),typeBox(x,out),out,status(x)]});
@@ -98,6 +98,7 @@ async function runStage(n){const out=$("s"+n),bs=[1,2,3].map(i=>$("st"+i)),t0=Da
  catch(e){done=true;clearInterval(timer);$("msg").textContent=e.message;if(out.textContent.includes("working"))out.textContent=`Stage ${n}: failed`}
  finally{bs.forEach(b=>b.disabled=false)}}
 for(const n of [1,2,3])$("st"+n).onclick=()=>runStage(n);
+$("allIng").onclick=async()=>{const b=$("allIng");b.disabled=true;$("msg").textContent="Loading all INGEST files, this takes several minutes…";try{await load(true);$("msg").textContent=""}catch(e){$("msg").textContent=e.message}finally{b.disabled=false}};
 $("ok").onclick=()=>go(async()=>{const by={};const r=ticked("arc");if(!r.length||!confirm(`Archive ${r.length} file(s)?`))return;for(const x of r)(by[types[x.file]||"FILE"]??=[]).push(x.id);for(const t in by)await api("act",{action:"approve",type:t,ids:by[t]})});
 for(const b of document.querySelectorAll("[data-j]"))b.onclick=()=>go(()=>{const r=ticked(b.dataset.t).filter(x=>x.id);if(!r.length||!confirm(`${b.textContent}:\n${r.length+" file(s)\n"+r.slice(0,20).map(x=>x.file).join("\n")}`))return;return api("act",{action:b.dataset.j,ids:r.map(x=>x.id)})});
 for(const b of document.querySelectorAll("[data-r]"))b.onclick=()=>go(()=>api("act",{action:b.dataset.r,files:ticked("ing").map(x=>x.file)}));
