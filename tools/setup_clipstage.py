@@ -250,7 +250,7 @@ def main():
     if WIN:
         windows_extras(port)
     reuse_database()
-    if licensed and input("\nStart indexing now? [Y/n]: ").lower() != "n":
+    if licensed and input("\nStart indexing now? [Y/n]: ").strip().lower() not in ("n", "no"):
         with open(HERE / "indexer.log", "ab") as out:
             subprocess.Popen([str(PY), "backend/indexer.py"], cwd=HERE, stdout=out, stderr=out,
                              creationflags=subprocess.CREATE_NO_WINDOW if WIN else 0, start_new_session=not WIN)
