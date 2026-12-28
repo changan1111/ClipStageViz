@@ -38,7 +38,7 @@ tbody tr:hover{background:var(--bg)}
 <p class="tabs"><a href="#files" id="t1">Files</a> <a href="#summary" id="t2">Daily summary</a></p><div id="files">
 <div id="disks"></div>
 <p><input type="search" id="q" placeholder="Search file or story" aria-label="Search files"> <label>Date <input type="date" id="day"></label> <label>Rows per page <select id="per"><option>100<option selected>500<option>1000<option value="100000">All</select></label></p>
-<p><button id="scan">Read Blaze now</button> <button id="retry">Retry all failed copies</button> <a href="/api/archive/report.csv">Download audit for Excel</a></p><p id="msg" role="status"></p>
+<p><button id="st1">1. Read Blaze</button> <button id="st2">2. Read PLAYOUT</button> <button id="st3">3. Match and show</button> <button id="retry">Retry all failed copies</button> <a href="/api/archive/report.csv">Download audit for Excel</a></p><p id="msg" role="status"></p><p id="s1"></p><p id="s2"></p><p id="s3"></p>
 <section class="glass"><h2>Aired: to archive <span class="count" id="arcn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Type<th>Saves as<th>Status</thead><tbody id="arc"></tbody></table></div><button id="ok">Approve and archive</button><button id="merge2">Merge ticked</button></section>
 <section class="glass"><h2>Aired (DEL): to delete, HOD approval <span class="count" id="deln"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Status</thead><tbody id="del"></tbody></table></div><button class="danger" data-j="approve" data-t="del">Approve delete</button><button data-j="reject" data-t="del">Reject and archive</button></section>
 <section class="glass"><h2>Other PLAYOUT files <span class="count" id="othn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Size<th>Why it is here</thead><tbody id="oth"></tbody></table></div><select id="mtype" aria-label="Type"><option>FILE<option>FILE_ANI<option>FILE_RAW</select><button id="manual">Archive by hand</button><button id="merge">Merge ticked</button></section>
@@ -90,7 +90,13 @@ $("find").oninput=audit;
 $("retry").onclick=()=>go(()=>api("act",{action:"retry"}));
 $("per").onchange=()=>{for(const id in data){page[id]=0;draw(id)}};
 $("q").oninput=$("day").onchange=()=>{for(const id in data){page[id]=0;sel[id].clear();draw(id)}};
-$("scan").onclick=()=>go(()=>api("scan",{}));
+async function runStage(n){const out=$("s"+n),bs=[1,2,3].map(i=>$("st"+i)),t0=Date.now();bs.forEach(b=>b.disabled=true);$("msg").textContent="";
+ for(let i=n;i<=3;i++)$("s"+i).textContent="";
+ const tick=()=>out.textContent=`Stage ${n}: working… ${Math.round((Date.now()-t0)/1000)}s`;tick();const timer=setInterval(tick,1000);
+ try{const j=await api("stage/"+n,{});clearInterval(timer);out.textContent=`Stage ${n}: ${j.text}`;if(n===3){$("msg").textContent="Loading the tables…";await load();$("msg").textContent=""}}
+ catch(e){clearInterval(timer);$("msg").textContent=e.message;if(out.textContent.includes("working"))out.textContent=`Stage ${n}: failed`}
+ finally{bs.forEach(b=>b.disabled=false)}}
+for(const n of [1,2,3])$("st"+n).onclick=()=>runStage(n);
 $("ok").onclick=()=>go(async()=>{const by={};const r=ticked("arc");if(!r.length||!confirm(`Archive ${r.length} file(s)?`))return;for(const x of r)(by[types[x.file]||"FILE"]??=[]).push(x.id);for(const t in by)await api("act",{action:"approve",type:t,ids:by[t]})});
 for(const b of document.querySelectorAll("[data-j]"))b.onclick=()=>go(()=>{const r=ticked(b.dataset.t).filter(x=>x.id);if(!r.length||!confirm(`${b.textContent}:\n${r.length+" file(s)\n"+r.slice(0,20).map(x=>x.file).join("\n")}`))return;return api("act",{action:b.dataset.j,ids:r.map(x=>x.id)})});
 for(const b of document.querySelectorAll("[data-r]"))b.onclick=()=>go(()=>api("act",{action:b.dataset.r,files:ticked("ing").map(x=>x.file)}));

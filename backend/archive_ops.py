@@ -153,12 +153,11 @@ def run(i, who):
 def copied(rel):
     return bool(rows("SELECT 1 FROM jobs WHERE kind='archive' AND area='PLAYOUT' AND src=? AND status='done' AND stamp=?", rel, stamp(inside("PLAYOUT", rel))))
 
-def scan(who):
+def read_blaze():
     days = [dt.date.today() - dt.timedelta(n) for n in range(int(env("CLIPSTAGE_ARCHIVE_DAYS", "2")))]
-    b = ap.Blaze(); clips = [c for d in days for c in b.clips(d)]
-    ap.log(f"SCAN Blaze done, {len(clips)} clips. Now reading {root('PLAYOUT')} (mounted: {root('PLAYOUT').is_dir()})")
-    found = ap.build(clips, root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc))
-    ap.log("SCAN matched: " + ", ".join(f"{k} {len(v)}" for k, v in found.items()) + ". Saving")
+    b = ap.Blaze(); return [c for d in days for c in b.clips(d)]
+
+def save(found, who):
     db("CREATE TABLE IF NOT EXISTS info(file PRIMARY KEY,story,aired,why)")
     db("UPDATE info SET why=''")
     for k in ("archive", "delete", "review"):
@@ -169,6 +168,32 @@ def scan(who):
         if i and env("CLIPSTAGE_ARCHIVE_AUTO", "off") == "on": queue_job(i, "auto")
     for x in found["delete"]: add("delete", "PLAYOUT", x["file"], x["story"])
     log(who, "scan", "PLAYOUT"); ap.log("SCAN finished"); return found["review"]
+
+def scan(who):  # all stages in one go: the nightly run
+    clips = read_blaze()
+    ap.log(f"SCAN Blaze done, {len(clips)} clips. Now reading {root('PLAYOUT')}")
+    return save(ap.build(clips, root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc)), who)
+
+STAGE, BUSY = {}, threading.Lock()  # results of stages 1 and 2, kept until the API restarts
+
+def stage(n, who):
+    t0 = time.time()
+    if n == 1:
+        STAGE.clear(); STAGE["clips"] = read_blaze()
+        text = f"{len(STAGE['clips'])} clips read from Blaze"
+    elif n == 2:
+        p = root("PLAYOUT")
+        if not p.is_dir(): raise OSError(f"{p} is not mounted")
+        STAGE["files"] = sorted(f for f in p.rglob("*") if f.suffix.lower() in ap.MEDIA and not f.name.startswith(".") and f.is_file())
+        text = f"{len(STAGE['files'])} media files found in {p}"
+    else:
+        if "clips" not in STAGE or "files" not in STAGE: raise ValueError("Run stage 1 and stage 2 first")
+        found = ap.build(STAGE["clips"], root("PLAYOUT"), root("EDIT"), dt.datetime.now(dt.timezone.utc), STAGE["files"])
+        save(found, who)
+        matched = sum(1 for k in found for x in found[k] if x.get("why") != "No Blaze story")
+        text = f"{matched} files matched a clip: {len(found['archive'])} to archive, {len(found['delete'])} to delete, {len(found['review'])} other"
+    text += f" ({time.time() - t0:.0f}s)"
+    ap.log(f"STAGE {n}: {text}"); return text
 
 def may_copy(now=None):
     w = env("CLIPSTAGE_ARCHIVE_WINDOW", "").strip()  # e.g. 22:00-06:00, empty = any time
@@ -245,6 +270,17 @@ def do_scan(who: Who = Depends(get_who)):
     try: return {"review": scan(who.email)}
     except Exception as e:
         ap.log(f"SCAN FAILED: {e}"); raise HTTPException(502, str(e))
+
+@router.post("/stage/{n}")
+def do_stage(n: int, who: Who = Depends(get_who)):
+    if n not in (1, 2, 3): raise HTTPException(404, "Unknown stage")
+    if not BUSY.acquire(blocking=False): raise HTTPException(409, "A stage is still running. Wait for it to finish.")
+    try:
+        ap.log(f"STAGE {n} started")
+        return {"text": stage(n, who.email)}
+    except Exception as e:
+        ap.log(f"STAGE {n} FAILED: {e}"); raise HTTPException(502, str(e))
+    finally: BUSY.release()
 
 @router.post("/act")
 def act(p: dict = Body(...), who: Who = Depends(get_who)):

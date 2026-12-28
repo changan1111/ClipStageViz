@@ -1,5 +1,6 @@
 """Archive PREVIEW: reads Blaze and PLAYOUT, moves and deletes nothing."""
-import datetime as dt, json, os, re, time, urllib.error, urllib.parse, urllib.request
+import datetime as dt, json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from http.cookiejar import CookieJar
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
@@ -32,6 +33,7 @@ class Blaze:
             raise RuntimeError("Set BLAZE_URL, BLAZE_USERNAME and BLAZE_PASSWORD_HASH in .env")
         self.http = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
         self.user, self.pw = user, urllib.parse.unquote(pw)
+        self.lock, self.seen = threading.Lock(), {}  # seen: story id -> its clips, for this scan
         self.login()
 
     def send(self, path, data=None, headers=None, query=""):
@@ -65,6 +67,7 @@ class Blaze:
     def get(self, path, **params):
         q = "?" + urllib.parse.urlencode({**params, "_": int(time.time() * 1000)})
         for tried in range(4):
+            used = self.cookie
             try:
                 with self.send(path, headers={"Cookie": self.cookie}, query=q) as r:
                     return json.load(r) or {}
@@ -72,7 +75,8 @@ class Blaze:
                 if not getattr(e, "expired", False): raise
                 if tried == 3: raise RuntimeError(f"{e} (still rejected after 3 new logins)") from None
                 time.sleep(tried)  # session was replaced or expired: wait, then log in again
-                self.login()
+                with self.lock:  # one new login for all workers, not one each
+                    if self.cookie == used: self.login()
 
     def clips(self, day):
         """One row per media clip in the day's rundowns."""
@@ -81,15 +85,21 @@ class Blaze:
             return
         d = day.strftime("%d/%m/%y")
         flt = json.dumps({"fromDate": d, "toDate": d}, separators=(",", ":"))
+        wanted = []  # (story id, story name, show start)
         for show in self.get("/shows", filter=flt, channelId=1).get("shows") or []:
             slugs = self.get(f"/shows/{show['id']}/slugs").get("slugs") or []
-            for s in [slugs] if isinstance(slugs, dict) else slugs:
-                story = s.get("storyId") or {}
-                if s.get("deleted") in (1, True) or not story.get("id") or story.get("clipCount") == 0: continue
-                j = self.get(f"/stories/{story['id']}/clips", clipType="media")
-                for c in (j.get("clips") if isinstance(j, dict) else j) or []:
-                    yield {"clip": c.get("title") or "", "story": s.get("slugTitle") or story.get("title") or "",
-                           "start": show.get("startTime")}
+            for x in [slugs] if isinstance(slugs, dict) else slugs:
+                story = x.get("storyId") or {}
+                if x.get("deleted") in (1, True) or not story.get("id") or story.get("clipCount") == 0: continue
+                wanted.append((story["id"], x.get("slugTitle") or story.get("title") or "", show.get("startTime")))
+        new = list(dict.fromkeys(i for i, _, _ in wanted if i not in self.seen))
+        log(f"SCAN {d}: {len(wanted)} rundown rows, {len(new)} stories to read")
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            for i, j in zip(new, pool.map(lambda i: self.get(f"/stories/{i}/clips", clipType="media"), new)):
+                self.seen[i] = (j.get("clips") if isinstance(j, dict) else j) or []
+        for i, name, start in wanted:
+            for c in self.seen[i]:
+                yield {"clip": c.get("title") or "", "story": name, "start": start}
 
 def key(name):
     p = Path(name.strip())
@@ -109,13 +119,13 @@ def free_name(story, ext, taken):
     taken.add(name.casefold())
     return name
 
-def build(clips, playout, edit, now):
+def build(clips, playout, edit, now, files=None):
     by_name = {}
     for c in clips:
         by_name.setdefault(key(DEL.sub(" ", c["clip"])), []).append(c)
     taken = {p.name.casefold() for p in edit.iterdir()} if edit.is_dir() else set()
     out = {"archive": [], "delete": [], "review": []}
-    for f in sorted(playout.rglob("*")):
+    for f in (sorted(playout.rglob("*")) if files is None else files):
         if f.name.startswith(".") or f.suffix.lower() not in MEDIA or not f.is_file(): continue
         rows = by_name.get(key(DEL.sub(" ", f.name)), [])
         row = {"file": str(f.relative_to(playout)), "gb": round(f.stat().st_size / 1e9, 2),
