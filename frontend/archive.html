@@ -33,14 +33,21 @@ tbody tr:hover{background:var(--bg)}
 <a href="/system" aria-label="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a>
 </nav>
 <h1>Archive</h1>
+<section class="glass" id="prog" hidden aria-live="polite"><h2 id="ptitle"></h2><p id="pstep"></p><progress id="pfile" max="100"></progress><p id="pall"></p><progress id="ptot"></progress></section>
+<style>#prog progress{width:100%;height:14px}</style>
+<p class="tabs"><a href="#files" id="t1">Files</a> <a href="#summary" id="t2">Daily summary</a></p><div id="files">
 <div id="disks"></div>
 <p><input type="search" id="q" placeholder="Search file or story" aria-label="Search files"> <label>Date <input type="date" id="day"></label> <label>Rows per page <select id="per"><option>100<option selected>500<option>1000<option value="100000">All</select></label></p>
-<p><button id="scan">Read Blaze now</button> <a href="/api/archive/report.csv">Download audit for Excel</a></p><p id="msg" role="status"></p>
+<p><button id="scan">Read Blaze now</button> <button id="retry">Retry all failed copies</button> <a href="/api/archive/report.csv">Download audit for Excel</a></p><p id="msg" role="status"></p>
 <section class="glass"><h2>Aired: to archive <span class="count" id="arcn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Type<th>Saves as<th>Status</thead><tbody id="arc"></tbody></table></div><button id="ok">Approve and archive</button><button id="merge2">Merge ticked</button></section>
 <section class="glass"><h2>Aired (DEL): to delete, HOD approval <span class="count" id="deln"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Status</thead><tbody id="del"></tbody></table></div><button class="danger" data-j="approve" data-t="del">Approve delete</button><button data-j="reject" data-t="del">Reject and archive</button></section>
 <section class="glass"><h2>Other PLAYOUT files <span class="count" id="othn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Size<th>Why it is here</thead><tbody id="oth"></tbody></table></div><select id="mtype" aria-label="Type"><option>FILE<option>FILE_ANI<option>FILE_RAW</select><button id="manual">Archive by hand</button><button id="merge">Merge ticked</button></section>
 <section class="glass"><h2>INGEST raw footage <span class="count" id="ingn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Size<th>Status</thead><tbody id="ing"></tbody></table></div><button data-r="raw">Copy raw to EDIT</button><button data-r="editdone">Edit done</button><button class="danger" data-j="approve" data-t="ing">Approve delete</button><button data-j="reject" data-t="ing">Reject</button></section>
 <section class="glass"><h2>Audit trail <span class="count" id="logn"></span></h2><input type="search" id="find" placeholder="Search file, user or action" aria-label="Search audit"><div class="scroll"><table><thead><tr><th>Time<th>User<th>Action<th>File<th>Saved as</thead><tbody id="log"></tbody></table></div></section>
+</div>
+<div id="summary" hidden><p><label>Day <input type="date" id="sday"></label> <button id="sdl">Download summary</button></p><p id="smsg" role="status"></p><div id="scards"></div></div>
+<style>.tabs a{display:inline-block;padding:6px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none}.tabs a[aria-current]{background:#2f5fd0;color:#fff}
+#scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}#scards section{margin:0;padding:14px 16px}#scards dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}#scards dd{margin:0;text-align:right;overflow-wrap:anywhere}</style>
 <script>
 const $=i=>document.getElementById(i);let S;const types={};
 const el=(t,v)=>{const e=document.createElement(t);if(v!=null)e.append(v);return e};
@@ -80,6 +87,7 @@ async function load(){S=await api("state");
  audit()}
 async function go(f){$("msg").textContent="";try{await f();await load()}catch(e){$("msg").textContent=e.message}}
 $("find").oninput=audit;
+$("retry").onclick=()=>go(()=>api("act",{action:"retry"}));
 $("per").onchange=()=>{for(const id in data){page[id]=0;draw(id)}};
 $("q").oninput=$("day").onchange=()=>{for(const id in data){page[id]=0;sel[id].clear();draw(id)}};
 $("scan").onclick=()=>go(()=>api("scan",{}));
@@ -100,5 +108,34 @@ function stopPlay(){$("vid").removeAttribute("src");$("vid").load()}
 $("vid").onerror=()=>{if($("vid").getAttribute("src"))$("pvt").textContent="Could not play "+now[1]+". Check FFmpeg, or close other previews."};
 $("pvs").onclick=()=>playFile(...now,"start");$("pve").onclick=()=>playFile(...now,"end");
 $("pvx").onclick=()=>$("pv").close();$("pv").onclose=stopPlay;
+</script>
+<script>
+let sum;
+const mk=(t,v)=>{const e=document.createElement(t);if(v!=null)e.textContent=v;return e};
+const cardsOf=s=>({"Done":s.done,"Pending now":s.pending,...Object.fromEntries(Object.entries(s.users).map(([u,v])=>["By "+u,v])),...(s.failed.length?{"Failed files":Object.fromEntries(s.failed.map(f=>[f.file,f.why]))}:{})});
+async function summaryLoad(){try{const r=await fetch("/api/archive/summary?date="+document.getElementById("sday").value),j=await r.json();if(!r.ok)throw Error(j.detail);sum=j;document.getElementById("sday").value=j.date;
+ document.getElementById("scards").replaceChildren(...Object.entries(cardsOf(j)).map(([t,o])=>{const c=mk("section");c.className="glass";const d=mk("dl");for(const[k,v]of Object.entries(o))d.append(mk("dt",k),mk("dd",v));c.append(mk("h2",t),d);return c}));
+ document.getElementById("smsg").textContent=""}catch(e){document.getElementById("smsg").textContent=e.message}}
+function tab(){const on=location.hash==="#summary";document.getElementById("files").hidden=on;document.getElementById("summary").hidden=!on;
+ for(const[id,v]of [["t1",!on],["t2",on]])v?document.getElementById(id).setAttribute("aria-current","page"):document.getElementById(id).removeAttribute("aria-current");if(on)summaryLoad()}
+document.getElementById("sday").onchange=summaryLoad;addEventListener("hashchange",tab);
+document.getElementById("sdl").onclick=()=>{if(!sum)return;const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
+ const rows=[["Date","Section","Item","Value"]];for(const[t,o]of Object.entries(cardsOf(sum)))for(const[k,v]of Object.entries(o))rows.push([sum.date,t,k,v]);
+ const a=mk("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"}));a.download=`archive-summary-${sum.date}.csv`;a.click();URL.revokeObjectURL(a.href)};
+tab();
+</script>
+<script>
+let wasActive=false;
+async function progressLoad(){let delay=5000;try{const r=await fetch("/api/archive/progress"),p=await r.json();if(!r.ok)throw 0;const g=i=>document.getElementById(i);
+ g("prog").hidden=!(p.active||p.finished);
+ if(p.active){delay=1500;g("ptitle").textContent=p.waiting?"Waiting for the night window":`Copying ${Math.min(p.finished+1,p.files)} of ${p.files}: ${p.file||"starting"}`;
+  g("pstep").textContent=p.step?`Step ${p.number} of 3: ${p.step}, ${p.percent}%`:"";g("pfile").value=p.percent;
+  const t=p.seconds_left==null?"":p.seconds_left<90?`, about ${p.seconds_left} seconds left`:`, about ${Math.round(p.seconds_left/60)} min left`;
+  g("pall").textContent=`Overall: ${p.done_gb} of ${p.total_gb} GB${t}. Waiting: ${Math.max(p.files-p.finished-1,0)} file(s).`}
+ else if(p.finished){g("ptitle").textContent=`Finished ${p.finished} file(s), ${p.failed} failed`;g("pstep").textContent="";g("pfile").value=100;g("pall").textContent=`${p.total_gb} GB processed.`}
+ if(p.active||p.finished){g("ptot").max=p.total_gb||1;g("ptot").value=p.done_gb}
+ if(wasActive&&!p.active)load().catch(()=>{});wasActive=!!p.active}catch(e){}
+ setTimeout(progressLoad,delay)}
+progressLoad();
 </script>
 </body></html>

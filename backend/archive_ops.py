@@ -30,11 +30,55 @@ def inside(area, rel):
 
 def stamp(p): s = p.stat(); return f"{s.st_size}:{s.st_mtime_ns}"
 
+NOW, BATCH = {}, {}  # live progress, kept in memory
+TRIES = {}  # job id -> automatic retries used
+
+def already_copied(i, src):
+    db("CREATE TABLE IF NOT EXISTS copies(job INTEGER PRIMARY KEY,stamp,dst)")
+    for r in rows("SELECT * FROM copies WHERE job=?", i):
+        dst = Path(r["dst"])
+        if r["stamp"] == stamp(src) and dst.is_file() and dst.stat().st_size == src.stat().st_size:
+            step("Checking original", src.stat().st_size); a = digest(src)
+            step("Checking copy", src.stat().st_size)
+            if digest(dst) == a: return dst
+
+def retry_later(i, who, j, error):
+    """Network and disk errors get up to 3 automatic tries. Changed files do not."""
+    n = TRIES.get(i, 0) + 1
+    if "changed" in str(error) or n > 3: return False
+    TRIES[i] = n
+    wait = float(env("CLIPSTAGE_ARCHIVE_RETRY_SECONDS", "180"))
+    db("UPDATE jobs SET status='queued',note=? WHERE id=?", f"Retry {n} of 3 after: {error}", i)
+    log(who, f"will retry ({n} of 3): {error}", j["src"])
+    def again():
+        if rows("SELECT 1 FROM jobs WHERE id=? AND status='queued'", i): enqueue(i, who)
+    t = threading.Timer(wait, again); t.daemon = True; t.start()
+    return True
+
+def step(name, size):
+    NOW.update(step=name, size=size, done=0)
+
+def advance(n):
+    NOW["done"] = NOW.get("done", 0) + n
+    BATCH["work"] = BATCH.get("work", 0) + n
+
 def digest(p):
     h = hashlib.sha256()
     with open(p, "rb") as f:
-        while b := f.read(8 << 20): h.update(b)
+        while b := f.read(8 << 20): h.update(b); advance(len(b))
     return h.hexdigest()
+
+def copy_bytes(src, dst):
+    with open(src, "rb") as a, open(dst, "wb") as b:
+        while x := a.read(8 << 20): b.write(x); advance(len(x))
+
+def enqueue(i, who):
+    j = rows("SELECT kind,stamp FROM jobs WHERE id=?", i)[0]
+    if j["kind"] in ("archive", "copy"):
+        with LOCK:
+            if BATCH.get("done_n", 0) >= BATCH.get("n", 0): BATCH.clear()  # last batch finished
+            for k, v in (("n", 1), ("total", int(j["stamp"].split(":")[0]))): BATCH[k] = BATCH.get(k, 0) + v
+    Q.put((i, who))
 
 def free(name):
     p, n = root("EDIT") / name, 1
@@ -47,9 +91,12 @@ def copy_verified(src, name):
     before = stamp(src)
     part = root("EDIT") / f".{os.urandom(6).hex()}.part"
     try:
-        shutil.copyfile(src, part)
+        size = src.stat().st_size
+        step("Copying", size); copy_bytes(src, part)
         with open(part, "rb+") as f: os.fsync(f.fileno())
-        if digest(src) != digest(part) or stamp(src) != before: raise OSError("Copy does not match the source")
+        step("Checking original", size); first = digest(src)
+        step("Checking copy", size); second = digest(part)
+        if first != second or stamp(src) != before: raise OSError("Copy does not match the source")
         with LOCK:
             dst = free(name); part.rename(dst)
         return dst
@@ -61,10 +108,20 @@ def add(kind, area, src, story="", type="FILE", status="pending", due=""):
     return db("INSERT INTO jobs(kind,area,src,story,type,status,stamp,due,note) VALUES(?,?,?,?,?,?,?,?,'')",
               kind, area, src, story, type, status, stamp(inside(area, src)), due)
 
-def queue_job(i, who): db("UPDATE jobs SET status='queued',note='' WHERE id=?", i); Q.put((i, who))
+def queue_job(i, who):
+    TRIES.pop(i, None)
+    j = rows("SELECT * FROM jobs WHERE id=?", i)[0]
+    if j["kind"] in ("archive", "copy") and j["status"] == "failed":
+        try: db("UPDATE jobs SET stamp=? WHERE id=?", stamp(inside(j["area"], j["src"])), i)  # copy the file as it is now
+        except (HTTPException, OSError): pass
+    db("UPDATE jobs SET status='queued',note='' WHERE id=?", i); enqueue(i, who)
 
 def run(i, who):
     j = rows("SELECT * FROM jobs WHERE id=?", i)[0]
+    copying = j["kind"] in ("archive", "copy")
+    if copying:
+        BATCH.setdefault("started", time.time())
+        NOW.update(file=j["src"], step="Starting", size=0, done=0)
     try:
         src = inside(j["area"], j["src"])
         if stamp(src) != j["stamp"]: raise OSError("File changed after it was listed")
@@ -73,13 +130,25 @@ def run(i, who):
         else:
             name = src.name
             if j["type"]: name = ap.free_name(j["story"], src.suffix, set()).replace("FILE_", j["type"] + "_", 1)
-            dst = copy_verified(src, name); log(who, "copied and verified", src, dst)
+            dst = already_copied(i, src)
+            if dst: log(who, "reused verified copy", src, dst)
+            else:
+                dst = copy_verified(src, name); log(who, "copied and verified", src, dst)
+                db("CREATE TABLE IF NOT EXISTS copies(job INTEGER PRIMARY KEY,stamp,dst)")
+                db("INSERT OR REPLACE INTO copies VALUES(?,?,?)", i, j["stamp"], str(dst))
             if j["kind"] == "archive":
                 if env("CLIPSTAGE_ARCHIVE_REMOVE", "off") == "on": src.unlink(); log(who, "removed original", src, dst)
                 else: log(who, "original kept (removal is off)", src, dst)
         db("UPDATE jobs SET status='done' WHERE id=?", i)
     except Exception as e:
+        if copying and retry_later(i, who, j, e): return
         db("UPDATE jobs SET status='failed',note=? WHERE id=?", str(e), i); log(who, f"failed: {e}", j["src"])
+        if copying: BATCH["failed"] = BATCH.get("failed", 0) + 1
+    finally:
+        if copying:
+            BATCH["done_n"] = BATCH.get("done_n", 0) + 1
+            BATCH["done"] = BATCH.get("done", 0) + int(j["stamp"].split(":")[0])
+            NOW.clear()
 
 def copied(rel):
     return bool(rows("SELECT 1 FROM jobs WHERE kind='archive' AND area='PLAYOUT' AND src=? AND status='done' AND stamp=?", rel, stamp(inside("PLAYOUT", rel))))
@@ -131,7 +200,7 @@ def nightly():
 
 def start():
     if env("CLIPSTAGE_ARCHIVE_WINDOW", "").strip():  # copies held for the night survive a restart
-        for j in rows("SELECT id FROM jobs WHERE status='queued' AND kind IN('archive','copy')"): Q.put((j["id"], "resumed"))
+        for j in rows("SELECT id FROM jobs WHERE status='queued' AND kind IN('archive','copy')"): enqueue(j["id"], "resumed")
         db("UPDATE jobs SET status='pending',note='Interrupted, approve again' WHERE status='queued' AND kind NOT IN('archive','copy')")
     else:
         db("UPDATE jobs SET status='pending',note='Interrupted, approve again' WHERE status='queued'")
@@ -192,6 +261,8 @@ def act(p: dict = Body(...), who: Who = Depends(get_who)):
                 if j["kind"] == "delete":
                     db("UPDATE jobs SET kind='archive' WHERE id=?", i); queue_job(i, who.email)
                 else: db("UPDATE jobs SET status='rejected' WHERE id=?", i)
+    elif a == "retry":
+        for j in rows("SELECT id FROM jobs WHERE status='failed' AND kind IN('archive','copy')"): queue_job(j["id"], who.email)
     elif a == "manual":
         story = p.get("story", "").strip()
         for n in names:
@@ -268,3 +339,42 @@ def play(area: str, file: str, part: str = "start", who: Who = Depends(get_who))
             proc.kill(); proc.wait(); PLAYERS.release()
 
     return StreamingResponse(stream(), media_type="video/mp4")
+
+@router.get("/summary")
+def summary(date: str = "", who: Who = Depends(get_who)):
+    try: day = dt.date.fromisoformat(date) if date else dt.date.today()
+    except ValueError: raise HTTPException(422, "Bad date")
+    logs = rows("SELECT * FROM log WHERE at LIKE ? ORDER BY rowid", day.isoformat() + "%")
+    def of(start): return [l for l in logs if l["action"].startswith(start)]
+    copied = of("copied and verified")
+    size = sum(Path(l["dst"]).stat().st_size for l in copied if Path(l["dst"]).is_file())
+    users = {}
+    for l in copied + of("deleted") + of("merged"):
+        u = users.setdefault(l["who"], {"Copied": 0, "Deleted": 0, "Merged": 0})
+        u["Copied" if l["action"].startswith("copied") else "Deleted" if l["action"] == "deleted" else "Merged"] += 1
+    jobs = rows("SELECT kind,status,src,note FROM jobs WHERE status IN('pending','queued','waiting','failed')")
+    def left(kind, *st): return sum(j["kind"] == kind and j["status"] in st for j in jobs)
+    return {"date": day.isoformat(),
+        "done": {"Files copied to EDIT": len(copied), "Size copied": f"{size / 1e9:.2f} GB", "Originals removed": len(of("removed original")),
+                 "Files deleted": len(of("deleted")), "Merged files": len(of("merged")), "Deletions rejected": len(of("rejected")),
+                 "Failures": len(of("failed")) + len(of("merge failed"))},
+        "pending": {"Waiting for archive approval": left("archive", "pending"), "Copies queued": left("archive", "queued") + left("copy", "queued"),
+                    "Waiting for HOD (DEL)": left("delete", "pending"), "Raw footage waiting (Edit done)": left("ingest", "waiting"),
+                    "Failed, needs attention": sum(j["status"] == "failed" for j in jobs)},
+        "users": users, "failed": [{"file": j["src"], "why": j["note"]} for j in jobs if j["status"] == "failed"]}
+
+@router.get("/progress")
+def progress(who: Who = Depends(get_who)):
+    b, n = dict(BATCH), dict(NOW)
+    if not b.get("n"): return {"active": False}
+    order = ("Copying", "Checking original", "Checking copy")
+    part = n.get("done", 0) / n["size"] if n.get("size") else 0
+    k = order.index(n["step"]) if n.get("step") in order else 0
+    current = n.get("size", 0) * (k + min(part, 1)) / 3
+    left = max(3 * b["total"] - b.get("work", 0), 0)
+    speed = b.get("work", 0) / max(time.time() - b["started"], 1) if "started" in b else 0
+    return {"active": b.get("done_n", 0) < b["n"], "waiting": not may_copy(), "file": n.get("file", ""), "step": n.get("step", ""),
+            "number": k + 1, "percent": round(100 * min(part, 1)), "files": b["n"], "finished": b.get("done_n", 0),
+            "failed": b.get("failed", 0), "total_gb": round(b["total"] / 1e9, 2),
+            "done_gb": round(min(b.get("done", 0) + current, b["total"]) / 1e9, 2),
+            "seconds_left": round(left / speed) if speed and n else None}
