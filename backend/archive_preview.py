@@ -1,5 +1,5 @@
 """Archive PREVIEW: reads Blaze and PLAYOUT, moves and deletes nothing."""
-import datetime as dt, json, os, re, time, urllib.parse, urllib.request
+import datetime as dt, json, os, re, time, urllib.error, urllib.parse, urllib.request
 from http.cookiejar import CookieJar
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
@@ -22,20 +22,40 @@ class Blaze:
         if not (self.url and user and pw):
             raise RuntimeError("Set BLAZE_URL, BLAZE_USERNAME and BLAZE_PASSWORD_HASH in .env")
         self.http = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
-        form = {"username": user, "password": urllib.parse.unquote(pw), "_": int(time.time() * 1000)}
-        with self.http.open(urllib.request.Request(self.url + "/DataService/sessions",
-                urllib.parse.urlencode(form).encode(), {"X-Requested-With": "XMLHttpRequest"}), timeout=15) as r:
+        self.user, self.pw = user, urllib.parse.unquote(pw)
+        self.login()
+
+    def send(self, path, data=None, headers=None, query=""):
+        """One call. A Blaze error names the call and Blaze's own answer (never the password or session ID)."""
+        h = {"Accept": "application/json", "X-Requested-With": "XMLHttpRequest",
+             "Referer": self.url + "/blaze/", "User-Agent": "clipstage/1", **(headers or {})}
+        try:
+            return self.http.open(urllib.request.Request(self.url + "/DataService" + path + query, data, h), timeout=15)
+        except urllib.error.HTTPError as e:
+            body = " ".join(e.read().decode("utf-8", "replace").split())[:300]
+            err = RuntimeError(f"Blaze HTTP {e.code} on {'POST' if data else 'GET'} {path}: {body or '(empty answer)'}")
+            err.expired = "invalid.sessionId" in body or "authenticationFailed" in body
+            raise err from None
+
+    def login(self):
+        form = {"username": self.user, "password": self.pw, "_": int(time.time() * 1000)}
+        with self.send("/sessions", urllib.parse.urlencode(form).encode(),
+                       {"Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"}) as r:
             found = re.search(r"/sessions/([^/?#\s]+)\s*$", r.headers.get("Location") or "")
             cookie = re.search(r"sessionId=([^;,\s]+)", " ".join(r.headers.get_all("Set-Cookie") or []))
         sid = cookie or found
         if not sid: raise RuntimeError("Blaze sent no session ID")
-        self.headers = {"Cookie": f"sessionId={sid[1]}; username={user}", "Accept": "application/json",
-                        "X-Requested-With": "XMLHttpRequest"}
+        self.cookie = f"sessionId={sid[1]}; username={self.user}"
 
     def get(self, path, **params):
-        q = "?" + urllib.parse.urlencode(params) if params else ""
-        with self.http.open(urllib.request.Request(self.url + "/DataService" + path + q, headers=self.headers), timeout=15) as r:
-            return json.load(r) or {}
+        q = "?" + urllib.parse.urlencode({**params, "_": int(time.time() * 1000)})
+        for again in (True, False):
+            try:
+                with self.send(path, headers={"Cookie": self.cookie}, query=q) as r:
+                    return json.load(r) or {}
+            except RuntimeError as e:
+                if not (again and getattr(e, "expired", False)): raise
+                self.login()  # session was replaced or expired: log in once more
 
     def clips(self, day):
         """One row per media clip in the day's rundowns."""
