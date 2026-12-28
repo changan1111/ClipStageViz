@@ -176,15 +176,25 @@ def scan(who):  # all stages in one go: the nightly run
 
 STAGE, BUSY = {}, threading.Lock()  # results of stages 1 and 2, kept until the API restarts
 
+def list_media(top):
+    found, said = [], time.time()
+    def fail(e): ap.log(f"STAGE 2 cannot read a folder: {e}")
+    for n, (folder, _, names) in enumerate(os.walk(top, onerror=fail), 1):
+        found += [Path(folder, x) for x in names if not x.startswith(".") and Path(x).suffix.lower() in ap.MEDIA]
+        if time.time() - said > 5:
+            said = time.time(); ap.log(f"STAGE 2 so far: {n} folders, {len(found)} media files, now in {folder}")
+    return sorted(found)
+
 def stage(n, who):
     t0 = time.time()
     if n == 1:
         STAGE.clear(); STAGE["clips"] = read_blaze()
-        text = f"{len(STAGE['clips'])} clips read from Blaze"
+        unique = len({ap.key(ap.DEL.sub(" ", c["clip"])) for c in STAGE["clips"] if c["clip"].strip()})
+        text = f"{unique} unique clips ({len(STAGE['clips'])} rundown entries) read from Blaze"
     elif n == 2:
         p = root("PLAYOUT")
         if not p.is_dir(): raise OSError(f"{p} is not mounted")
-        STAGE["files"] = sorted(f for f in p.rglob("*") if f.suffix.lower() in ap.MEDIA and not f.name.startswith(".") and f.is_file())
+        STAGE["files"] = list_media(p)
         text = f"{len(STAGE['files'])} media files found in {p}"
     else:
         if "clips" not in STAGE or "files" not in STAGE: raise ValueError("Run stage 1 and stage 2 first")
