@@ -10,6 +10,15 @@ router = APIRouter()
 DEL = re.compile(r"\s*\(DEL\)\s*", re.I)
 MEDIA = {".mxf", ".mov", ".mp4"}
 
+LOG = Path(__file__).parent.parent / "blaze.log"
+
+def log(line):
+    line = f"{dt.datetime.now():%Y-%m-%d %H:%M:%S} {line}"
+    print(line, flush=True)
+    try:
+        with open(LOG, "a", encoding="utf-8") as f: f.write(line + "\n")
+    except OSError: pass  # logging must never stop a scan
+
 class Blaze:
     def __init__(self):
         self.fake = os.getenv("CLIPSTAGE_ARCHIVE_FAKE_BLAZE", "")
@@ -30,13 +39,13 @@ class Blaze:
         h = {"Accept": "application/json", "X-Requested-With": "XMLHttpRequest",
              "Referer": self.url + "/blaze/", "User-Agent": "clipstage/1", **(headers or {})}
         what = f"BLAZE {'POST' if data else 'GET'} {path}"
-        print(f"{dt.datetime.now():%H:%M:%S} {what} ...", flush=True)
+        log(f"{what} ...")
         try:
             r = self.http.open(urllib.request.Request(self.url + "/DataService" + path + query, data, h), timeout=15)
-            print(f"{dt.datetime.now():%H:%M:%S} {what} -> {r.status}", flush=True)
+            log(f"{what} -> {r.status}")
             return r
         except OSError as e:
-            print(f"{dt.datetime.now():%H:%M:%S} {what} FAILED: {e}", flush=True)
+            log(f"{what} FAILED: {e}")
             if not isinstance(e, urllib.error.HTTPError): raise
             body = " ".join(e.read().decode("utf-8", "replace").split())[:300]
             err = RuntimeError(f"Blaze HTTP {e.code} on {'POST' if data else 'GET'} {path}: {body or '(empty answer)'}")
