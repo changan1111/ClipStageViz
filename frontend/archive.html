@@ -24,7 +24,11 @@ button,select,input[type=search],input[type=date]{color:var(--ink);background:va
 button:hover{background:var(--bg)}button.danger{border-color:#b23a2e}
 tbody tr:hover{background:var(--bg)}
 .pill{background:var(--card);border:1px solid var(--line)}.warn{background:#f3e3c9;color:#5b3a0d}.bad{background:#f6e1de;color:#7a1f16}
-</style></head><body>
+</style><style>body{--bg:#f3f5f9;--card:#fff;--ink:#16202b;--mute:#5b6b7f;--line:#d7dde6;--link:#1d5fd1;color-scheme:light}
+body.dark,body.midnight{--bg:#0b1420;--card:#121f2d;--ink:#e4ebf0;--mute:#8ea2ae;--line:#223141;--link:#8fc4ff;color-scheme:dark}
+#top{display:flex;justify-content:space-between;align-items:center;padding:10px 18px}#top button{margin:0}.glass{box-shadow:0 6px 20px rgba(20,30,90,.08)}
+#side .fold{margin-top:auto;background:none;border:0;color:#aab6e8;font-size:18px;cursor:pointer}
+body.slim #side{width:52px}body.slim #side a{width:44px;height:44px}body.slim #side span{display:none}body.slim{padding-left:76px}</style></head><body>
 <nav id="side" aria-label="Main menu">
 <a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
 <a href="/dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
@@ -32,6 +36,8 @@ tbody tr:hover{background:var(--bg)}
 <a href="/manage" aria-label="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a>
 <a href="/system" aria-label="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a>
 </nav>
+<header class="glass" id="top"><div><b>CLIP STAGE VIZ</b><br><small>Search · Manage · Edit</small></div><button id="theme">Light / Dark</button></header>
+
 <h1>Archive</h1>
 <section class="glass" id="prog" hidden aria-live="polite"><h2 id="ptitle"></h2><p id="pstep"></p><progress id="pfile" max="100"></progress><p id="pall"></p><progress id="ptot"></progress></section>
 <style>#prog progress{width:100%;height:14px}
@@ -156,4 +162,20 @@ async function progressLoad(){let delay=5000;try{const r=await fetch("/api/archi
  setTimeout(progressLoad,delay)}
 progressLoad();
 </script>
+<script>(()=>{const side=document.getElementById("side");const F=()=>{try{return localStorage}catch(e){return{getItem:()=>null,setItem(){}}}};
+const fold=document.createElement("button");fold.className="fold";fold.textContent="⇔";fold.title="Collapse menu";side.append(fold);
+if(F().getItem("cs_slim"))document.body.classList.add("slim");
+fold.onclick=()=>F().setItem("cs_slim",document.body.classList.toggle("slim")?"1":"");
+document.body.classList.add(F().getItem("clipstage_theme")||"light");
+document.getElementById("theme").onclick=()=>{const d=document.body.classList.contains("light");document.body.classList.remove("light","dark","midnight");document.body.classList.add(d?"dark":"light");F().setItem("clipstage_theme",d?"dark":"light")}})();</script><style id="cs-menu">
+#side{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:113px!important;margin:0;padding:10px 0!important;border:0!important;border-radius:0!important;background:#0d1b3e!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;z-index:30;overflow:auto}
+#side>a{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;width:100%!important;height:74px!important;border-radius:0!important;color:#aab6e8;background:none;box-shadow:none;text-decoration:none;font:600 13px system-ui,sans-serif}
+#side>a svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#side>a:hover{color:#fff;background:#16295c}#side>a[aria-current=page]{color:#fff;background:#16295c!important;box-shadow:inset -5px 0 #1769ff!important}
+#side>.fold{margin-top:auto;flex:0 0 auto;background:none!important;border:0!important;color:#aab6e8;font-size:18px;cursor:pointer}
+body{padding-left:129px!important}body.slim{padding-left:80px!important}body.slim #side{width:64px!important}body.slim #side>a{height:54px!important}body.slim #side>a span{display:none}
+</style><script>(()=>{let n=document.getElementById("side");if(!n){n=document.createElement("nav");n.id="side";n.setAttribute("aria-label","Main menu");document.body.append(n)}
+n.innerHTML='<a href="/" title="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a><a href="/dashboard" title="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a><a href="/archive" title="Archive" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a><a href="/manage" title="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a><a href="/#index" title="Index"><svg viewBox="0 0 24 24"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Index</span></a><a href="/system" title="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a><a href="/#help" title="Help"><svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 100-20 10 10 0 000 20zM9.5 9a2.5 2.5 0 113.5 2.3c-.7.4-1 .9-1 1.7M12 17h0"/></svg><span>Help</span></a>';const f=document.createElement("button");f.className="fold";f.textContent="⇔";f.title="Show or hide names";n.append(f);
+const S=v=>{try{if(v===undefined)return localStorage.getItem("cs_slim");localStorage.setItem("cs_slim",v)}catch(e){}};
+document.body.classList.toggle("slim",S()==="1");f.onclick=()=>S(document.body.classList.toggle("slim")?"1":"")})();</script>
 </body></html>
