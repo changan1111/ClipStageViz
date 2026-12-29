@@ -34,11 +34,17 @@ tbody tr:hover{background:var(--bg)}
 </nav>
 <h1>Archive</h1>
 <section class="glass" id="prog" hidden aria-live="polite"><h2 id="ptitle"></h2><p id="pstep"></p><progress id="pfile" max="100"></progress><p id="pall"></p><progress id="ptot"></progress></section>
-<style>#prog progress{width:100%;height:14px}</style>
+<style>#prog progress{width:100%;height:14px}
+table.grid,table.grid thead,table.grid tr{display:block}table.grid thead th:not(:first-child){display:none}
+table.grid tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+table.grid tbody tr{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card)}
+table.grid td{display:block;border:0;padding:2px 0;text-align:left;overflow-wrap:anywhere;white-space:normal}
+table.grid td[data-label]:not([data-label=""])::before{content:attr(data-label) ": ";opacity:.6}
+table.grid .thumb,table.grid td>div{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;color:#fff;border-radius:8px;margin-bottom:6px;cursor:pointer}</style>
 <p class="tabs"><a href="#files" id="t1">Files</a> <a href="#summary" id="t2">Daily summary</a></p><div id="files">
 <div id="disks"></div>
 <p><input type="search" id="q" placeholder="Search file or story" aria-label="Search files"> <label>Date <input type="date" id="day"></label> <label>Rows per page <select id="per"><option>100<option selected>500<option>1000<option value="100000">All</select></label></p>
-<p><button id="st1">1. Read Blaze</button> <button id="st2">2. Read PLAYOUT</button> <button id="st3">3. Match and show</button> <button id="retry">Retry all failed copies</button> <a href="/api/archive/report.csv">Download audit for Excel</a></p><p id="msg" role="status"></p><p id="s1"></p><p id="s2"></p><p id="s3"></p>
+<p><button id="st1">1. Read Blaze</button> <button id="st2">2. Read PLAYOUT</button> <button id="st3">3. Match and show</button> <button id="retry">Retry all failed copies</button> <button id="view">Thumbnail view</button> <a href="/api/archive/report.csv">Download audit for Excel</a></p><p id="msg" role="status"></p><p id="s1"></p><p id="s2"></p><p id="s3"></p>
 <section class="glass"><h2>Aired: to archive <span class="count" id="arcn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Type<th>Saves as<th>Status</thead><tbody id="arc"></tbody></table></div><button id="ok">Approve and archive</button><button id="merge2">Merge ticked</button></section>
 <section class="glass"><h2>Aired (DEL): to delete, HOD approval <span class="count" id="deln"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Status</thead><tbody id="del"></tbody></table></div><button class="danger" data-j="approve" data-t="del">Approve delete</button><button data-j="reject" data-t="del">Reject and archive</button></section>
 <section class="glass"><h2>Other PLAYOUT files <span class="count" id="othn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Size<th>Why it is here</thead><tbody id="oth"></tbody></table></div><select id="mtype" aria-label="Type"><option>FILE<option>FILE_ANI<option>FILE_RAW</select><button id="manual">Archive by hand</button><button id="merge">Merge ticked</button></section>
@@ -57,6 +63,8 @@ const ticked=t=>(data[t]||[]).filter(x=>sel[t].has(x.file));
 async function api(path,body){const r=await fetch("/api/archive/"+path,body&&{method:"POST",headers:{"Content-Type":"application/json","x-clipstage-csrf":"1"},body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.detail);return j}
 function fill(id,items,cells){data[id]=items;cellsOf[id]=cells;sel[id]??=new Set;page[id]??=0;
  for(const f of sel[id])if(!items.some(x=>x.file===f))sel[id].delete(f);draw(id)}
+let grid=false;try{grid=!!localStorage.getItem("archiveGrid")}catch(e){}
+function showView(){for(const id of ["arc","del","oth","ing"])$(id).closest("table").classList.toggle("grid",grid);$("view").textContent=grid?"List view":"Thumbnail view"}
 function draw(id){const q=$("q").value.toLowerCase(),d=$("day").value;
  const found=data[id].filter(x=>(x.file+" "+x.story).toLowerCase().includes(q)&&(!d||(x.aired?new Date(x.aired).toLocaleDateString("en-CA"):x.modified)===d));
  const per=+$("per").value,pages=Math.max(1,Math.ceil(found.length/per));page[id]=Math.min(page[id],pages-1);const shown=found.slice(page[id]*per,(page[id]+1)*per),S_=sel[id];
@@ -64,7 +72,8 @@ function draw(id){const q=$("q").value.toLowerCase(),d=$("day").value;
  const body=$(id),table=body.closest("table");
  const box=(on,label,change)=>{const b=el("input");b.type="checkbox";b.checked=on;b.setAttribute("aria-label",label);b.onchange=()=>change(b.checked);return b};
  table.tHead.rows[0].cells[0].replaceChildren(box(shown.length>0&&shown.every(x=>S_.has(x.file)),"Select this page",v=>{for(const x of shown)v?S_.add(x.file):S_.delete(x.file);draw(id)}));
- body.replaceChildren(...shown.map(x=>{const tr=el("tr");tr.append(el("td",box(S_.has(x.file),"Select "+x.file,v=>{v?S_.add(x.file):S_.delete(x.file);count()})),...cellsOf[id](x).map(c=>el("td",c)));const pb=el("button","▶");pb.className="play";pb.title="Play preview";pb.setAttribute("aria-label","Play "+x.file);pb.onclick=()=>playFile(id==="ing"?"INGEST":"PLAYOUT",x.file);tr.cells[1].prepend(pb);return tr}));
+ body.replaceChildren(...shown.map(x=>{const tr=el("tr");tr.append(el("td",box(S_.has(x.file),"Select "+x.file,v=>{v?S_.add(x.file):S_.delete(x.file);count()})),...cellsOf[id](x).map(c=>el("td",c)));const pb=el("button","▶");pb.className="play";pb.title="Play preview";pb.setAttribute("aria-label","Play "+x.file);pb.onclick=()=>playFile(id==="ing"?"INGEST":"PLAYOUT",x.file);tr.cells[1].prepend(pb);const heads=table.tHead.rows[0].cells;[...tr.cells].forEach((c,i)=>c.dataset.label=i>1&&heads[i]?heads[i].textContent:"");
+ if(grid){const img=el("img");img.loading="lazy";img.alt="";img.className="thumb";img.onerror=()=>img.replaceWith(el("div","No preview"));img.onclick=pb.onclick;img.src=`/api/archive/thumb?area=${id==="ing"?"INGEST":"PLAYOUT"}&file=${encodeURIComponent(x.file)}`;tr.cells[1].prepend(img)}return tr}));
  if(!shown.length){const td=el("td","Nothing here.");td.colSpan=8;const tr=el("tr");tr.append(td);body.append(tr)}
  let nav=$(id+"p");if(!nav){nav=el("div");nav.id=id+"p";table.parentNode.after(nav)}
  const btn=(t,step,off)=>{const b=el("button",t);b.disabled=off;b.onclick=()=>{page[id]+=step;draw(id)};return b};
@@ -98,6 +107,7 @@ async function runStage(n){const out=$("s"+n),bs=[1,2,3].map(i=>$("st"+i)),t0=Da
  catch(e){done=true;clearInterval(timer);$("msg").textContent=e.message;if(out.textContent.includes("working"))out.textContent=`Stage ${n}: failed`}
  finally{bs.forEach(b=>b.disabled=false)}}
 for(const n of [1,2,3])$("st"+n).onclick=()=>runStage(n);
+$("view").onclick=()=>{grid=!grid;try{localStorage.setItem("archiveGrid",grid?"1":"")}catch(e){}showView();if(S)for(const id of ["arc","del","oth","ing"])draw(id)};showView();
 $("allIng").onclick=async()=>{const b=$("allIng");b.disabled=true;$("msg").textContent="Loading all INGEST files, this takes several minutes…";try{await load(true);$("msg").textContent=""}catch(e){$("msg").textContent=e.message}finally{b.disabled=false}};
 $("ok").onclick=()=>go(async()=>{const by={};const r=ticked("arc");if(!r.length||!confirm(`Archive ${r.length} file(s)?`))return;for(const x of r)(by[types[x.file]||"FILE"]??=[]).push(x.id);for(const t in by)await api("act",{action:"approve",type:t,ids:by[t]})});
 for(const b of document.querySelectorAll("[data-j]"))b.onclick=()=>go(()=>{const r=ticked(b.dataset.t).filter(x=>x.id);if(!r.length||!confirm(`${b.textContent}:\n${r.length+" file(s)\n"+r.slice(0,20).map(x=>x.file).join("\n")}`))return;return api("act",{action:b.dataset.j,ids:r.map(x=>x.id)})});

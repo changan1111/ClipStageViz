@@ -4,6 +4,8 @@ from pathlib import Path
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import Response, StreamingResponse
 from accounts import Who, get_who
+from fastapi.responses import FileResponse
+from clipstage_config import FFMPEG, THUMB_DIR
 import archive_preview as ap
 
 router = APIRouter(prefix="/api/archive")
@@ -375,6 +377,32 @@ def report(who: Who = Depends(get_who)):
     return Response("\ufeff" + s.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=archive-report.csv"})
 
 PLAYERS = threading.Semaphore(2)  # previews convert video, so limit how many run at once
+
+THUMBS = threading.BoundedSemaphore(3)  # ffmpeg processes at once, to go easy on the NAS
+
+@router.get("/thumb")
+def thumb(area: str, file: str, who: Who = Depends(get_who)):
+    """One small frame, made the first time it is asked for, then cached on this machine."""
+    if area not in ("PLAYOUT", "INGEST"): raise HTTPException(422, "Unknown folder")
+    src = inside(area, file)
+    if not src.is_file(): raise HTTPException(404, "File not found")
+    folder = Path(THUMB_DIR) / "archive"
+    out = folder / (hashlib.sha1(f"{src}|{src.stat().st_mtime}".encode()).hexdigest() + ".jpg")
+    if not out.is_file():
+        exe = FFMPEG or shutil.which("ffmpeg")
+        if not exe: raise HTTPException(404, "FFmpeg is not installed")
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(f"{out.stem}.{threading.get_ident()}.tmp")
+        with THUMBS:
+            for at in ("1", "0"):  # very short clips have no frame at 1 second
+                try: subprocess.run([exe, "-v", "error", "-nostdin", "-ss", at, "-i", str(src), "-map", "0:v:0",
+                                     "-frames:v", "1", "-vf", "scale=320:-2", "-y", "-f", "image2", str(tmp)],
+                                    capture_output=True, timeout=30)
+                except (OSError, subprocess.TimeoutExpired): break
+                if tmp.is_file() and tmp.stat().st_size: os.replace(tmp, out); break
+            tmp.unlink(missing_ok=True)
+        if not out.is_file(): raise HTTPException(404, "No preview for this file")
+    return FileResponse(str(out), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=86400"})
 
 @router.get("/play")
 def play(area: str, file: str, part: str = "start", who: Who = Depends(get_who)):
