@@ -1,5 +1,5 @@
 """Manual file manager for the Archive page: browse a volume, move and rename files. Never overwrites."""
-import datetime as dt, errno, hashlib, os, shutil, subprocess, threading, time
+import datetime as dt, errno, hashlib, os, re, shutil, subprocess, threading, time
 from pathlib import Path
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -174,6 +174,38 @@ def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "name", 
         rows = [row(v, rel) for _, rel, v in hits[:limit]]
     return {"state": {v: {"count": len(x["files"]), "done": x["done"], "error": x["error"]} for v, x in INDEX.items()},
             "total": len(hits), "files": rows, "note": note}
+
+FRAMES = 12
+
+def duration(exe, src):
+    log = subprocess.run([exe, "-nostdin", "-i", str(src)], capture_output=True, text=True, errors="replace", timeout=30).stderr
+    m = re.search(r"Duration: (\d+):(\d+):([\d.]+)", log)
+    return int(m[1]) * 3600 + int(m[2]) * 60 + float(m[3]) if m else 0
+
+@router.get("/scrub")
+def scrub(volume: str, file: str, who: Who = Depends(get_who)):
+    """12 small frames side by side, as Search uses, for any file (indexed or not)."""
+    src, exe = inside(volume, file), FFMPEG or shutil.which("ffmpeg")
+    if not src.is_file() or not exe: raise HTTPException(404, "No preview")
+    out = Path(THUMB_DIR) / "archive" / (hashlib.sha1(f"{src}|{src.stat().st_mtime}".encode()).hexdigest() + "_s.jpg")
+    if not out.is_file():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(f"{out.stem}.{threading.get_ident()}.jpg")
+        with THUMBS:
+            try:
+                length, args, chains = duration(exe, src), [], []
+                if length <= 0: raise HTTPException(404, "No preview")
+                for i in range(FRAMES):
+                    args += ["-ss", f"{max(0, min(length * (i + .5) / FRAMES, length - .5)):.2f}", "-i", str(src)]
+                    chains.append(f"[{i}:v:0]scale=192:108:force_original_aspect_ratio=increase,crop=192:108,setsar=1[v{i}]")
+                graph = ";".join(chains) + ";" + "".join(f"[v{i}]" for i in range(FRAMES)) + f"hstack=inputs={FRAMES}[o]"
+                done = subprocess.run([exe, "-v", "error", "-nostdin", *args, "-filter_complex", graph, "-map", "[o]",
+                                       "-frames:v", "1", "-y", str(tmp)], capture_output=True, timeout=60)
+                if done.returncode == 0 and tmp.is_file(): os.replace(tmp, out)
+            except (OSError, ValueError, subprocess.TimeoutExpired): pass
+            finally: tmp.unlink(missing_ok=True)
+        if not out.is_file(): raise HTTPException(404, "No preview")
+    return FileResponse(str(out), media_type="image/jpeg")
 
 @router.get("/media")
 def media(volume: str, file: str, who: Who = Depends(get_who)):

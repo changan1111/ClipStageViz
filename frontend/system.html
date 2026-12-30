@@ -24,7 +24,9 @@ button,select,input[type=search],input[type=date]{color:var(--ink);background:va
 button:hover{background:var(--bg)}button.danger{border-color:#b23a2e}
 tbody tr:hover{background:var(--bg)}
 .pill{background:var(--card);border:1px solid var(--line)}.warn{background:#f3e3c9;color:#5b3a0d}.bad{background:#f6e1de;color:#7a1f16}
-</style></head><body>
+</style><style id="cs-scroll">*{scrollbar-width:thin;scrollbar-color:#3a4d66 transparent}*:hover{scrollbar-color:#22a9c4 transparent}
+@supports not (scrollbar-width:thin){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#3a4d66;border-radius:8px}::-webkit-scrollbar-track{background:transparent}}</style>
+</head><body>
 <nav id="side" aria-label="Main menu">
 <a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
 <a href="/dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>

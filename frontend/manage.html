@@ -16,7 +16,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:8px 10px;bor
 #msg{position:fixed;right:20px;bottom:20px;display:none;background:#1b2634;border:1px solid var(--c);border-radius:8px;padding:10px 16px;max-width:90vw;z-index:40}#msg.show{display:block}#msg.bad{border-color:#ff8d80;color:#ff8d80}
 #signin{width:min(340px,92vw);margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:24px}#signin input,#signin button{width:100%;margin-top:10px}
 @media(max-width:720px){.shell{grid-template-columns:150px minmax(0,1fr)}main{padding:12px}}
-</style></head><body>
+</style><style id="cs-scroll">*{scrollbar-width:thin;scrollbar-color:#3a4d66 transparent}*:hover{scrollbar-color:#22a9c4 transparent}
+@supports not (scrollbar-width:thin){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#3a4d66;border-radius:8px}::-webkit-scrollbar-track{background:transparent}}</style>
+</head><body>
 <header class="csHead">▷ ClipStage <span>VIZ</span><small>Newsroom Media Management</small></header>
 <nav id="csTabs"><a href="/dashboard">Dashboard</a><a href="/">Search</a><a href="/archive">Archive</a><a href="/manage" class="on">Manage</a><a href="/system">System</a></nav>
 <form id="signin" hidden onsubmit="login();return false"><h1>Sign in to manage ClipStage</h1><input id="email" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button class="primary">Sign in</button></form>
@@ -57,7 +59,7 @@ async function watch(){if(!$('admin').hidden){try{const d=await api('/admin/acti
 if(!$('vols').children.length)for(const v of d.volumes){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.value=v;l.append(c,v+' ');$('vols').append(l)}
 $('tally').className=d.running?'on':'';$('state').textContent=d.running?'Indexing':'';$('live').textContent=d.running?`Running: ${p.phase||'starting'} · ${p.folders||0} folders done, ${p.waiting||0} waiting · ${p.added||0} new, ${p.failed||0} failed · ${took(p.started?Math.round(Date.now()/1000-p.started):null)}`:'Idle';
 $('next').textContent=['index','thumbs'].map(k=>{const last=d.runs.find(r=>r.trigger==='scheduled'&&r.kind===(k==='index'?'daily':'thumbs'));return (k==='index'?'Index':'Thumbnails')+': next '+d.schedule[k].next+' · last scheduled '+(last?last.state+' at '+new Date(last.started*1000).toLocaleString():'none yet')}).join('  |  ');
-$('alerts').textContent=d.alerts.map(x=>{try{const a=JSON.parse(x);return new Date(a.at*1000).toLocaleString()+'  '+a.text}catch(e){return ''}}).reverse().join('\n');
+$('alerts').textContent=d.alerts.filter(x=>{try{return Date.now()/1000-JSON.parse(x).at<86400}catch(e){return false}}).map(x=>{try{const a=JSON.parse(x);return new Date(a.at*1000).toLocaleString()+'  '+a.text}catch(e){return ''}}).reverse().join('\n');
 const t=$('runs');t.textContent='';const head=t.insertRow();for(const h of ['Log','Started','By','Type','Target','Result','Total','Scan','Search','Durations','New','Failed'])cell(head,h);
 for(const r of d.runs){const tr=t.insertRow();cell(tr,'View',()=>showLog(r.log||'indexer'));for(const v of [new Date(r.started*1000).toLocaleString(),r.trigger||'manual',r.kind,r.target,r.state,took(r.total),took(r.scan),took(r.search),took(r.durations),r.added,r.failed])cell(tr,String(v??'-'))}
 const l=$('log'),end=l.scrollTop+l.clientHeight>=l.scrollHeight-20;l.textContent=d.log;if(end)l.scrollTop=l.scrollHeight}catch(e){say(e.message,true)}}

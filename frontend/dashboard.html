@@ -262,3 +262,5 @@ when=left<0?'expired':left===0?'last day today':left+(left===1?' day left':' day
 el.textContent='Licence valid until '+date+' ('+when+')';
 if(left<=30){el.className='soon';const bar=document.createElement('div');bar.id='csLicBar';bar.setAttribute('role','alert');bar.textContent='Your ClipStage licence expires on '+date+' ('+when+'). Ask your supplier for a renewal.';document.getElementById('csTabs')?.after(bar)||document.querySelector('body>nav')?.after(bar)}}
 box.append(el)}).catch(()=>{})})();</script>
+<style id="cs-scroll">*{scrollbar-width:thin;scrollbar-color:#3a4d66 transparent}*:hover{scrollbar-color:#22a9c4 transparent}
+@supports not (scrollbar-width:thin){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#3a4d66;border-radius:8px}::-webkit-scrollbar-track{background:transparent}}</style>

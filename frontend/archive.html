@@ -15,7 +15,9 @@ dl{display:grid;grid-template-columns:80px 1fr;gap:6px;overflow-wrap:anywhere}dt
 footer{border-top:1px solid var(--line);background:var(--panel);padding:8px 14px}#tray{display:flex;gap:8px;overflow-x:auto;min-height:46px;align-items:center}
 .chip{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}.chip img{width:64px;aspect-ratio:16/9;object-fit:cover}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:min(520px,92vw)}dialog::backdrop{background:rgba(0,0,0,.6)}#dirs{max-height:40vh;overflow:auto;display:flex;flex-direction:column;gap:4px;margin:10px 0}#dirs button{text-align:left}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
-@media(max-width:900px){.work{grid-template-columns:150px 1fr}.right{display:none}}</style></head><body>
+@media(max-width:900px){.work{grid-template-columns:150px 1fr}.right{display:none}}</style><style id="cs-scroll">*{scrollbar-width:thin;scrollbar-color:#3a4d66 transparent}*:hover{scrollbar-color:#22a9c4 transparent}
+@supports not (scrollbar-width:thin){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#3a4d66;border-radius:8px}::-webkit-scrollbar-track{background:transparent}}</style>
+</head><body>
 <header>▷ ClipStage <span style="margin-left:-12px">VIZ</span><small>Newsroom Media Management</small></header>
 <nav><a href="/dashboard">Dashboard</a><a href="/">Search</a><a href="/archive" class="on">Archive</a><a href="/manage">Manage</a><a href="/system">System</a></nav>
 <div class="work"><aside><h4>Sources (Volume)</h4><div id="sources"></div><h4>Media</h4><div id="kinds"></div></aside>
@@ -183,4 +185,15 @@ when=left<0?'expired':left===0?'last day today':left+(left===1?' day left':' day
 el.textContent='Licence valid until '+date+' ('+when+')';
 if(left<=30){el.className='soon';const bar=document.createElement('div');bar.id='csLicBar';bar.setAttribute('role','alert');bar.textContent='Your ClipStage licence expires on '+date+' ('+when+'). Ask your supplier for a renewal.';document.getElementById('csTabs')?.after(bar)||document.querySelector('body>nav')?.after(bar)}}
 box.append(el)}).catch(()=>{})})();</script>
+<style>.scrub{position:absolute;pointer-events:none;background:#05090f no-repeat;background-size:1200% 100%}.scrub i{position:absolute;left:0;bottom:0;height:3px;background:#22d3ee}</style>
+<script>(()=>{const strips=new Map;let now=null;
+const stop=()=>{now?.layer?.remove();now=null};
+function paint(x){if(!now?.layer)return;const r=now.img.getBoundingClientRect(),f=Math.min(Math.max((x-r.left)/r.width,0),.999);
+now.layer.style.backgroundPosition=(Math.floor(f*12)/11*100)+"% 0";now.layer.firstChild.style.width=f*100+"%"}
+document.addEventListener("mouseover",e=>{const img=e.target.closest?.("#items img.pic");if(!img){stop();return}if(now?.img===img)return;stop();
+const me=now={img,x:e.clientX},src=img.src.replace("/fm/thumb?","/fm/scrub?");
+if(!strips.has(src))strips.set(src,fetch(src).then(r=>r.ok?r.blob():null).then(b=>b&&URL.createObjectURL(b)).catch(()=>null).then(u=>{if(!u)strips.delete(src);return u}));
+strips.get(src).then(u=>{if(!u||now!==me)return;const l=document.createElement("div");l.className="scrub";l.append(document.createElement("i"));
+Object.assign(l.style,{left:img.offsetLeft+"px",top:img.offsetTop+"px",width:img.offsetWidth+"px",height:img.offsetHeight+"px",backgroundImage:`url(${u})`});img.parentElement.append(l);me.layer=l;paint(me.x)})});
+document.addEventListener("mousemove",e=>{if(!now)return;now.x=e.clientX;paint(e.clientX)})})();</script>
 </body></html>

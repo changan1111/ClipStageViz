@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<style>html.cs-wait{background:#0f1720}html.cs-wait body{visibility:hidden}</style><script>document.documentElement.classList.add("cs-wait");setTimeout(()=>document.documentElement.classList.remove("cs-wait"),4000)</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Clip Stage Viz</title>
@@ -3623,5 +3624,7 @@ when=left<0?'expired':left===0?'last day today':left+(left===1?' day left':' day
 el.textContent='Licence valid until '+date+' ('+when+')';
 if(left<=30){el.className='soon';const bar=document.createElement('div');bar.id='csLicBar';bar.setAttribute('role','alert');bar.textContent='Your ClipStage licence expires on '+date+' ('+when+'). Ask your supplier for a renewal.';document.getElementById('csTabs')?.after(bar)||document.querySelector('body>nav')?.after(bar)}}
 box.append(el)}).catch(()=>{})})();</script>
+<script>requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove("cs-wait")))</script>
 </body>
-</html>
+</html><style id="cs-scroll">*{scrollbar-width:thin;scrollbar-color:#3a4d66 transparent}*:hover{scrollbar-color:#22a9c4 transparent}
+@supports not (scrollbar-width:thin){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#3a4d66;border-radius:8px}::-webkit-scrollbar-track{background:transparent}}</style>
