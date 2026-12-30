@@ -244,7 +244,8 @@ def license_page():
 @app.get("/license/status")
 def license_status():
     lic, reason = licensing.check()
-    return {"client_id": licensing.client_id(), "reason": reason, "features": lic["f"] if lic else []}
+    return {"client_id": licensing.client_id(), "reason": reason, "features": lic["f"] if lic else [],
+            "expires": lic["e"] if lic else ""}
 
 
 @app.post("/license/activate")

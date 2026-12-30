@@ -132,4 +132,62 @@ const apply=n=>{if(![...s.options].some(o=>o.value===n))n='classic';s.value=n;if
 let saved;try{saved=localStorage.getItem('clipstage_look')}catch(e){}apply(saved);
 s.onchange=()=>{apply(s.value);try{localStorage.setItem('clipstage_look',s.value)}catch(e){}};addEventListener('storage',e=>{if(e.key==='clipstage_look')apply(e.newValue)});
 box.firstElementChild.after(s)})();</script>
+<style id="csLayouts">
+html[data-layout] .csGrip{display:none!important}
+html[data-layout="mirrored"] .body,html[data-layout="mirrored"] .work{grid-template-columns:var(--csR,300px) minmax(0,1fr) var(--csL,200px)!important}
+html[data-layout="mirrored"] .shell,html[data-layout="mirrored"] #csWrap{grid-template-columns:minmax(0,1fr) var(--csL,220px)!important}
+html[data-layout="mirrored"] #csRight,html[data-layout="mirrored"] .work>.right{grid-area:1/1!important}
+html[data-layout="mirrored"] .body>.results-panel,html[data-layout="mirrored"] .work>section{grid-area:1/2!important}
+html[data-layout="mirrored"] #csLeft,html[data-layout="mirrored"] .work>aside{grid-area:1/3!important}
+html[data-layout="mirrored"] #menu,html[data-layout="mirrored"] #csSide{grid-area:1/2!important}
+html[data-layout="mirrored"] .shell>main,html[data-layout="mirrored"] #csPage{grid-area:1/1!important}
+html[data-layout="top"] .body,html[data-layout="top"] .work{grid-template-columns:minmax(0,1fr) var(--csR,300px)!important;grid-template-rows:auto minmax(0,1fr)!important}
+html[data-layout="top"] .shell,html[data-layout="top"] #csWrap{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+html[data-layout="top"] #csLeft,html[data-layout="top"] .work>aside,html[data-layout="top"] #menu,html[data-layout="top"] #csSide{grid-area:1/1/2/-1!important}
+html[data-layout="top"] .body>.results-panel,html[data-layout="top"] .work>section,html[data-layout="top"] .shell>main,html[data-layout="top"] #csPage{grid-area:2/1!important}
+html[data-layout="top"] #csRight,html[data-layout="top"] .work>.right{grid-area:2/2!important}
+html[data-layout="bottom"] .body,html[data-layout="bottom"] .work{grid-template-columns:var(--csL,200px) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) 230px!important}
+html[data-layout="bottom"] .shell,html[data-layout="bottom"] #csWrap{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important}
+html[data-layout="bottom"] #csLeft,html[data-layout="bottom"] .work>aside{grid-area:1/1/3/2!important}
+html[data-layout="bottom"] .body>.results-panel,html[data-layout="bottom"] .work>section{grid-area:1/2!important}
+html[data-layout="bottom"] .shell>main,html[data-layout="bottom"] #csPage{grid-area:1/1!important}
+html[data-layout="bottom"] #menu,html[data-layout="bottom"] #csSide{grid-area:2/1!important}
+html[data-layout="bottom"] #csRight,html[data-layout="bottom"] .work>.right{grid-area:2/2/3/3!important;display:flex!important;flex-direction:row!important;gap:12px;border-top:1px solid var(--line,var(--border))!important;overflow:auto!important}
+html[data-layout="bottom"] #csRight>.staging-panel{flex:1 1 0!important;margin:-10px 0 -10px -10px!important;min-width:0}
+html[data-layout="bottom"] #csRight .staging-list{flex-direction:row!important;flex-wrap:wrap!important;align-content:flex-start;min-height:0}
+html[data-layout="bottom"] #csRight .staging-list>.staging-card{width:250px}
+html[data-layout="bottom"] #csRight>details{flex:none!important;width:240px;margin:-10px -10px -10px 0!important;max-height:none;border-top:0;border-left:1px solid var(--border)}
+html[data-layout="bottom"] .work>.right>*{flex:none;margin:0!important;align-self:flex-start}
+html[data-layout="bottom"] .work>.right #preview{width:220px}
+html[data-layout="top"] #csLeft,html[data-layout="top"] .work>aside,html[data-layout="top"] #menu,html[data-layout="top"] #csSide{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:8px;height:auto!important;max-height:30vh;overflow:auto!important;border:0!important;border-bottom:1px solid var(--line,var(--border))!important;padding:6px 10px!important}
+html[data-layout="top"] #csLeft>div:not(#csUser),html[data-layout="top"] .work>aside>div:not(#csUser),html[data-layout="top"] #menu>div:not(#csUser),html[data-layout="top"] #csSide>div:not(#csUser),html[data-layout="top"] #csLeft #idxScopeWrap,html[data-layout="top"] .work>aside #idxScopeWrap,html[data-layout="top"] #menu #idxScopeWrap,html[data-layout="top"] #csSide #idxScopeWrap{display:flex!important;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;margin:0!important}
+html[data-layout="top"] #csLeft h4,html[data-layout="top"] .work>aside h4,html[data-layout="top"] #menu h4,html[data-layout="top"] #csSide h4{margin:0 4px!important}
+html[data-layout="top"] #csLeft button:not(#x),html[data-layout="top"] .work>aside button:not(#x),html[data-layout="top"] #menu button:not(#x),html[data-layout="top"] #csSide button:not(#x){width:auto!important;margin:0!important;padding:7px 11px!important}
+html[data-layout="top"] #csLeft #csUser,html[data-layout="top"] .work>aside #csUser,html[data-layout="top"] #menu #csUser,html[data-layout="top"] #csSide #csUser{margin:0 0 0 auto!important;padding:0!important;border:0!important;flex-direction:row!important;flex-wrap:wrap;align-items:center}
+html[data-layout="top"] #csLeft #csUser select:not(#x),html[data-layout="top"] .work>aside #csUser select:not(#x),html[data-layout="top"] #menu #csUser select:not(#x),html[data-layout="top"] #csSide #csUser select:not(#x){width:auto!important}
+html[data-layout="top"] #csLeft #csUser .editor-wrap,html[data-layout="top"] .work>aside #csUser .editor-wrap,html[data-layout="top"] #menu #csUser .editor-wrap,html[data-layout="top"] #csSide #csUser .editor-wrap,html[data-layout="top"] #csLeft #csUser .user-box:not([hidden]),html[data-layout="top"] .work>aside #csUser .user-box:not([hidden]),html[data-layout="top"] #menu #csUser .user-box:not([hidden]),html[data-layout="top"] #csSide #csUser .user-box:not([hidden]){flex-direction:row!important;align-items:center}
+html[data-layout="bottom"] #menu,html[data-layout="bottom"] #csSide{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:8px;height:auto!important;max-height:30vh;overflow:auto!important;border:0!important;border-bottom:1px solid var(--line,var(--border))!important;padding:6px 10px!important}
+html[data-layout="bottom"] #menu>div:not(#csUser),html[data-layout="bottom"] #csSide>div:not(#csUser),html[data-layout="bottom"] #menu #idxScopeWrap,html[data-layout="bottom"] #csSide #idxScopeWrap{display:flex!important;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;margin:0!important}
+html[data-layout="bottom"] #menu h4,html[data-layout="bottom"] #csSide h4{margin:0 4px!important}
+html[data-layout="bottom"] #menu button:not(#x),html[data-layout="bottom"] #csSide button:not(#x){width:auto!important;margin:0!important;padding:7px 11px!important}
+html[data-layout="bottom"] #menu #csUser,html[data-layout="bottom"] #csSide #csUser{margin:0 0 0 auto!important;padding:0!important;border:0!important;flex-direction:row!important;flex-wrap:wrap;align-items:center}
+html[data-layout="bottom"] #menu #csUser select:not(#x),html[data-layout="bottom"] #csSide #csUser select:not(#x){width:auto!important}
+html[data-layout="bottom"] #menu #csUser .editor-wrap,html[data-layout="bottom"] #csSide #csUser .editor-wrap,html[data-layout="bottom"] #menu #csUser .user-box:not([hidden]),html[data-layout="bottom"] #csSide #csUser .user-box:not([hidden]){flex-direction:row!important;align-items:center}
+</style>
+<script>(()=>{const box=document.getElementById('csUser');if(!box)return;const s=document.createElement('select');s.id='csLayout';s.setAttribute('aria-label','Layout');
+for(const [v,t] of [['classic','Classic'],['mirrored','Mirrored'],['top','Top menu'],['bottom','Bottom dock']])s.append(new Option('Layout: '+t,v));
+const apply=n=>{if(![...s.options].some(o=>o.value===n))n='classic';s.value=n;if(n==='classic')delete document.documentElement.dataset.layout;else document.documentElement.dataset.layout=n;dispatchEvent(new Event('resize'))};
+let saved;try{saved=localStorage.getItem('clipstage_layout')}catch(e){}apply(saved);
+s.onchange=()=>{apply(s.value);try{localStorage.setItem('clipstage_layout',s.value)}catch(e){}};addEventListener('storage',e=>{if(e.key==='clipstage_layout')apply(e.newValue)});
+(document.getElementById('csLook')||box.firstElementChild).after(s)})();</script>
+<style id="csLicStyle">#csLic{font-size:11.5px;line-height:1.4;opacity:.8;overflow-wrap:anywhere}#csLic.soon{color:#f59e0b;opacity:1;font-weight:700}
+#csLicBar{flex:none;padding:8px 16px;background:#f59e0b;color:#1a1200;font:600 13px system-ui,sans-serif;text-align:center}</style>
+<script>(()=>{fetch('/license/status').then(r=>r.ok?r.json():null).then(d=>{const box=document.getElementById('csUser');if(!d||d.expires===undefined||!box)return;
+const el=document.createElement('div');el.id='csLic';
+if(!d.expires)el.textContent=d.reason||'Licence: no expiry date';else{const [y,m,day]=d.expires.split('-').map(Number),now=new Date(),
+left=Math.round((Date.UTC(y,m-1,day)-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/864e5),date=d.expires.split('-').reverse().join('-'),
+when=left<0?'expired':left===0?'last day today':left+(left===1?' day left':' days left');
+el.textContent='Licence valid until '+date+' ('+when+')';
+if(left<=30){el.className='soon';const bar=document.createElement('div');bar.id='csLicBar';bar.setAttribute('role','alert');bar.textContent='Your ClipStage licence expires on '+date+' ('+when+'). Ask your supplier for a renewal.';document.getElementById('csTabs')?.after(bar)||document.querySelector('body>nav')?.after(bar)}}
+box.append(el)}).catch(()=>{})})();</script>
 </body></html>
