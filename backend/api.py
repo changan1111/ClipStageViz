@@ -680,6 +680,12 @@ def facet_volumes(who: Who = Depends(get_who)):
     return {"volumes": [v for v in SCAN_VOLUMES if v.casefold() in mounted]}
 
 
+@app.get("/facets/folders")
+def facet_folders(volume: str = "", who: Who = Depends(get_who)):
+    volumes = [name.strip() for name in volume.split(",") if name.strip()][:100]
+    return {"folders": backend.list_folders(volumes)}
+
+
 @app.get("/volumes")
 def list_volumes(who: Who = Depends(get_who)):
     return {"volumes": [{"name": n} for n in sorted(_mounted_names().values())]}

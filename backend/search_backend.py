@@ -336,6 +336,14 @@ class SqliteBackend:
     def export_all(self) -> dict:
         return {r["id"]: _row_to_doc(r) for r in self._c().execute("SELECT * FROM docs")}
 
+    def list_folders(self, volumes=()) -> list:
+        sql = "SELECT DISTINCT folder FROM docs WHERE hidden = 0 AND folder != ''"
+        params = list(volumes)[:100]
+        if params:
+            sql += f" AND volume IN ({','.join('?' * len(params))})"
+        folders = (row[0] for row in self._c().execute(sql, params))
+        return sorted(folders, key=str.casefold)
+
     def list_hidden(self, limit: int = 250):
         c = self._c()
         total = c.execute("SELECT COUNT(*) FROM docs WHERE hidden=1").fetchone()[0]
