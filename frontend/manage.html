@@ -20,7 +20,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td{padding:8px 10px;bor
 <header class="csHead">▷ ClipStage <span>VIZ</span><small>Newsroom Media Management</small></header>
 <nav id="csTabs"><a href="/dashboard">Dashboard</a><a href="/">Search</a><a href="/archive">Archive</a><a href="/manage" class="on">Manage</a><a href="/system">System</a></nav>
 <form id="signin" hidden onsubmit="login();return false"><h1>Sign in to manage ClipStage</h1><input id="email" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button class="primary">Sign in</button></form>
-<div class="shell" id="app" hidden><aside id="menu" aria-label="Manage sections"><h4>Manage</h4><button data-go="overview" onclick="go('overview')" data-admin>Overview</button><button data-go="indexing" onclick="go('indexing')" data-admin>Indexing</button><button data-go="schedule" onclick="go('schedule')" data-admin>Schedule</button><button data-go="users" onclick="go('users')" data-admin>People</button><button data-go="logs" onclick="go('logs')" data-admin>Logs</button><button data-go="account" onclick="go('account')">My password</button><button id="out" type="button">⏻ Log out</button></aside><main><div id="admin" hidden><div data-tab="overview" hidden><h1>Overview</h1><p>Is ClipStage healthy, and what is it doing now?</p><div class="bar"><span id="tally"></span><strong id="state">Idle</strong><span id="live"></span></div><section><h2>Health</h2><p id="health">Checking…</p><pre id="alerts"></pre></section><section><h2>Licence</h2><p>Client ID: <strong id="cid"></strong></p><p id="lic"></p><a href="/license">Change licence key</a></section></div><div data-tab="indexing" hidden><h1>Indexing</h1><p>Scan volumes for new, moved and removed clips.</p><section><h2>Setting up a new machine?</h2><p>To skip indexing from scratch, stop ClipStage on the <em>old</em> machine first, then copy these files from its ClipStage folder into this one, before running a scan here:</p><pre>clipstage.db
+<div class="shell" id="app" hidden><aside id="menu" aria-label="Manage sections"><h4>Manage</h4><button data-go="overview" onclick="go('overview')" data-admin>Overview</button><button data-go="indexing" onclick="go('indexing')" data-admin>Indexing</button><button data-go="schedule" onclick="go('schedule')" data-admin>Schedule</button><button data-go="users" onclick="go('users')" data-admin>People</button><button data-go="logs" onclick="go('logs')" data-admin>Logs</button><button data-go="account" onclick="go('account')">My password</button></aside><main><div id="admin" hidden><div data-tab="overview" hidden><h1>Overview</h1><p>Is ClipStage healthy, and what is it doing now?</p><div class="bar"><span id="tally"></span><strong id="state">Idle</strong><span id="live"></span></div><section><h2>Health</h2><p id="health">Checking…</p><pre id="alerts"></pre></section><section><h2>Licence</h2><p>Client ID: <strong id="cid"></strong></p><p id="lic"></p><a href="/license">Change licence key</a></section></div><div data-tab="indexing" hidden><h1>Indexing</h1><p>Scan volumes for new, moved and removed clips.</p><section><h2>Setting up a new machine?</h2><p>To skip indexing from scratch, stop ClipStage on the <em>old</em> machine first, then copy these files from its ClipStage folder into this one, before running a scan here:</p><pre>clipstage.db
 clipstage.db-wal   (if present)
 clipstage.db-shm   (if present)
 clipstage_search.db
@@ -51,7 +51,6 @@ b.onchange=()=>save({features:[...fs.querySelectorAll('input')].map((x,i)=>x.che
 cell(tr,u.role,()=>save({role:u.role==='admin'?'editor':'admin'}));
 cell(tr,u.active?'Disable':'Enable',()=>{if(!u.active||confirm('Disable '+u.email+'?'))save({active:!u.active})});
 cell(tr,'Reset password',()=>{if(up.value)save({password:up.value});else say('Type a temporary password in the Add a person form first',true)})}}
-$('out').onclick=async()=>{await fetch('/auth/logout',{method:'POST',headers:{'x-clipstage-csrf':'1'}}).catch(()=>{});location.href='/'};
 load();
 const took=s=>s==null?'-':s<60?s+' s':Math.floor(s/60)+' min '+Math.round(s%60)+' s';
 async function watch(){if(!$('admin').hidden){try{const d=await api('/admin/activity?log='+$('logname').value+'&auto='+($('auto').checked?1:0)),p=d.now.progress||{};
@@ -85,4 +84,32 @@ h.ondblclick=()=>{root.style.removeProperty(v);try{localStorage.removeItem(key)}
 h.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();set(p.getBoundingClientRect().width+(left?d:-d))}};
 new ResizeObserver(place).observe(p);new ResizeObserver(place).observe(document.body);addEventListener('resize',place)}
 pane('#menu','--csL',true,160,340);})();</script>
+<style id="csAccount">#csUser{margin-top:auto;padding-top:12px;border-top:1px solid var(--line,var(--border,#2a3849));display:flex;flex-direction:column;gap:8px;flex:none;font-size:12px}
+#csUser select,#csUser button{width:100%!important;margin:0!important;padding:8px!important}#csUser .editor-wrap,#csUser .user-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:0;border:0;background:none}#csUser [hidden]{display:none!important}#csUser .user-email,#csUser .who{overflow-wrap:anywhere}#csUser .user-role{align-self:flex-start}
+#me{display:none!important}
+html body #csUser select,html body #csUser button{background:var(--card,var(--surface2))!important;color:var(--ink,var(--text))!important;border:1px solid var(--line,var(--border))!important;border-radius:6px;font:inherit;cursor:pointer}
+body.light .csHead,body.light #csTabs{background:#fff;color:#16202b;border-color:#d5dce5}body.light #csTabs a{color:#16202b}body.light #csTabs a.on{background:#eef1f5;border-color:#0891b2}
+body.midnight .csHead,body.midnight #csTabs{background:#08080d;border-color:#262636}
+body.light{--bg:#eef1f5;--panel:#fff;--card:#f4f6f9;--ink:#16202b;--mute:#5a6b7d;--line:#d5dce5;--c:#0891b2;color-scheme:light}body.midnight{--bg:#08080d;--panel:#101018;--card:#181824;--ink:#e8eef4;--mute:#8fa0b3;--line:#262636;--c:#22d3ee}
+body.light #menu button:hover,body.light #menu button[aria-current=true],body.light input,body.light select,body.light button:not(.primary),body.light #msg{background:var(--card)}body.light .primary{color:#fff}
+</style>
+<script>(()=>{const $=s=>document.querySelector(s),mk=(t,p)=>Object.assign(document.createElement(t),p||{}),body=document.body;
+const box=mk('div',{id:'csUser'}),search=$('#themeSelect');
+let theme=search;
+if(!search){theme=mk('select');for(const [v,t] of [['light','☀ Light'],['dark','🌙 Dark'],['midnight','🌑 Midnight']])theme.append(new Option(t,v));
+const apply=n=>{body.classList.remove('light','dark','midnight');body.classList.add(n);theme.value=n};
+let saved;try{saved=localStorage.getItem('clipstage_theme')}catch(e){}apply(['light','dark','midnight'].includes(saved)?saved:'dark');
+theme.onchange=()=>{apply(theme.value);try{localStorage.setItem('clipstage_theme',theme.value)}catch(e){}};
+addEventListener('storage',e=>{if(e.key==='clipstage_theme'&&e.newValue)apply(e.newValue)})}
+theme.removeAttribute('style');theme.setAttribute('aria-label','Theme');box.append(theme);
+if(search){for(const s of ['.editor-wrap','#userBox']){const e=$(s);if(e)box.append(e)}const ed=$('#editorSelect'),w=box.querySelector('.editor-wrap');if(ed&&w){w.append(ed);for(const h of document.querySelectorAll('#csRight h4'))if(h.textContent==='Assign Editor')h.remove()}const v=$('.view-toggle'),r=$('.header-user');if(v&&r)r.append(v)}
+else{const who=mk('span',{className:'who'}),out=mk('button',{type:'button',textContent:'⏻ Log out',hidden:true});box.append(who,out);
+fetch('/auth/me').then(r=>r.ok?r.json():null).then(u=>{if(u&&u.username){who.textContent=u.username+' ('+u.role+')';out.hidden=false}}).catch(()=>{});
+out.onclick=async()=>{await fetch('/auth/logout',{method:'POST',headers:{'x-clipstage-csrf':'1'}}).catch(()=>{});try{for(const k of Object.keys(localStorage))if(k.startsWith('clipstage_token'))localStorage.removeItem(k)}catch(e){}location.href='/'};
+const view=$('#view'),head=$('header');if(view&&head){view.style.marginLeft='auto';head.append(view)}}
+let host=$('#csLeft')||$('.work>aside')||$('#menu');
+if(!host){host=mk('aside',{id:'csSide'});const wrap=mk('div',{id:'csWrap'}),page=mk('div',{id:'csPage'});
+for(const n of [...body.children])if(!n.matches('header.csHead,#csTabs,script,style,.csGrip'))page.append(n);
+wrap.append(host,page);$('#csTabs').after(wrap)}
+host.style.display='flex';host.style.flexDirection='column';host.append(box)})();</script>
 </body></html>

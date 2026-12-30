@@ -78,4 +78,32 @@ h.ondblclick=()=>{root.style.removeProperty(v);try{localStorage.removeItem(key)}
 h.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();set(p.getBoundingClientRect().width+(left?d:-d))}};
 new ResizeObserver(place).observe(p);new ResizeObserver(place).observe(document.body);addEventListener('resize',place)}
 pane('.work>aside','--csL',true,160,340);pane('.work>.right','--csR',false,240,460);})();</script>
+<style id="csAccount">#csUser{margin-top:auto;padding-top:12px;border-top:1px solid var(--line,var(--border,#2a3849));display:flex;flex-direction:column;gap:8px;flex:none;font-size:12px}
+#csUser select,#csUser button{width:100%!important;margin:0!important;padding:8px!important}#csUser .editor-wrap,#csUser .user-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:0;border:0;background:none}#csUser [hidden]{display:none!important}#csUser .user-email,#csUser .who{overflow-wrap:anywhere}#csUser .user-role{align-self:flex-start}
+#me{display:none!important}
+html body #csUser select,html body #csUser button{background:var(--card,var(--surface2))!important;color:var(--ink,var(--text))!important;border:1px solid var(--line,var(--border))!important;border-radius:6px;font:inherit;cursor:pointer}
+body.light .csHead,body.light #csTabs{background:#fff;color:#16202b;border-color:#d5dce5}body.light #csTabs a{color:#16202b}body.light #csTabs a.on{background:#eef1f5;border-color:#0891b2}
+body.midnight .csHead,body.midnight #csTabs{background:#08080d;border-color:#262636}
+body.light{--bg:#eef1f5;--panel:#fff;--card:#f4f6f9;--ink:#16202b;--mute:#5a6b7d;--line:#d5dce5;--c:#0891b2;color-scheme:light}body.midnight{--bg:#08080d;--panel:#101018;--card:#181824;--ink:#e8eef4;--mute:#8fa0b3;--line:#262636;--c:#22d3ee}
+body.light .primary{color:#fff}body.light .pic{background:#e3e8ee}
+</style>
+<script>(()=>{const $=s=>document.querySelector(s),mk=(t,p)=>Object.assign(document.createElement(t),p||{}),body=document.body;
+const box=mk('div',{id:'csUser'}),search=$('#themeSelect');
+let theme=search;
+if(!search){theme=mk('select');for(const [v,t] of [['light','☀ Light'],['dark','🌙 Dark'],['midnight','🌑 Midnight']])theme.append(new Option(t,v));
+const apply=n=>{body.classList.remove('light','dark','midnight');body.classList.add(n);theme.value=n};
+let saved;try{saved=localStorage.getItem('clipstage_theme')}catch(e){}apply(['light','dark','midnight'].includes(saved)?saved:'dark');
+theme.onchange=()=>{apply(theme.value);try{localStorage.setItem('clipstage_theme',theme.value)}catch(e){}};
+addEventListener('storage',e=>{if(e.key==='clipstage_theme'&&e.newValue)apply(e.newValue)})}
+theme.removeAttribute('style');theme.setAttribute('aria-label','Theme');box.append(theme);
+if(search){for(const s of ['.editor-wrap','#userBox']){const e=$(s);if(e)box.append(e)}const ed=$('#editorSelect'),w=box.querySelector('.editor-wrap');if(ed&&w){w.append(ed);for(const h of document.querySelectorAll('#csRight h4'))if(h.textContent==='Assign Editor')h.remove()}const v=$('.view-toggle'),r=$('.header-user');if(v&&r)r.append(v)}
+else{const who=mk('span',{className:'who'}),out=mk('button',{type:'button',textContent:'⏻ Log out',hidden:true});box.append(who,out);
+fetch('/auth/me').then(r=>r.ok?r.json():null).then(u=>{if(u&&u.username){who.textContent=u.username+' ('+u.role+')';out.hidden=false}}).catch(()=>{});
+out.onclick=async()=>{await fetch('/auth/logout',{method:'POST',headers:{'x-clipstage-csrf':'1'}}).catch(()=>{});try{for(const k of Object.keys(localStorage))if(k.startsWith('clipstage_token'))localStorage.removeItem(k)}catch(e){}location.href='/'};
+const view=$('#view'),head=$('header');if(view&&head){view.style.marginLeft='auto';head.append(view)}}
+let host=$('#csLeft')||$('.work>aside')||$('#menu');
+if(!host){host=mk('aside',{id:'csSide'});const wrap=mk('div',{id:'csWrap'}),page=mk('div',{id:'csPage'});
+for(const n of [...body.children])if(!n.matches('header.csHead,#csTabs,script,style,.csGrip'))page.append(n);
+wrap.append(host,page);$('#csTabs').after(wrap)}
+host.style.display='flex';host.style.flexDirection='column';host.append(box)})();</script>
 </body></html>

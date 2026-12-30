@@ -3450,6 +3450,7 @@ body{padding-top:12px;padding-right:12px!important;box-sizing:border-box}
 <!-- cs-layout --><style>#side{display:none!important}body{padding-left:0!important}
 #csTabs{display:flex;flex:none;background:#0f1720;border-bottom:1px solid #2a3849}#csTabs a{color:#e8eef4;text-decoration:none;padding:12px 30px;font:14px Inter,system-ui,sans-serif;border-bottom:3px solid transparent}#csTabs a.on{background:#1b2634;border-color:#22d3ee}
 body.dark,body.midnight{--bg:#0f1720;--surface:#161f2b;--surface2:#1b2634;--border:#2a3849;--text:#e8eef4;--text-bright:#fff;--muted:#8fa0b3;--accent:#22d3ee;--accent-dim:rgba(34,211,238,.14);--accent-border:rgba(34,211,238,.5)}
+body.midnight{--bg:#08080d;--surface:#101018;--surface2:#181824;--border:#262636}
 body{display:flex;flex-direction:column;height:100vh;padding:0!important;overflow:hidden}.kbd-hint{display:none!important}.header{margin:0!important;border-radius:0!important;padding:8px 16px!important;flex:none}.header::after{display:none}
 .body{flex:1;min-height:0;display:grid!important;grid-template-columns:var(--csL,200px) minmax(0,1fr) var(--csR,310px);grid-template-rows:minmax(0,1fr);gap:0}
 #csLeft,#csRight{overflow:auto;padding:10px;background:var(--surface);border-right:1px solid var(--border)}#csLeft{grid-area:1/1}#csRight{grid-area:1/3;border:0;border-left:1px solid var(--border);display:flex;flex-direction:column;min-height:0}
@@ -3462,7 +3463,7 @@ body{display:flex;flex-direction:column;height:100vh;padding:0!important;overflo
 #csRight img{width:100%;aspect-ratio:16/9;object-fit:contain;background:#05090f;border-radius:6px}#csRight dl{display:grid;grid-template-columns:70px 1fr;gap:5px;overflow-wrap:anywhere;font-size:12px}#csRight dt{color:var(--muted)}#csRight dd{margin:0}
 #csRight button,#csRight select{width:100%;margin-top:8px;padding:9px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer}#csRight button.main{background:var(--accent);color:#06222a;font-weight:700}
 .results-grid{gap:10px!important}.clip-card{border-radius:8px!important}.clip-card.csCur{outline:2px solid var(--accent)}
-@media(max-width:1000px){.body{grid-template-columns:160px minmax(0,1fr) 230px}}@media(max-width:700px){.body{grid-template-columns:minmax(0,1fr) 190px}#csLeft{display:none}.body>.results-panel{grid-area:1/1}#csRight{grid-area:1/2}}</style>
+@media(max-width:1000px){.body{grid-template-columns:160px minmax(0,1fr) 230px}}@media(max-width:700px){.body{grid-template-columns:140px minmax(0,1fr) 170px}}</style>
 <script>(()=>{const q=s=>document.querySelector(s),id=x=>document.getElementById(x),mk=(t,p)=>Object.assign(document.createElement(t),p||{});
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const header=q(".header"),body=q(".body"),res=id("resultsPanel"),panel=id("filterPanel");if(!header||!body||!res)return;
@@ -3480,9 +3481,9 @@ for(const e of [id("idxScopeWrap"),id("idxScopePanel"),b,id("idxLastWrap")])if(e
 const view=mk("div"),acts=mk("div");const info=mk("details");info.append(mk("summary",{textContent:"Selected Media"}),view);R.append(mk("h4",{textContent:"Assign Editor"}));
 const sel=id("editorSelect");if(sel){R.append(sel);let done=false;const restore=()=>{const v=store("cs_editor");if(!done&&v&&[...sel.options].some(o=>o.value===v)){done=true;if(sel.value!==v){sel.value=v;sel.dispatchEvent(new Event("change",{bubbles:true}))}}};
 new MutationObserver(restore).observe(sel,{childList:true});sel.addEventListener("change",()=>store("cs_editor",sel.value));restore()}
-R.append(acts);const stg=q(".staging-panel");if(stg)R.append(stg);R.append(info);
+const stg=q(".staging-panel");if(stg)R.append(stg);info.querySelector("summary").textContent="Options";info.prepend(info.firstChild,acts,...[id("openFinderBtn"),id("stgSelBar"),q(".staging-footer")].filter(Boolean));R.append(info);
 let cur=null;const empty=()=>{view.replaceChildren(mk("p",{textContent:"Click a clip to see its details."}));stageOnly()};function stageOnly(){const st=mk("button",{type:"button",className:"main",textContent:"Stage selected"});st.onclick=()=>id("stageBtn")?.click();acts.replaceChildren(st)}empty();
-const show=c=>{info.open=true;cur?.classList.remove("csCur");cur=c;c.classList.add("csCur");const img=c.querySelector(".clip-thumb img"),dl=mk("dl"),path=c.dataset.path||"";
+const show=c=>{cur?.classList.remove("csCur");cur=c;c.classList.add("csCur");const img=c.querySelector(".clip-thumb img"),dl=mk("dl"),path=c.dataset.path||"";
 const rows=[["Name",c.querySelector(".clip-name")?.textContent],["Path",path],...[...c.querySelectorAll(".clip-meta-item")].map(m=>[m.querySelector(".clip-meta-icon")?.textContent,m.querySelector(".clip-meta-val")?.textContent])];
 for(const [a,b] of rows)if(b)dl.append(mk("dt",{textContent:a||"Info"}),mk("dd",{textContent:b.trim()}));view.replaceChildren(...(img?[mk("img",{src:img.src,alt:""})]:[]),dl);
 acts.replaceChildren(...[...c.querySelectorAll(".v1-act,.edit-btn")].map(o=>mk("button",{type:"button",textContent:o.textContent.trim()||o.title||"Action",onclick:()=>o.click()})));
@@ -3502,5 +3503,36 @@ h.ondblclick=()=>{root.style.removeProperty(v);try{localStorage.removeItem(key)}
 h.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();set(p.getBoundingClientRect().width+(left?d:-d))}};
 new ResizeObserver(place).observe(p);new ResizeObserver(place).observe(document.body);addEventListener('resize',place)}
 pane('#csLeft','--csL',true,160,340);pane('#csRight','--csR',false,240,460);})();</script>
+<style id="csAccount">#csUser{margin-top:auto;padding-top:12px;border-top:1px solid var(--line,var(--border,#2a3849));display:flex;flex-direction:column;gap:8px;flex:none;font-size:12px}
+#csUser select,#csUser button{width:100%!important;margin:0!important;padding:8px!important}#csUser .editor-wrap,#csUser .user-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:0;border:0;background:none}#csUser [hidden]{display:none!important}#csUser .user-email,#csUser .who{overflow-wrap:anywhere}#csUser .user-role{align-self:flex-start}
+#me{display:none!important}
+html body #csUser select,html body #csUser button{background:var(--card,var(--surface2))!important;color:var(--ink,var(--text))!important;border:1px solid var(--line,var(--border))!important;border-radius:6px;font:inherit;cursor:pointer}
+body.light .csHead,body.light #csTabs{background:#fff;color:#16202b;border-color:#d5dce5}body.light #csTabs a{color:#16202b}body.light #csTabs a.on{background:#eef1f5;border-color:#0891b2}
+body.midnight .csHead,body.midnight #csTabs{background:#08080d;border-color:#262636}
+body:not(.dark):not(.midnight) #csTabs{background:#fff;border-color:#d5dce5}body:not(.dark):not(.midnight) #csTabs a{color:#16202b}body:not(.dark):not(.midnight) #csTabs a.on{background:#eef1f5;border-color:#0891b2}
+body.midnight #csTabs{background:#08080d;border-color:#262636}
+.header-user{margin-left:auto!important}
+</style>
+<script>(()=>{const $=s=>document.querySelector(s),mk=(t,p)=>Object.assign(document.createElement(t),p||{}),body=document.body;
+const box=mk('div',{id:'csUser'}),search=$('#themeSelect');
+let theme=search;
+if(!search){theme=mk('select');for(const [v,t] of [['light','☀ Light'],['dark','🌙 Dark'],['midnight','🌑 Midnight']])theme.append(new Option(t,v));
+const apply=n=>{body.classList.remove('light','dark','midnight');body.classList.add(n);theme.value=n};
+let saved;try{saved=localStorage.getItem('clipstage_theme')}catch(e){}apply(['light','dark','midnight'].includes(saved)?saved:'dark');
+theme.onchange=()=>{apply(theme.value);try{localStorage.setItem('clipstage_theme',theme.value)}catch(e){}};
+addEventListener('storage',e=>{if(e.key==='clipstage_theme'&&e.newValue)apply(e.newValue)})}
+theme.removeAttribute('style');theme.setAttribute('aria-label','Theme');box.append(theme);
+if(search){for(const s of ['.editor-wrap','#userBox']){const e=$(s);if(e)box.append(e)}const ed=$('#editorSelect'),w=box.querySelector('.editor-wrap');if(ed&&w){w.append(ed);for(const h of document.querySelectorAll('#csRight h4'))if(h.textContent==='Assign Editor')h.remove()}const v=$('.view-toggle'),r=$('.header-user');if(v&&r)r.append(v)}
+else{const who=mk('span',{className:'who'}),out=mk('button',{type:'button',textContent:'⏻ Log out',hidden:true});box.append(who,out);
+fetch('/auth/me').then(r=>r.ok?r.json():null).then(u=>{if(u&&u.username){who.textContent=u.username+' ('+u.role+')';out.hidden=false}}).catch(()=>{});
+out.onclick=async()=>{await fetch('/auth/logout',{method:'POST',headers:{'x-clipstage-csrf':'1'}}).catch(()=>{});try{for(const k of Object.keys(localStorage))if(k.startsWith('clipstage_token'))localStorage.removeItem(k)}catch(e){}location.href='/'};
+const view=$('#view'),head=$('header');if(view&&head){view.style.marginLeft='auto';head.append(view)}}
+let host=$('#csLeft')||$('.work>aside')||$('#menu');
+if(!host){host=mk('aside',{id:'csSide'});const wrap=mk('div',{id:'csWrap'}),page=mk('div',{id:'csPage'});
+for(const n of [...body.children])if(!n.matches('header.csHead,#csTabs,script,style,.csGrip'))page.append(n);
+wrap.append(host,page);$('#csTabs').after(wrap)}
+host.style.display='flex';host.style.flexDirection='column';host.append(box)})();</script>
+<style id="csStaging">#csRight{overflow:hidden!important}#csRight>.staging-panel{flex:1 1 0!important;margin:-10px -10px 0!important;border:0!important;border-radius:0!important}#csRight .staging-list{gap:0!important;padding:0!important}
+#csRight>details{margin:0 -10px -10px!important;padding:8px 10px;border-top:1px solid var(--border);max-height:60%;overflow:auto}#csRight details .staging-footer{max-height:none;border:0!important;padding:8px 0 0!important}#csRight details #stgSelBar{flex-wrap:wrap}</style>
 </body>
 </html>

@@ -129,3 +129,50 @@ body>:not(header):not(nav):not(script):not(style):not(.csGrip){margin-left:16px;
 button:not(.node):not(.tile),select,input[type=search],input[type=date],#find{background:#1b2634!important;border-color:#2a3849!important;color:#e8eef4!important}.pill{background:#1b2634!important;border:1px solid #2a3849}
 </style>
 <script>(()=>{document.getElementById("side")?.remove();document.body.insertAdjacentHTML("afterbegin",'<header class="csHead">▷ ClipStage <span>VIZ</span><small>Newsroom Media Management</small></header><nav id="csTabs"><a href="/dashboard" class="on">Dashboard</a><a href="/">Search</a><a href="/archive">Archive</a><a href="/manage">Manage</a><a href="/system">System</a></nav>')})();</script>
+<style id="csAccount">#csUser{margin-top:auto;padding-top:12px;border-top:1px solid var(--line,var(--border,#2a3849));display:flex;flex-direction:column;gap:8px;flex:none;font-size:12px}
+#csUser select,#csUser button{width:100%!important;margin:0!important;padding:8px!important}#csUser .editor-wrap,#csUser .user-box{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:0;border:0;background:none}#csUser [hidden]{display:none!important}#csUser .user-email,#csUser .who{overflow-wrap:anywhere}#csUser .user-role{align-self:flex-start}
+#me{display:none!important}
+html body #csUser select,html body #csUser button{background:var(--card,var(--surface2))!important;color:var(--ink,var(--text))!important;border:1px solid var(--line,var(--border))!important;border-radius:6px;font:inherit;cursor:pointer}
+body.light .csHead,body.light #csTabs{background:#fff;color:#16202b;border-color:#d5dce5}body.light #csTabs a{color:#16202b}body.light #csTabs a.on{background:#eef1f5;border-color:#0891b2}
+body.midnight .csHead,body.midnight #csTabs{background:#08080d;border-color:#262636}
+body.dark,body.light,body.midnight{--bg:#0f1720;--panel:#161f2b;--card:#1b2634;--ink:#e8eef4;--mute:#8fa0b3;--line:#2a3849;--link:#22d3ee}
+body.light{--bg:#eef1f5;--panel:#fff;--card:#f4f6f9;--ink:#16202b;--mute:#5a6b7d;--line:#d5dce5;--c:#0891b2;--link:#0e7490;color-scheme:light}body.midnight{--bg:#08080d;--panel:#101018;--card:#181824;--ink:#e8eef4;--mute:#8fa0b3;--line:#262636;--c:#22d3ee;--link:#22d3ee}
+html body{background:var(--bg)!important;color:var(--ink)!important;padding-bottom:0!important}
+#csWrap{display:grid;grid-template-columns:var(--csL,200px) minmax(0,1fr);align-items:stretch;min-height:calc(100vh - 100px)}#csSide{background:var(--panel);border-right:1px solid var(--line);padding:10px;min-width:0;position:sticky;top:0;height:calc(100vh - 106px);min-height:300px;align-self:start;overflow:auto}#csPage{padding:14px 16px 22px;min-width:0}#csTabs{margin-bottom:0!important}
+html body .glass,html body #cards section,html body .tile{background:var(--panel)!important;border-color:var(--line)!important;color:var(--ink)}
+html body #core{background:var(--card)!important}html body th{background:var(--panel)!important;color:var(--mute)!important}html body th,html body td{border-bottom-color:var(--line)!important}
+html body button:not(.node):not(.tile),html body select,html body input[type=search],html body input[type=date],html body #find,html body .pill{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)!important}
+body a{color:var(--link)}
+</style>
+<script>(()=>{const $=s=>document.querySelector(s),mk=(t,p)=>Object.assign(document.createElement(t),p||{}),body=document.body;
+const box=mk('div',{id:'csUser'}),search=$('#themeSelect');
+let theme=search;
+if(!search){theme=mk('select');for(const [v,t] of [['light','☀ Light'],['dark','🌙 Dark'],['midnight','🌑 Midnight']])theme.append(new Option(t,v));
+const apply=n=>{body.classList.remove('light','dark','midnight');body.classList.add(n);theme.value=n};
+let saved;try{saved=localStorage.getItem('clipstage_theme')}catch(e){}apply(['light','dark','midnight'].includes(saved)?saved:'dark');
+theme.onchange=()=>{apply(theme.value);try{localStorage.setItem('clipstage_theme',theme.value)}catch(e){}};
+addEventListener('storage',e=>{if(e.key==='clipstage_theme'&&e.newValue)apply(e.newValue)})}
+theme.removeAttribute('style');theme.setAttribute('aria-label','Theme');box.append(theme);
+if(search){for(const s of ['.editor-wrap','#userBox']){const e=$(s);if(e)box.append(e)}const ed=$('#editorSelect'),w=box.querySelector('.editor-wrap');if(ed&&w){w.append(ed);for(const h of document.querySelectorAll('#csRight h4'))if(h.textContent==='Assign Editor')h.remove()}const v=$('.view-toggle'),r=$('.header-user');if(v&&r)r.append(v)}
+else{const who=mk('span',{className:'who'}),out=mk('button',{type:'button',textContent:'⏻ Log out',hidden:true});box.append(who,out);
+fetch('/auth/me').then(r=>r.ok?r.json():null).then(u=>{if(u&&u.username){who.textContent=u.username+' ('+u.role+')';out.hidden=false}}).catch(()=>{});
+out.onclick=async()=>{await fetch('/auth/logout',{method:'POST',headers:{'x-clipstage-csrf':'1'}}).catch(()=>{});try{for(const k of Object.keys(localStorage))if(k.startsWith('clipstage_token'))localStorage.removeItem(k)}catch(e){}location.href='/'};
+const view=$('#view'),head=$('header');if(view&&head){view.style.marginLeft='auto';head.append(view)}}
+let host=$('#csLeft')||$('.work>aside')||$('#menu');
+if(!host){host=mk('aside',{id:'csSide'});const wrap=mk('div',{id:'csWrap'}),page=mk('div',{id:'csPage'});
+for(const n of [...body.children])if(!n.matches('header.csHead,#csTabs,script,style,.csGrip'))page.append(n);
+wrap.append(host,page);$('#csTabs').after(wrap)}
+host.style.display='flex';host.style.flexDirection='column';host.append(box)})();</script>
+<style>.csGrip{position:fixed;width:9px;cursor:col-resize;touch-action:none;z-index:25}.csGrip:hover,.csGrip:focus-visible{background:linear-gradient(90deg,transparent 3px,#22d3ee 3px 6px,transparent 6px)}
+</style><script>(()=>{const root=document.documentElement;
+function pane(sel,v,left,min,max){const p=document.querySelector(sel);if(!p)return;const key=v+location.pathname,h=document.createElement('div');
+h.className='csGrip';h.tabIndex=0;h.title='Drag to resize, double-click to reset';h.setAttribute('role','separator');h.setAttribute('aria-label','Resize panel');document.body.append(h);
+const place=()=>{const r=p.getBoundingClientRect();h.style.display=r.width?'block':'none';h.style.left=(left?r.right:r.left)-4+'px';h.style.top=r.top+'px';h.style.height=r.height+'px'};
+const set=w=>{w=Math.round(Math.max(min,Math.min(max,w)));root.style.setProperty(v,w+'px');try{localStorage.setItem(key,w)}catch(e){}place()};
+try{const s=+localStorage.getItem(key);if(s)set(s)}catch(e){}
+h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId)};
+h.onpointermove=e=>{if(h.hasPointerCapture(e.pointerId)){const r=p.getBoundingClientRect();set(left?e.clientX-r.left:r.right-e.clientX)}};
+h.ondblclick=()=>{root.style.removeProperty(v);try{localStorage.removeItem(key)}catch(e){}place()};
+h.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();set(p.getBoundingClientRect().width+(left?d:-d))}};
+new ResizeObserver(place).observe(p);new ResizeObserver(place).observe(document.body);addEventListener('resize',place)}
+pane('#csSide','--csL',true,160,340);})();</script>
