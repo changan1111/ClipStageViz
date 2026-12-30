@@ -2038,6 +2038,8 @@ async function doSearch(q) {
     const vol = document.getElementById('filterVolume').value || [...(window.csVols || [])].join(',');
     let url = `${API}/search?q=${encodeURIComponent(q)}`;
     if (vol) url += `&volume=${encodeURIComponent(vol)}`;
+    const fol = document.getElementById('filterFolder').value;
+    if (fol) url += `&folder=${encodeURIComponent(fol)}`;
     const rank = document.getElementById('rankBy').value;
     if (rank) url += `&sort=${encodeURIComponent(rank)}`;
     const res = await fetch(url);
@@ -3648,6 +3650,7 @@ window.csVols?.clear();for(const n of saved.vols||[])window.csVols?.add(n);
 $('filterVolume').value=window.csVols?.size===1?[...window.csVols][0]:'';window.csSources?.();
 $('rankBy').value=v.rankBy||'';$('searchInput').value=v.searchInput;
 $('filterSizeMin').value=v.filterSizeMin||'';$('filterSizeMax').value=v.filterSizeMax||'';
+if(window.csLoadFolders){await window.csLoadFolders();$('filterFolder').value=v.filterFolder||'';if($('filterFolder').selectedIndex<0)$('filterFolder').value=''}
 await doSearch(v.searchInput);
 let again=!!(v.filterSizeMin||v.filterSizeMax);
 for(const i of ['filterFolder','filterExt']){const e=$(i);if(v[i]&&[...e.options].some(o=>o.value===v[i])){e.value=v[i];again=true}}
@@ -3658,6 +3661,24 @@ let tries=0;const timer=setInterval(()=>{ /* wait until signed in and the volume
 const signedIn=window.clipstageAuthenticated,listed=$('filterVolume')?.options.length>1;
 if(!signedIn||(!listed&&++tries<20))return;
 clearInterval(timer);ready=true;if(!done&&saved?.v?.searchInput&&!$('searchInput').value){done=true;restore()}},150)})();
+</script>
+<script id="cs-folders">/* Folder list = every first-level folder of the ticked volumes, not only those in the results */
+(()=>{const $=i=>document.getElementById(i),sel=$('filterFolder');if(!sel)return;
+const fromResults=window.populateFilterFolders,volumeChanged=window.onVolumeFilterChange,reset=window.resetFilters;
+let server=false,asked=0,pending=null;
+const volumes=()=>$('filterVolume').value||[...(window.csVols||[])].join(',');
+
+const fetchList=async vol=>{const n=++asked;
+try{const r=await fetch(`${API}/facets/folders?volume=${encodeURIComponent(vol)}`);if(!r.ok)return;const {folders}=await r.json();if(n!==asked)return;
+const cur=sel.value;sel.replaceChildren(new Option('All folders',''),...folders.map(f=>new Option(f,f)));sel.value=folders.includes(cur)?cur:'';server=true}catch(e){}};
+const load=()=>{const vol=volumes();if(pending&&pending.vol===vol)return pending.done;const mine=pending={vol};
+mine.done=fetchList(vol).finally(()=>{if(pending===mine)pending=null});return mine.done};
+window.csLoadFolders=load;
+window.populateFilterFolders=hits=>{if(!server)fromResults(hits)};
+window.onVolumeFilterChange=async()=>{await load();volumeChanged()};
+window.resetFilters=()=>{reset();setTimeout(load)};
+sel.onchange=async()=>{const q=$('searchInput').value.trim();if(server&&q)await doSearch(q);applyFilters()};
+let tries=0;const t=setInterval(()=>{if(window.clipstageAuthenticated&&$('filterVolume').options.length>1){clearInterval(t);load()}else if(++tries>400)clearInterval(t)},150)})();
 </script>
 </body>
 </html><style id="cs-scroll">*{scrollbar-width:thin;scrollbar-color:#3a4d66 transparent}*:hover{scrollbar-color:#22a9c4 transparent}
