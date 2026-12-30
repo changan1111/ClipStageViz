@@ -53,15 +53,21 @@ function show(f){cur=f;const p=$("preview"),m=$("meta");m.replaceChildren();if(!
 function bar(){const all=[...picked.values()];$("count").textContent=`Selected (${all.length}) · ${size(all.reduce((s,f)=>s+f.size,0))}`;
  $("tray").replaceChildren(...all.slice(0,60).map(f=>{const c=el("div",{className:"chip"}),x=el("button",{textContent:"×",ariaLabel:"Remove "+base(f),onclick:()=>{picked.delete(key(f));draw()}});c.append(pic(f),el("span",{textContent:base(f)}),x);return c}));
  $("move").disabled=$("move2").disabled=$("clear").disabled=busy||!all.length;$("ren").disabled=busy||all.length!==1}
-async function target(d){tdir=d;$("tpath").textContent=$("tvol").value+" / "+d;$("go").disabled=true;$("dirs").replaceChildren(el("span",{textContent:"Loading…"}));const n=$("tvol").value;
- $("warn").textContent=[...picked.values()].every(f=>f.volume===n)?"The files leave their current folders.":`Each file is copied to ${n}, checked, then removed from the original volume. Large files take a while. Keep this page open.`;
- try{const j=await api(listUrl(n,d));if(tdir!==d||$("tvol").value!==n)return;const up=d?[el("button",{textContent:"⬑ Up",onclick:()=>target(d.split("/").slice(0,-1).join("/"))})]:[];
-  $("dirs").replaceChildren(...up,...j.dirs.map(x=>el("button",{textContent:"📁 "+x,onclick:()=>target(join(d,x))})));$("go").disabled=false}catch(e){$("dirs").textContent=e.message}}
+function choose(d){tdir=d;const n=$("tvol").value,label=n+" / "+d,same=[...picked.values()].every(f=>f.volume===n&&f.file.split("/").slice(0,-1).join("/")===d);
+ $("tpath").textContent="Destination: "+label;$("go").disabled=same;$("go").textContent=same?"Files are already here":"Move to "+label;
+ for(const b of $("dirs").querySelectorAll("button[data-dir]"))b.style.outline=b.dataset.dir===d?"2px solid #22d3ee":""}
+let browsing="";
+async function target(d){browsing=d;const n=$("tvol").value;$("go").disabled=true;$("dirs").replaceChildren(el("span",{textContent:"Loading…"}));
+ $("warn").textContent=[...picked.values()].every(f=>f.volume===n)?"Click a folder to choose it. Use Open to see the folders inside.":`Files from another volume are copied to ${n}, checked, then removed from the original. Keep this page open.`;
+ try{const j=await api(listUrl(n,d));if(browsing!==d||$("tvol").value!==n)return;
+  const line=(path,text,open)=>{const r=el("div",{style:"display:flex;gap:6px"}),b=el("button",{type:"button",textContent:text,style:"flex:1;text-align:left",onclick:()=>choose(path)});b.dataset.dir=path;r.append(b);if(open)r.append(el("button",{type:"button",textContent:"Open ›",onclick:()=>target(path)}));return r};
+  const up=d?[el("button",{type:"button",textContent:"⬑ Up",onclick:()=>target(d.split("/").slice(0,-1).join("/"))})]:[];
+  $("dirs").replaceChildren(...up,line(d,"📂 "+(d||n+" (top folder)")),...j.dirs.map(x=>line(join(d,x),"📁 "+x,true)));choose(d)}catch(e){$("dirs").textContent=e.message}}
 
 $("move").onclick=$("move2").onclick=()=>{$("tvol").value=[...picked.values()][0].volume;$("dlg").showModal();target("")};$("tvol").onchange=()=>target("");$("cancel").onclick=()=>$("dlg").close();
 $("go").onclick=async()=>{$("dlg").close();const all=[...picked.values()],tv=$("tvol").value,td=tdir,failed=[];busy=true;bar();
  for(let i=0;i<all.length;i++){const f=all[i];$("msg").textContent=`Moving ${i+1} of ${all.length}: ${base(f)}`;try{await api("move",{volume:f.volume,file:f.file,to_volume:tv,to_dir:td});picked.delete(key(f))}catch(e){failed.push(base(f)+": "+e.message)}}
- busy=false;show(null);await load();$("msg").textContent=`Moved ${all.length-failed.length} of ${all.length} to ${tv} / ${td}`+(failed.length?"\nNot moved:\n"+failed.join("\n"):"")};
+ busy=false;show(null);await load();$("msg").textContent=`Moved ${all.length-failed.length} of ${all.length} to ${tv} / ${td}`+(failed.length?"\nNot moved:\n"+failed.join("\n"):"");if(failed.length)alert("Not moved:\n"+failed.slice(0,8).join("\n"))};
 $("ren").onclick=async()=>{const f=[...picked.values()][0],old=base(f),dot=old.lastIndexOf("."),name=prompt("New name (extension stays "+old.slice(dot)+")",old.slice(0,dot));if(!name)return;
  try{await api("rename",{volume:f.volume,file:f.file,name:name.trim()+old.slice(dot)});picked.clear();show(null);await load();$("msg").textContent="Renamed"}catch(e){$("msg").textContent=e.message}};
 let typing;$("q").oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>{limit=200;load()},300)};$("sort").onchange=()=>load();$("rescan").onclick=()=>load(true);$("more").onclick=()=>{limit+=200;load()};
