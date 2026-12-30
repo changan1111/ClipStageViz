@@ -176,3 +176,12 @@ h.ondblclick=()=>{root.style.removeProperty(v);try{localStorage.removeItem(key)}
 h.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();set(p.getBoundingClientRect().width+(left?d:-d))}};
 new ResizeObserver(place).observe(p);new ResizeObserver(place).observe(document.body);addEventListener('resize',place)}
 pane('#csSide','--csL',true,160,340);})();</script>
+<style id="csShortcuts">html,html body{height:100%;margin:0}html body{display:flex;flex-direction:column;min-height:0!important;overflow:hidden;padding:0!important}
+#csWrap{flex:1;min-height:0!important;margin:0!important;grid-template-rows:minmax(0,1fr)}#csSide{align-self:stretch!important;position:static!important;height:auto!important;min-height:0!important;overflow:auto}#csPage{overflow:auto;min-height:0}
+#csSide h4{margin:6px 0;font-size:13px}#csNav{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+html body #csNav button{text-align:left;width:100%;margin:0!important;padding:10px!important;border:0!important;border-radius:6px;background:none!important;cursor:pointer}html body #csNav button:hover,html body #csNav button.on{background:var(--card)!important}html body #csNav button.on{box-shadow:inset 3px 0 #22d3ee}</style>
+<script>(()=>{const side=document.getElementById('csSide'),page=document.getElementById('csPage');if(!side||!page)return;
+const nav=document.createElement('div');nav.id='csNav';const head=document.createElement('h4');head.textContent='Dashboard';side.prepend(head,nav);let last='';
+const build=()=>{const hs=[...page.querySelectorAll('h1,h2,h3')].filter(h=>h.offsetParent&&h.textContent.trim()),key=hs.map(h=>h.textContent).join('|');if(key===last)return;last=key;
+nav.replaceChildren(...hs.map(h=>{const b=document.createElement('button');b.type='button';b.textContent=h.textContent.trim();b.onclick=()=>{nav.querySelector('.on')?.classList.remove('on');b.classList.add('on');[...page.querySelectorAll('h1,h2,h3')].find(x=>x.textContent===h.textContent)?.scrollIntoView({behavior:'smooth',block:'start'})};return b}))};
+let t;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(build,200)}).observe(page,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','style']});build()})();</script>
