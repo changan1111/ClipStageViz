@@ -3635,6 +3635,30 @@ box.append(el)}).catch(()=>{})})();</script>
 #csLeft label.csSrc,#csLeft #idxScopePanel label{display:flex;align-items:center;gap:8px;width:auto;margin:0;padding:6px 8px;border-radius:4px;font:12px/1.4 var(--mono,'Space Mono',ui-monospace,monospace)!important;letter-spacing:0;text-transform:none;cursor:pointer}
 #csLeft label.csSrc input,#csLeft #idxScopePanel input{width:14px;height:14px;margin:0!important;flex:none;accent-color:var(--accent)}
 #csLeft label.csSrc:hover{background:var(--accent-dim)}</style>
+<script id="cs-keep-search">/* keep the search, ticked volumes, filters, page and scroll when moving between tabs */
+(()=>{const KEY='cs_last_search',$=i=>document.getElementById(i),IDS=['searchInput','rankBy','filterFolder','filterExt','filterSizeMin','filterSizeMax'];
+let saved=null,ready=false,done=false;try{saved=JSON.parse(sessionStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{if(!ready)return;if(!getStoredSession()){sessionStorage.removeItem(KEY);return}
+const v={};for(const i of IDS)if($(i))v[i]=$(i).value;
+sessionStorage.setItem(KEY,JSON.stringify({v,vols:[...(window.csVols||[])],page:curPage,top:$('resultsPanel')?.scrollTop||0}))}catch(e){}};
+addEventListener('pagehide',save);
+document.addEventListener('click',e=>{if(e.target.closest('a[href]'))save()},true);
+const restore=async()=>{const v=saved.v;
+window.csVols?.clear();for(const n of saved.vols||[])window.csVols?.add(n);
+$('filterVolume').value=window.csVols?.size===1?[...window.csVols][0]:'';window.csSources?.();
+$('rankBy').value=v.rankBy||'';$('searchInput').value=v.searchInput;
+$('filterSizeMin').value=v.filterSizeMin||'';$('filterSizeMax').value=v.filterSizeMax||'';
+await doSearch(v.searchInput);
+let again=!!(v.filterSizeMin||v.filterSizeMax);
+for(const i of ['filterFolder','filterExt']){const e=$(i);if(v[i]&&[...e.options].some(o=>o.value===v[i])){e.value=v[i];again=true}}
+if(again)applyFilters();
+if(saved.page>1&&saved.page<=Math.ceil(lastHits.length/pageSize))goPage(saved.page);
+setTimeout(()=>{$('resultsPanel').scrollTop=saved.top||0},200)};
+let tries=0;const timer=setInterval(()=>{ /* wait until signed in and the volume list has loaded */
+const signedIn=window.clipstageAuthenticated,listed=$('filterVolume')?.options.length>1;
+if(!signedIn||(!listed&&++tries<20))return;
+clearInterval(timer);ready=true;if(!done&&saved?.v?.searchInput&&!$('searchInput').value){done=true;restore()}},150)})();
+</script>
 </body>
 </html><style id="cs-scroll">*{scrollbar-width:thin;scrollbar-color:#3a4d66 transparent}*:hover{scrollbar-color:#22a9c4 transparent}
 @supports not (scrollbar-width:thin){::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#3a4d66;border-radius:8px}::-webkit-scrollbar-track{background:transparent}}</style>
