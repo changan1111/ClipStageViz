@@ -388,7 +388,11 @@ class SqliteBackend:
             where.append("d.rid IN (SELECT rowid FROM tri WHERE tri MATCH ?)")
             params.append(" AND ".join('"' + t.replace('"', '""') + '"' for t in long))
         for col, val in (("volume", volume), ("folder", folder), ("ext", ext.upper() if ext else "")):
-            if val:
+            if val and col == "volume" and "," in val:          # several ticked volumes
+                many = [v for v in val.split(",") if v][:50]
+                where.append(f"d.volume IN ({','.join('?' * len(many))})")
+                params += many
+            elif val:
                 if len(val) > 200:
                     raise ValueError("Invalid filter value")
                 where.append(f"d.{col} = ?")

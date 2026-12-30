@@ -2035,7 +2035,7 @@ async function doSearch(q) {
   try {
     // Pre-scope by the currently selected volume (if any) — cheaper scan
     // server-side, on top of the Typesense candidate-narrowing it already does.
-    const vol = document.getElementById('filterVolume').value;
+    const vol = document.getElementById('filterVolume').value || [...(window.csVols || [])].join(',');
     let url = `${API}/search?q=${encodeURIComponent(q)}`;
     if (vol) url += `&volume=${encodeURIComponent(vol)}`;
     const rank = document.getElementById('rankBy').value;
@@ -2812,6 +2812,7 @@ function applyFilters() {
   if (!originalHits.length) return;
   let filtered = originalHits.filter(c => {
     if (activeFilters.volume  && c.volume !== activeFilters.volume) return false;
+    if (!activeFilters.volume && window.csVols?.size && !window.csVols.has(c.volume)) return false;
     if (activeFilters.folder  && c.folder !== activeFilters.folder) return false;
     const ext = (c.filename || '').split('.').pop().toUpperCase();
     if (activeFilters.ext && ext !== activeFilters.ext) return false;
@@ -2823,6 +2824,7 @@ function applyFilters() {
   renderClips(filtered, true);
 }
 function resetFilters() {
+  window.csVols?.clear(); setTimeout(() => window.csSources?.());
   document.getElementById('filterVolume').value  = '';
   document.getElementById('filterFolder').value  = '';
   document.getElementById('filterExt').value     = '';
@@ -3475,8 +3477,12 @@ const right=q(".header-user")||header;for(const e of [id("me"),id("userBox")])if
 const L=mk("aside",{id:"csLeft"}),R=mk("aside",{id:"csRight"});body.append(L,R);
 const top=mk("div",{id:"csTop"}),w=q(".search-wrap");for(const e of [w,panel])if(e)top.append(e);res.prepend(top);id("searchInput")?.focus();
 const src=mk("div"),idx=mk("div");L.append(mk("h4",{textContent:"Sources (Volume)"}),src,idx);const vf=id("filterVolume");
-const sources=()=>{if(!vf)return;src.replaceChildren(...[...vf.options].map(o=>{const b=mk("button",{type:"button",className:"csSrc"+(o.value===vf.value?" on":""),textContent:o.text});b.onclick=()=>{vf.value=o.value;vf.dispatchEvent(new Event("change",{bubbles:true}));sources()};return b}))};
-if(vf){new MutationObserver(sources).observe(vf,{childList:true});vf.addEventListener("change",sources);sources()}
+window.csVols=new Set;const sources=()=>{if(!vf)return;if(vf.value){window.csVols.clear();window.csVols.add(vf.value)}
+src.replaceChildren(...[...vf.options].map(o=>{const all=!o.value,onNow=all?!window.csVols.size:window.csVols.has(o.value);
+const row=mk("label",{className:"csSrc"+(onNow?" on":"")}),tick=mk("input",{type:"checkbox",checked:onNow});tick.style.marginRight="8px";
+tick.onchange=()=>{if(all)window.csVols.clear();else tick.checked?window.csVols.add(o.value):window.csVols.delete(o.value);
+vf.value=window.csVols.size===1?[...window.csVols][0]:"";sources();onVolumeFilterChange()};row.append(tick,o.text);return row}))};window.csSources=sources;
+if(vf){new MutationObserver(sources).observe(vf,{childList:true});vf.addEventListener("change",()=>{if(!vf.value)window.csVols.clear();sources()});sources()}
 idx.append(mk("h4",{textContent:"Index Management"}));const place=()=>{const b=id("indexerBtn"),admin=!!b&&b.style.display!=="none";idx.hidden=!admin;
 for(const e of [id("idxScopeWrap"),id("idxScopePanel"),b,id("idxLastWrap")])if(e&&e.parentElement!==idx)idx.append(e);const p=id("idxScopePanel");if(admin&&(!p||!p.childElementCount))id("idxScope")?.click()};place();setInterval(place,1500);
 const view=mk("div"),acts=mk("div");const info=mk("details");info.append(mk("summary",{textContent:"Selected Media"}),view);R.append(mk("h4",{textContent:"Assign Editor"}));
