@@ -1,0 +1,10 @@
+# Changes
+
+Copy the folders over your ClipStage folder (back it up first), restart the API, press Ctrl+F5.
+
+- backend/archive_preview.py: Blaze errors named, re-login, each story read once, calls logged to blaze.log.
+- backend/archive_ops.py: three-stage Blaze endpoints, matched files only, progress logging, file manager hooked in.
+- backend/archive_files.py (new): list all files, move, rename, thumbnails, preview.
+- frontend/archive.html: manual file manager. The Blaze approval screen is no longer on this page.
+- frontend/index.html: Search in the same layout (top tabs, Sources, Selected Media, staging tray).
+- frontend/dashboard.html, manage.html, system.html: same top tabs; content unchanged.

@@ -119,15 +119,13 @@ function orbit(now){if(!hold&&!still.matches&&last)turn+=(now-last)/120000*2*Mat
 requestAnimationFrame(orbit);
 load().catch(()=>$('sub').textContent='Could not load');
 </script>
-<script src="/static/userbox.js"></script>
-<style id="cs-menu">
-#side{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:113px!important;margin:0;padding:10px 0!important;border:0!important;border-radius:0!important;background:#0d1b3e!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;z-index:30;overflow:auto}
-#side>a{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;width:100%!important;height:74px!important;border-radius:0!important;color:#aab6e8;background:none;box-shadow:none;text-decoration:none;font:600 13px system-ui,sans-serif}
-#side>a svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#side>a:hover{color:#fff;background:#16295c}#side>a[aria-current=page]{color:#fff;background:#16295c!important;box-shadow:inset -5px 0 #1769ff!important}
-#side>.fold{margin-top:auto;flex:0 0 auto;background:none!important;border:0!important;color:#aab6e8;font-size:18px;cursor:pointer}
-body{padding-left:129px!important}body.slim{padding-left:80px!important}body.slim #side{width:64px!important}body.slim #side>a{height:54px!important}body.slim #side>a span{display:none}
-</style><script>(()=>{let n=document.getElementById("side");if(!n){n=document.createElement("nav");n.id="side";n.setAttribute("aria-label","Main menu");document.body.append(n)}
-n.innerHTML='<a href="/" title="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a><a href="/dashboard" title="Dashboard" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a><a href="/archive" title="Archive"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a><a href="/manage" title="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a><a href="/#index" title="Index"><svg viewBox="0 0 24 24"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Index</span></a><a href="/system" title="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a><a href="/#help" title="Help"><svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 100-20 10 10 0 000 20zM9.5 9a2.5 2.5 0 113.5 2.3c-.7.4-1 .9-1 1.7M12 17h0"/></svg><span>Help</span></a>';const f=document.createElement("button");f.className="fold";f.textContent="⇔";f.title="Show or hide names";n.append(f);
-const S=v=>{try{if(v===undefined)return localStorage.getItem("cs_slim");localStorage.setItem("cs_slim",v)}catch(e){}};
-document.body.classList.toggle("slim",S()==="1");f.onclick=()=>S(document.body.classList.toggle("slim")?"1":"")})();</script>
+<style id="csTheme">#side{display:none!important}
+.csHead{display:flex;flex:none;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid #2a3849;font:700 19px Inter,system-ui,sans-serif;color:#e8eef4;background:#0f1720}.csHead span{color:#22d3ee;margin-left:-12px}.csHead small{font-weight:400;font-size:14px;color:#8fa0b3}
+#csTabs{display:flex;flex:none;background:#0f1720;border-bottom:1px solid #2a3849;overflow-x:auto}#csTabs a{color:#e8eef4;text-decoration:none;padding:12px 30px;font:14px Inter,system-ui,sans-serif;border-bottom:3px solid transparent}#csTabs a.on{background:#1b2634;border-color:#22d3ee}
+html{background:#0f1720}body{margin:0!important;padding:0 0 22px!important;background:#0f1720!important;color:#e8eef4!important;color-scheme:dark;font-family:Inter,system-ui,sans-serif}
+body>:not(header):not(nav):not(script):not(style):not(.csGrip){margin-left:16px;margin-right:16px}#csTabs{margin-bottom:14px}
+.glass,#cards section,.tile{background:#161f2b!important;border:1px solid #2a3849!important;border-radius:8px!important;backdrop-filter:none!important;box-shadow:none}
+#core{background:#1b2634!important;border-color:#22d3ee!important}th{background:#161f2b!important;color:#8fa0b3!important}th,td{border-bottom-color:#2a3849!important}
+button:not(.node):not(.tile),select,input[type=search],input[type=date],#find{background:#1b2634!important;border-color:#2a3849!important;color:#e8eef4!important}.pill{background:#1b2634!important;border:1px solid #2a3849}
+</style>
+<script>(()=>{document.getElementById("side")?.remove();document.body.insertAdjacentHTML("afterbegin",'<header class="csHead">▷ ClipStage <span>VIZ</span><small>Newsroom Media Management</small></header><nav id="csTabs"><a href="/dashboard" class="on">Dashboard</a><a href="/">Search</a><a href="/archive">Archive</a><a href="/manage">Manage</a><a href="/system">System</a></nav>')})();</script>

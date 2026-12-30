@@ -466,3 +466,6 @@ def progress(who: Who = Depends(get_who)):
             "failed": b.get("failed", 0), "total_gb": round(b["total"] / 1e9, 2),
             "done_gb": round(min(b.get("done", 0) + current, b["total"]) / 1e9, 2),
             "seconds_left": round(left / speed) if speed and n else None}
+
+import archive_files  # manual file manager
+router.include_router(archive_files.router)

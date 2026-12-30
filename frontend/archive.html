@@ -1,181 +1,81 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ClipStage Archive</title>
-<style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Archive · ClipStage VIZ</title><style>
+:root{--bg:#0f1720;--panel:#161f2b;--card:#1b2634;--ink:#e8eef4;--mute:#8fa0b3;--line:#2a3849;--c:#22d3ee}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:13px Inter,system-ui,sans-serif;color-scheme:dark}
+header{display:flex;align-items:center;gap:18px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:19px;font-weight:700}header span{color:var(--c)}header small{color:var(--mute);font-weight:400}
+nav{display:flex;border-bottom:1px solid var(--line)}nav a{color:var(--ink);text-decoration:none;padding:12px 30px;font-size:14px;border-bottom:3px solid transparent}nav a.on{background:var(--card);border-color:var(--c)}
+.work{flex:1;display:grid;grid-template-columns:var(--csL,200px) minmax(0,1fr) var(--csR,300px);min-height:0}aside,.right,section{overflow:auto;padding:10px}aside,.right{background:var(--panel)}aside{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
+h4{margin:12px 0 6px;font-size:13px}.src{display:flex;gap:8px;align-items:center;padding:7px;border-radius:6px;cursor:pointer}.src b{flex:1}.src.on,.src:hover{background:var(--card)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 11px}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}input[type=checkbox]{accent-color:var(--c);width:15px;height:15px}.primary{background:var(--c);border-color:var(--c);color:#06222a;font-weight:700}
+.tools{display:flex;gap:8px;flex-wrap:wrap}#q{flex:1;min-width:160px}#msg{margin:8px 0;white-space:pre-line}
+#items{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}#items.list{grid-template-columns:1fr;gap:3px}
+.item{position:relative;background:var(--card);border:2px solid var(--line);border-radius:8px;cursor:pointer;overflow:hidden}.item.sel{border-color:var(--c)}.item input{position:absolute;top:6px;left:6px}.item div.t{padding:6px 8px;overflow-wrap:anywhere}.item small{color:var(--mute);display:block}
+.pic{width:100%;aspect-ratio:16/9;object-fit:contain;background:#05090f;display:grid;place-items:center;font-size:28px}
+.list .item{display:flex;align-items:center}.list .item input{position:static;margin:0 8px}.list .pic{width:80px;flex:none;font-size:18px}
+dl{display:grid;grid-template-columns:80px 1fr;gap:6px;overflow-wrap:anywhere}dt{color:var(--mute)}dd{margin:0}.right button{width:100%;margin-top:8px;padding:10px}
+footer{border-top:1px solid var(--line);background:var(--panel);padding:8px 14px}#tray{display:flex;gap:8px;overflow-x:auto;min-height:46px;align-items:center}
+.chip{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px;white-space:nowrap}.chip img{width:64px;aspect-ratio:16/9;object-fit:cover}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);width:min(520px,92vw)}dialog::backdrop{background:rgba(0,0,0,.6)}#dirs{max-height:40vh;overflow:auto;display:flex;flex-direction:column;gap:4px;margin:10px 0}#dirs button{text-align:left}.row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+@media(max-width:900px){.work{grid-template-columns:150px 1fr}.right{display:none}}</style></head><body>
+<header>▷ ClipStage <span style="margin-left:-12px">VIZ</span><small>Newsroom Media Management</small></header>
+<nav><a href="/dashboard">Dashboard</a><a href="/">Search</a><a href="/archive" class="on">Archive</a><a href="/manage">Manage</a><a href="/system">System</a></nav>
+<div class="work"><aside><h4>Sources (Volume)</h4><div id="sources"></div><h4>Media</h4><div id="kinds"></div></aside>
+<section><div class="tools"><input id="q" type="search" placeholder="Search file or folder name…" aria-label="Search"><select id="sort" aria-label="Sort"><option value="name">Name</option><option value="time">Newest first</option></select><button id="view"></button><button id="all">Select shown</button><button id="rescan">⟳ Rescan</button></div>
+<div id="msg" role="status"></div><div id="items"></div><button id="more" hidden>Show more</button></section>
+<div class="right"><h4>Selected Media</h4><div id="preview"></div><dl id="meta"></dl><button class="primary" id="move">✂ Move to…</button><button id="ren">✎ Rename</button></div></div>
+<footer><div class="tools" style="align-items:center"><b id="count" style="flex:1">Selected (0)</b><button id="move2">✂ Move to…</button><button id="clear">Clear</button></div><div id="tray"></div></footer>
+<dialog id="dlg"><h3>Move to</h3><select id="tvol" aria-label="Destination volume"></select><p id="tpath"></p><div id="dirs"></div><p id="warn"></p><div class="row"><button id="cancel">Cancel</button><button class="primary" id="go">Move here</button></div></dialog>
+<script>
+const $=i=>document.getElementById(i),el=(t,p)=>Object.assign(document.createElement(t),p||{});
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+let vols=[],on=new Set,kind="",limit=200,data={files:[],total:0,state:{}},picked=new Map,cur=null,tdir="",busy=false,asked=0,timer;
+async function api(path,body){const r=await fetch("/api/archive/fm/"+path,body&&{method:"POST",headers:{"Content-Type":"application/json","x-clipstage-csrf":"1"},body:JSON.stringify(body)}),t=await r.text();let j;try{j=JSON.parse(t)}catch(e){throw new Error(`HTTP ${r.status}: ${t.slice(0,120)}`)}if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"HTTP "+r.status);return j}
+const join=(a,b)=>a?a+"/"+b:b,listUrl=(v,d)=>"list?"+new URLSearchParams({volume:v,dir:d}),size=n=>n>1e9?(n/1e9).toFixed(2)+" GB":(n/1e6).toFixed(1)+" MB";
 
-*{box-sizing:border-box}body{margin:0;padding:22px 22px 22px 104px;color:#e8edff;font:14px/1.45 system-ui,sans-serif;background:radial-gradient(900px 600px at 30% 20%,#15307a,transparent),radial-gradient(800px 600px at 100% 100%,#3a1470,transparent),#050818;background-attachment:fixed;min-height:100vh}
-h1{margin:0 0 16px;font-size:24px}h2{margin:0 0 12px;font-size:16px}
-.glass{background:rgba(20,30,75,.55);border:1px solid rgba(120,160,255,.25);border-radius:20px;padding:18px;backdrop-filter:blur(12px)}
-#side{position:fixed;left:12px;top:12px;bottom:12px;width:80px;z-index:30;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 0;border-radius:26px;background:linear-gradient(170deg,#101a44,#070b1f 60%,#1c1046);border:1px solid rgba(110,150,255,.35);box-shadow:0 14px 40px rgba(20,30,90,.35)}
-#side a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:64px;height:62px;border-radius:18px;background:none;color:#aab6e8;font:600 11px system-ui,sans-serif;text-decoration:none;transition:background .2s,color .2s,box-shadow .2s}
-#side svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#side a:hover{background:rgba(120,140,255,.16);color:#fff}
-#side a[aria-current=page]{color:#fff;background:linear-gradient(135deg,#2f7bff,#8b4dff);box-shadow:0 0 22px rgba(110,100,255,.75)}
-section{margin-bottom:16px}.scroll{overflow:auto;max-height:420px}table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(120,160,255,.18);vertical-align:top}th{position:sticky;top:0;background:#131f52;font-size:12px;color:#a9b8ee}
-tbody tr:hover{background:rgba(120,140,255,.1)}td{overflow-wrap:anywhere}.count{color:#a9b8ee;font-weight:400}a{color:#9cc4ff}
-button,select,input[type=search],input[type=date]{font:inherit;color:#fff;background:#18245a;border:1px solid rgba(120,160,255,.4);border-radius:10px;padding:6px 12px;margin:8px 6px 0 0}button{cursor:pointer}button:hover{background:linear-gradient(135deg,#2f7bff,#8b4dff)}button.danger{border-color:#ff6b81}
-.pill{display:inline-block;padding:1px 9px;border-radius:9px;background:#22306e;margin:0 8px 6px 0}.warn{background:#7a5200}.bad{background:#8a1f36}
-</style><style>/* same colours as Manage */
-:root{color-scheme:light dark;--bg:#edf0ec;--card:#fff;--ink:#16202b;--mute:#5c6b6c;--line:#d7ddd4;--link:#14589c}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1420;--card:#121f2d;--ink:#e4ebf0;--mute:#8ea2ae;--line:#223141;--link:#8fc4ff}}
-body{background:var(--bg);color:var(--ink)}
-.glass{background:var(--card);border:1px solid var(--line);backdrop-filter:none}
-th{background:var(--card);color:var(--mute)}th,td{border-bottom-color:var(--line)}.count{color:var(--mute)}a{color:var(--link)}
-button,select,input[type=search],input[type=date]{color:var(--ink);background:var(--card);border:1px solid var(--line)}
-button:hover{background:var(--bg)}button.danger{border-color:#b23a2e}
-tbody tr:hover{background:var(--bg)}
-.pill{background:var(--card);border:1px solid var(--line)}.warn{background:#f3e3c9;color:#5b3a0d}.bad{background:#f6e1de;color:#7a1f16}
-</style><style>body{--bg:#f3f5f9;--card:#fff;--ink:#16202b;--mute:#5b6b7f;--line:#d7dde6;--link:#1d5fd1;color-scheme:light}
-body.dark,body.midnight{--bg:#0b1420;--card:#121f2d;--ink:#e4ebf0;--mute:#8ea2ae;--line:#223141;--link:#8fc4ff;color-scheme:dark}
-#top{display:flex;justify-content:space-between;align-items:center;padding:10px 18px}#top button{margin:0}.glass{box-shadow:0 6px 20px rgba(20,30,90,.08)}
-#side .fold{margin-top:auto;background:none;border:0;color:#aab6e8;font-size:18px;cursor:pointer}
-body.slim #side{width:52px}body.slim #side a{width:44px;height:44px}body.slim #side span{display:none}body.slim{padding-left:76px}</style></head><body>
-<nav id="side" aria-label="Main menu">
-<a href="/" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a>
-<a href="/dashboard" aria-label="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a>
-<a href="/archive" aria-label="Archive" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a>
-<a href="/manage" aria-label="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a>
-<a href="/system" aria-label="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a>
-</nav>
-<header class="glass" id="top"><div><b>CLIP STAGE VIZ</b><br><small>Search · Manage · Edit</small></div><button id="theme">Light / Dark</button></header>
+const key=f=>f.volume+"|"+f.file,base=f=>f.file.split("/").pop(),url=(e,f)=>"/api/archive/fm/"+e+"?"+new URLSearchParams({volume:f.volume,file:f.file});
+function pic(f){const i=el("img",{className:"pic",loading:"lazy",alt:"",src:url("thumb",f)});i.onerror=()=>i.replaceWith(el("div",{className:"pic",textContent:"🎞"}));return i}
+async function load(rescan){clearTimeout(timer);const n=++asked;try{const j=await api("all?"+new URLSearchParams({pick:[...on].join(","),q:$("q").value,kind,sort:$("sort").value,limit,rescan:rescan?1:0}));if(n!==asked)return;data=j;
+ const s=[...on].map(v=>[v,j.state[v]]),run=s.filter(([,x])=>x&&!x.done);
+ if(!busy)$("msg").textContent=[!on.size?"Tick a volume on the left to see its files.":`Results: ${j.total.toLocaleString()} files`,...run.map(([v,x])=>`Reading ${v}… ${x.count.toLocaleString()} found so far`),...s.filter(([,x])=>x?.error).map(([v,x])=>v+": "+x.error),j.note].filter(Boolean).join("\n");
+ if(run.length)timer=setTimeout(load,2500);sources();draw()}catch(e){$("msg").textContent=e.message}}
+function sources(){$("sources").replaceChildren(...vols.map(v=>{const l=el("label",{className:"src"+(on.has(v)?" on":"")}),c=el("input",{type:"checkbox",checked:on.has(v)}),x=data.state[v];
+ c.onchange=()=>{c.checked?on.add(v):on.delete(v);store("fm_vols",[...on].join(","));limit=200;sources();load()};l.append(c,el("b",{textContent:v}),el("span",{textContent:x?x.count.toLocaleString():""}));return l}));
+ $("kinds").replaceChildren(...[["","All Media"],["video","Video"],["audio","Audio"],["image","Images"]].map(([k,t])=>{const d=el("button",{className:"src"+(k===kind?" on":""),textContent:t,style:"width:100%;border:0"});d.onclick=()=>{kind=k;limit=200;sources();load()};return d}))}
+function draw(){const list=store("fm_list")==="1";$("items").className=list?"list":"";$("view").textContent=list?"▦ Thumbnails":"☰ List";
+ $("items").replaceChildren(...data.files.map(f=>{const k=key(f),c=el("div",{className:"item"+(picked.has(k)?" sel":""),tabIndex:0}),t=el("input",{type:"checkbox",checked:picked.has(k),ariaLabel:"Select "+base(f)}),txt=el("div",{className:"t"});
+  txt.append(el("b",{textContent:base(f)}),el("small",{textContent:`${f.volume} / ${f.file.slice(0,-base(f).length)} · ${size(f.size)}`}));
+  t.onclick=e=>e.stopPropagation();t.onchange=()=>{t.checked?picked.set(k,f):picked.delete(k);show(f);c.classList.toggle("sel",t.checked)};c.onclick=()=>t.click();c.onkeydown=e=>{if(e.key==="Enter")t.click()};c.append(pic(f),t,txt);return c}));
+ $("more").hidden=data.total<=data.files.length||limit>=2000;bar()}
+function show(f){cur=f;const p=$("preview"),m=$("meta");m.replaceChildren();if(!f){p.replaceChildren(el("div",{className:"pic",textContent:"No file selected"}));bar();return}
+ const ext=base(f).split(".").pop().toLowerCase();if(["mp4","mov","wav","mp3"].includes(ext)){const v=el("video",{className:"pic",controls:true,preload:"metadata",src:url("media",f),poster:url("thumb",f)});p.replaceChildren(v)}else p.replaceChildren(pic(f));
+ for(const [a,b] of [["Name",base(f)],["Volume",f.volume],["Folder",f.file.slice(0,-base(f).length)||"/"],["Type",ext.toUpperCase()],["Size",size(f.size)],["Modified",new Date(f.time*1000).toLocaleString()]])m.append(el("dt",{textContent:a}),el("dd",{textContent:b}));bar()}
+function bar(){const all=[...picked.values()];$("count").textContent=`Selected (${all.length}) · ${size(all.reduce((s,f)=>s+f.size,0))}`;
+ $("tray").replaceChildren(...all.slice(0,60).map(f=>{const c=el("div",{className:"chip"}),x=el("button",{textContent:"×",ariaLabel:"Remove "+base(f),onclick:()=>{picked.delete(key(f));draw()}});c.append(pic(f),el("span",{textContent:base(f)}),x);return c}));
+ $("move").disabled=$("move2").disabled=$("clear").disabled=busy||!all.length;$("ren").disabled=busy||all.length!==1}
+async function target(d){tdir=d;$("tpath").textContent=$("tvol").value+" / "+d;$("go").disabled=true;$("dirs").replaceChildren(el("span",{textContent:"Loading…"}));const n=$("tvol").value;
+ $("warn").textContent=[...picked.values()].every(f=>f.volume===n)?"The files leave their current folders.":`Each file is copied to ${n}, checked, then removed from the original volume. Large files take a while. Keep this page open.`;
+ try{const j=await api(listUrl(n,d));if(tdir!==d||$("tvol").value!==n)return;const up=d?[el("button",{textContent:"⬑ Up",onclick:()=>target(d.split("/").slice(0,-1).join("/"))})]:[];
+  $("dirs").replaceChildren(...up,...j.dirs.map(x=>el("button",{textContent:"📁 "+x,onclick:()=>target(join(d,x))})));$("go").disabled=false}catch(e){$("dirs").textContent=e.message}}
 
-<h1>Archive</h1>
-<section class="glass" id="prog" hidden aria-live="polite"><h2 id="ptitle"></h2><p id="pstep"></p><progress id="pfile" max="100"></progress><p id="pall"></p><progress id="ptot"></progress></section>
-<style>#prog progress{width:100%;height:14px}
-table.grid,table.grid thead,table.grid tr{display:block}table.grid thead th:not(:first-child){display:none}
-table.grid tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-table.grid tbody tr{border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card)}
-table.grid td{display:block;border:0;padding:2px 0;text-align:left;overflow-wrap:anywhere;white-space:normal}
-table.grid td[data-label]:not([data-label=""])::before{content:attr(data-label) ": ";opacity:.6}
-table.grid .thumb,table.grid td>div{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;color:#fff;border-radius:8px;margin-bottom:6px;cursor:pointer}</style>
-<p class="tabs"><a href="#files" id="t1">Files</a> <a href="#summary" id="t2">Daily summary</a></p><div id="files">
-<div id="disks"></div>
-<p><input type="search" id="q" placeholder="Search file or story" aria-label="Search files"> <label>Date <input type="date" id="day"></label> <label>Rows per page <select id="per"><option>100<option selected>500<option>1000<option value="100000">All</select></label></p>
-<p><button id="st1">1. Read Blaze</button> <button id="st2">2. Read PLAYOUT</button> <button id="st3">3. Match and show</button> <button id="retry">Retry all failed copies</button> <button id="view">Thumbnail view</button> <a href="/api/archive/report.csv">Download audit for Excel</a></p><p id="msg" role="status"></p><p id="s1"></p><p id="s2"></p><p id="s3"></p>
-<section class="glass"><h2>Aired: to archive <span class="count" id="arcn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Type<th>Saves as<th>Status</thead><tbody id="arc"></tbody></table></div><button id="ok">Approve and archive</button><button id="merge2">Merge ticked</button></section>
-<section class="glass"><h2>Aired (DEL): to delete, HOD approval <span class="count" id="deln"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Aired<th>Size<th>Status</thead><tbody id="del"></tbody></table></div><button class="danger" data-j="approve" data-t="del">Approve delete</button><button data-j="reject" data-t="del">Reject and archive</button></section>
-<section class="glass"><h2>Other PLAYOUT files <span class="count" id="othn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Story<th>Size<th>Why it is here</thead><tbody id="oth"></tbody></table></div><select id="mtype" aria-label="Type"><option>FILE<option>FILE_ANI<option>FILE_RAW</select><button id="manual">Archive by hand</button><button id="merge">Merge ticked</button></section>
-<section class="glass"><h2>INGEST raw footage <button id="allIng">Load all INGEST files (slow)</button> <span class="count" id="ingn"></span></h2><div class="scroll"><table><thead><tr><th><th>File<th>Size<th>Status</thead><tbody id="ing"></tbody></table></div><button data-r="raw">Copy raw to EDIT</button><button data-r="editdone">Edit done</button><button class="danger" data-j="approve" data-t="ing">Approve delete</button><button data-j="reject" data-t="ing">Reject</button></section>
-<section class="glass"><h2>Audit trail <span class="count" id="logn"></span></h2><input type="search" id="find" placeholder="Search file, user or action" aria-label="Search audit"><div class="scroll"><table><thead><tr><th>Time<th>User<th>Action<th>File<th>Saved as</thead><tbody id="log"></tbody></table></div></section>
-</div>
-<div id="summary" hidden><p><label>Day <input type="date" id="sday"></label> <button id="sdl">Download summary</button></p><p id="smsg" role="status"></p><div id="scards"></div></div>
-<style>.tabs a{display:inline-block;padding:6px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none}.tabs a[aria-current]{background:#2f5fd0;color:#fff}
-#scards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}#scards section{margin:0;padding:14px 16px}#scards dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:0}#scards dd{margin:0;text-align:right;overflow-wrap:anywhere}</style>
-<script>
-const $=i=>document.getElementById(i);let S;const types={};
-const el=(t,v)=>{const e=document.createElement(t);if(v!=null)e.append(v);return e};
-const base=p=>p.split(/[\\/]/).pop();
-const sel={},page={},data={},cellsOf={};
-const ticked=t=>(data[t]||[]).filter(x=>sel[t].has(x.file));
-async function api(path,body){const r=await fetch("/api/archive/"+path,body&&{method:"POST",headers:{"Content-Type":"application/json","x-clipstage-csrf":"1"},body:JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.detail);return j}
-function fill(id,items,cells){data[id]=items;cellsOf[id]=cells;sel[id]??=new Set;page[id]??=0;
- for(const f of sel[id])if(!items.some(x=>x.file===f))sel[id].delete(f);draw(id)}
-let grid=false;try{grid=!!localStorage.getItem("archiveGrid")}catch(e){}
-function showView(){for(const id of ["arc","del","oth","ing"])$(id).closest("table").classList.toggle("grid",grid);$("view").textContent=grid?"List view":"Thumbnail view"}
-function draw(id){const q=$("q").value.toLowerCase(),d=$("day").value;
- const found=data[id].filter(x=>(x.file+" "+x.story).toLowerCase().includes(q)&&(!d||(x.aired?new Date(x.aired).toLocaleDateString("en-CA"):x.modified)===d));
- const per=+$("per").value,pages=Math.max(1,Math.ceil(found.length/per));page[id]=Math.min(page[id],pages-1);const shown=found.slice(page[id]*per,(page[id]+1)*per),S_=sel[id];
- const count=()=>$(id+"n").textContent=`(${found.length}${S_.size?`, ${S_.size} selected`:""})`;count();
- const body=$(id),table=body.closest("table");
- const box=(on,label,change)=>{const b=el("input");b.type="checkbox";b.checked=on;b.setAttribute("aria-label",label);b.onchange=()=>change(b.checked);return b};
- table.tHead.rows[0].cells[0].replaceChildren(box(shown.length>0&&shown.every(x=>S_.has(x.file)),"Select this page",v=>{for(const x of shown)v?S_.add(x.file):S_.delete(x.file);draw(id)}));
- body.replaceChildren(...shown.map(x=>{const tr=el("tr");tr.append(el("td",box(S_.has(x.file),"Select "+x.file,v=>{v?S_.add(x.file):S_.delete(x.file);count()})),...cellsOf[id](x).map(c=>el("td",c)));const pb=el("button","▶");pb.className="play";pb.title="Play preview";pb.setAttribute("aria-label","Play "+x.file);pb.onclick=()=>playFile(id==="ing"?"INGEST":"PLAYOUT",x.file);tr.cells[1].prepend(pb);const heads=table.tHead.rows[0].cells;[...tr.cells].forEach((c,i)=>c.dataset.label=i>1&&heads[i]?heads[i].textContent:"");
- if(grid){const img=el("img");img.loading="lazy";img.alt="";img.className="thumb";img.onerror=()=>img.replaceWith(el("div","No preview"));img.onclick=pb.onclick;img.src=`/api/archive/thumb?area=${id==="ing"?"INGEST":"PLAYOUT"}&file=${encodeURIComponent(x.file)}`;tr.cells[1].prepend(img)}return tr}));
- if(!shown.length){const td=el("td","Nothing here.");td.colSpan=8;const tr=el("tr");tr.append(td);body.append(tr)}
- let nav=$(id+"p");if(!nav){nav=el("div");nav.id=id+"p";table.parentNode.after(nav)}
- const btn=(t,step,off)=>{const b=el("button",t);b.disabled=off;b.onclick=()=>{page[id]+=step;draw(id)};return b};
- nav.replaceChildren(...pages>1?[btn("Previous",-1,!page[id])," Page "+(page[id]+1)+" of "+pages+" ",btn("Next",1,page[id]===pages-1)]:[])}
-const when=a=>a?new Date(a).toLocaleString("en-GB",{dateStyle:"medium",timeStyle:"short"}):"";
-const status=x=>x.status==="waiting"?(x.due>S.today?"Edit done, due "+x.due:"Waiting for HOD"):x.status==="pending"?"Waiting for approval":x.status==="queued"&&S.window?"Approved, copies during "+S.window:x.status+(x.note?": "+x.note:"");
-const size=x=>x.gb<1?(x.gb*1000).toFixed(1)+" MB":x.gb.toFixed(1)+" GB";
-const open=x=>["pending","queued","failed"].includes(x.status);
-function typeBox(x,out){const s=el("select");s.setAttribute("aria-label","Type");for(const t of ["FILE","FILE_ANI","FILE_RAW"])s.append(el("option",t));s.value=types[x.file]||"FILE";
- const show=()=>out.textContent=x.name.replace(/^FILE_/,s.value+"_");s.onchange=()=>{types[x.file]=s.value;show()};show();return s}
-function audit(){const q=$("find").value.toLowerCase(),r=S.log.filter(l=>Object.values(l).join(" ").toLowerCase().includes(q));$("logn").textContent=`(${r.length})`;
- $("log").replaceChildren(...r.map(l=>{const tr=el("tr");for(const v of [l.at,l.who,l.action,base(l.src),base(l.dst)])tr.append(el("td",v));tr.cells[3].title=l.src;tr.cells[4].title=l.dst;return tr}))}
-async function load(all){S=await api(all?"state?ingest=1":"state");
- $("disks").replaceChildren(...S.disks.map(d=>{const s=el("span",`${d.name} ${d.percent}% full`);s.className="pill"+(d.warn>=90?" bad":d.warn?" warn":"");return s}));
- const P=S.playout,arc=P.filter(x=>x.kind==="archive"&&open(x)),del=P.filter(x=>x.kind==="delete"&&open(x));
- fill("arc",arc,x=>{const out=el("span");return[x.file,x.story,when(x.aired),size(x),typeBox(x,out),out,status(x)]});
- fill("del",del,x=>[x.file,x.story,when(x.aired),size(x),status(x)]);
- fill("oth",P.filter(x=>!arc.includes(x)&&!del.includes(x)),x=>[x.file,x.story,size(x),x.status==="done"?"Copied to EDIT, original kept":x.why||"Not read from Blaze yet"]);
- fill("ing",S.ingest,x=>[x.file,size(x),x.status?(x.status==="done"?(x.kind==="copy"?"Copied to EDIT":"Done"):status(x)):"Editing not marked done"]);
- audit()}
-async function go(f){$("msg").textContent="";try{await f();await load()}catch(e){$("msg").textContent=e.message}}
-$("find").oninput=audit;
-$("retry").onclick=()=>go(()=>api("act",{action:"retry"}));
-$("per").onchange=()=>{for(const id in data){page[id]=0;draw(id)}};
-$("q").oninput=$("day").onchange=()=>{for(const id in data){page[id]=0;sel[id].clear();draw(id)}};
-async function runStage(n){const out=$("s"+n),bs=[1,2,3].map(i=>$("st"+i)),t0=Date.now();bs.forEach(b=>b.disabled=true);$("msg").textContent="";
- for(let i=n;i<=3;i++)$("s"+i).textContent="";
- let live="",done=false;const tick=()=>{const bar=document.createElement("progress");bar.setAttribute("aria-label",`Stage ${n} running`);out.replaceChildren(`Stage ${n}: working… ${live}${Math.round((Date.now()-t0)/1000)}s `,...n===2?[out.querySelector("progress")||bar]:[]);
-  if(n===2)api("stage-progress").then(p=>{if(!done&&p.files!=null)live=`${p.files} clips found in ${p.folders} folders, `}).catch(()=>{})};tick();const timer=setInterval(tick,1000);
- try{const j=await api("stage/"+n,{});done=true;clearInterval(timer);out.textContent=`Stage ${n}: ${j.text}`;if(n===3){$("msg").textContent="Loading the tables…";await load();$("msg").textContent=""}}
- catch(e){done=true;clearInterval(timer);$("msg").textContent=e.message;if(out.textContent.includes("working"))out.textContent=`Stage ${n}: failed`}
- finally{bs.forEach(b=>b.disabled=false)}}
-for(const n of [1,2,3])$("st"+n).onclick=()=>runStage(n);
-$("view").onclick=()=>{grid=!grid;try{localStorage.setItem("archiveGrid",grid?"1":"")}catch(e){}showView();if(S)for(const id of ["arc","del","oth","ing"])draw(id)};showView();
-$("allIng").onclick=async()=>{const b=$("allIng");b.disabled=true;$("msg").textContent="Loading all INGEST files, this takes several minutes…";try{await load(true);$("msg").textContent=""}catch(e){$("msg").textContent=e.message}finally{b.disabled=false}};
-$("ok").onclick=()=>go(async()=>{const by={};const r=ticked("arc");if(!r.length||!confirm(`Archive ${r.length} file(s)?`))return;for(const x of r)(by[types[x.file]||"FILE"]??=[]).push(x.id);for(const t in by)await api("act",{action:"approve",type:t,ids:by[t]})});
-for(const b of document.querySelectorAll("[data-j]"))b.onclick=()=>go(()=>{const r=ticked(b.dataset.t).filter(x=>x.id);if(!r.length||!confirm(`${b.textContent}:\n${r.length+" file(s)\n"+r.slice(0,20).map(x=>x.file).join("\n")}`))return;return api("act",{action:b.dataset.j,ids:r.map(x=>x.id)})});
-for(const b of document.querySelectorAll("[data-r]"))b.onclick=()=>go(()=>api("act",{action:b.dataset.r,files:ticked("ing").map(x=>x.file)}));
-$("manual").onclick=()=>go(()=>{const f=ticked("oth").map(x=>x.file);if(!f.length)return;const story=prompt("Story name (empty keeps each file name)");if(story!=null)return api("act",{action:"manual",type:$("mtype").value,story,files:f})});
-const merge=t=>go(()=>{const f=ticked(t).map(x=>x.file),n=prompt("Joined in file-time order:\n"+f.join("\n")+"\n\nSave merged file as:");if(n)return api("merge",{files:f,name:n})});
-$("merge").onclick=()=>merge("oth");$("merge2").onclick=()=>merge("arc");
-go(async()=>{});setInterval(()=>{if(S&&[...S.playout,...S.ingest].some(x=>x.status==="queued"))load().catch(e=>$("msg").textContent=e.message)},15000);
-</script><script src="/static/userbox.js"></script>
-<dialog id="pv"><p id="pvt"></p><video id="vid" controls autoplay playsinline></video><p><button id="pvs">From start</button><button id="pve">Last 15 seconds</button><button id="pvx">Close</button></p></dialog>
-<style>#pv{width:min(680px,92vw);border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#vid{width:100%;background:#000}td .play{margin:0 8px 0 0;padding:1px 9px}</style>
-<script>
-let now=null;
-function playFile(area,file,part="start"){now=[area,file];$("pvt").textContent=file;$("vid").src=`/api/archive/play?area=${area}&file=${encodeURIComponent(file)}&part=${part}`;if(!$("pv").open)$("pv").showModal()}
-function stopPlay(){$("vid").removeAttribute("src");$("vid").load()}
-$("vid").onerror=()=>{if($("vid").getAttribute("src"))$("pvt").textContent="Could not play "+now[1]+". Check FFmpeg, or close other previews."};
-$("pvs").onclick=()=>playFile(...now,"start");$("pve").onclick=()=>playFile(...now,"end");
-$("pvx").onclick=()=>$("pv").close();$("pv").onclose=stopPlay;
-</script>
-<script>
-let sum;
-const mk=(t,v)=>{const e=document.createElement(t);if(v!=null)e.textContent=v;return e};
-const cardsOf=s=>({"Done":s.done,"Pending now":s.pending,...Object.fromEntries(Object.entries(s.users).map(([u,v])=>["By "+u,v])),...(s.failed.length?{"Failed files":Object.fromEntries(s.failed.map(f=>[f.file,f.why]))}:{})});
-async function summaryLoad(){try{const r=await fetch("/api/archive/summary?date="+document.getElementById("sday").value),j=await r.json();if(!r.ok)throw Error(j.detail);sum=j;document.getElementById("sday").value=j.date;
- document.getElementById("scards").replaceChildren(...Object.entries(cardsOf(j)).map(([t,o])=>{const c=mk("section");c.className="glass";const d=mk("dl");for(const[k,v]of Object.entries(o))d.append(mk("dt",k),mk("dd",v));c.append(mk("h2",t),d);return c}));
- document.getElementById("smsg").textContent=""}catch(e){document.getElementById("smsg").textContent=e.message}}
-function tab(){const on=location.hash==="#summary";document.getElementById("files").hidden=on;document.getElementById("summary").hidden=!on;
- for(const[id,v]of [["t1",!on],["t2",on]])v?document.getElementById(id).setAttribute("aria-current","page"):document.getElementById(id).removeAttribute("aria-current");if(on)summaryLoad()}
-document.getElementById("sday").onchange=summaryLoad;addEventListener("hashchange",tab);
-document.getElementById("sdl").onclick=()=>{if(!sum)return;const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replaceAll('"','""')+'"'};
- const rows=[["Date","Section","Item","Value"]];for(const[t,o]of Object.entries(cardsOf(sum)))for(const[k,v]of Object.entries(o))rows.push([sum.date,t,k,v]);
- const a=mk("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"}));a.download=`archive-summary-${sum.date}.csv`;a.click();URL.revokeObjectURL(a.href)};
-tab();
-</script>
-<script>
-let wasActive=false;
-async function progressLoad(){let delay=5000;try{const r=await fetch("/api/archive/progress"),p=await r.json();if(!r.ok)throw 0;const g=i=>document.getElementById(i);
- g("prog").hidden=!(p.active||p.finished);
- if(p.active){delay=1500;g("ptitle").textContent=p.waiting?"Waiting for the night window":`Copying ${Math.min(p.finished+1,p.files)} of ${p.files}: ${p.file||"starting"}`;
-  g("pstep").textContent=p.step?`Step ${p.number} of 3: ${p.step}, ${p.percent}%`:"";g("pfile").value=p.percent;
-  const t=p.seconds_left==null?"":p.seconds_left<90?`, about ${p.seconds_left} seconds left`:`, about ${Math.round(p.seconds_left/60)} min left`;
-  g("pall").textContent=`Overall: ${p.done_gb} of ${p.total_gb} GB${t}. Waiting: ${Math.max(p.files-p.finished-1,0)} file(s).`}
- else if(p.finished){g("ptitle").textContent=`Finished ${p.finished} file(s), ${p.failed} failed`;g("pstep").textContent="";g("pfile").value=100;g("pall").textContent=`${p.total_gb} GB processed.`}
- if(p.active||p.finished){g("ptot").max=p.total_gb||1;g("ptot").value=p.done_gb}
- if(wasActive&&!p.active)load().catch(()=>{});wasActive=!!p.active}catch(e){}
- setTimeout(progressLoad,delay)}
-progressLoad();
-</script>
-<script>(()=>{const side=document.getElementById("side");const F=()=>{try{return localStorage}catch(e){return{getItem:()=>null,setItem(){}}}};
-const fold=document.createElement("button");fold.className="fold";fold.textContent="⇔";fold.title="Collapse menu";side.append(fold);
-if(F().getItem("cs_slim"))document.body.classList.add("slim");
-fold.onclick=()=>F().setItem("cs_slim",document.body.classList.toggle("slim")?"1":"");
-document.body.classList.add(F().getItem("clipstage_theme")||"light");
-document.getElementById("theme").onclick=()=>{const d=document.body.classList.contains("light");document.body.classList.remove("light","dark","midnight");document.body.classList.add(d?"dark":"light");F().setItem("clipstage_theme",d?"dark":"light")}})();</script><style id="cs-menu">
-#side{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:113px!important;margin:0;padding:10px 0!important;border:0!important;border-radius:0!important;background:#0d1b3e!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;z-index:30;overflow:auto}
-#side>a{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;width:100%!important;height:74px!important;border-radius:0!important;color:#aab6e8;background:none;box-shadow:none;text-decoration:none;font:600 13px system-ui,sans-serif}
-#side>a svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#side>a:hover{color:#fff;background:#16295c}#side>a[aria-current=page]{color:#fff;background:#16295c!important;box-shadow:inset -5px 0 #1769ff!important}
-#side>.fold{margin-top:auto;flex:0 0 auto;background:none!important;border:0!important;color:#aab6e8;font-size:18px;cursor:pointer}
-body{padding-left:129px!important}body.slim{padding-left:80px!important}body.slim #side{width:64px!important}body.slim #side>a{height:54px!important}body.slim #side>a span{display:none}
-</style><script>(()=>{let n=document.getElementById("side");if(!n){n=document.createElement("nav");n.id="side";n.setAttribute("aria-label","Main menu");document.body.append(n)}
-n.innerHTML='<a href="/" title="Search"><svg viewBox="0 0 24 24"><path d="M11 19a8 8 0 100-16 8 8 0 000 16zM21 21l-4.3-4.3"/></svg><span>Search</span></a><a href="/dashboard" title="Dashboard"><svg viewBox="0 0 24 24"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Dashboard</span></a><a href="/archive" title="Archive" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/></svg><span>Archive</span></a><a href="/manage" title="Manage"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M16 4v4M8 10v4M18 16v4"/></svg><span>Manage</span></a><a href="/#index" title="Index"><svg viewBox="0 0 24 24"><path d="M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><span>Index</span></a><a href="/system" title="System"><svg viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg><span>System</span></a><a href="/#help" title="Help"><svg viewBox="0 0 24 24"><path d="M12 22a10 10 0 100-20 10 10 0 000 20zM9.5 9a2.5 2.5 0 113.5 2.3c-.7.4-1 .9-1 1.7M12 17h0"/></svg><span>Help</span></a>';const f=document.createElement("button");f.className="fold";f.textContent="⇔";f.title="Show or hide names";n.append(f);
-const S=v=>{try{if(v===undefined)return localStorage.getItem("cs_slim");localStorage.setItem("cs_slim",v)}catch(e){}};
-document.body.classList.toggle("slim",S()==="1");f.onclick=()=>S(document.body.classList.toggle("slim")?"1":"")})();</script>
+$("move").onclick=$("move2").onclick=()=>{$("tvol").value=[...picked.values()][0].volume;$("dlg").showModal();target("")};$("tvol").onchange=()=>target("");$("cancel").onclick=()=>$("dlg").close();
+$("go").onclick=async()=>{$("dlg").close();const all=[...picked.values()],tv=$("tvol").value,td=tdir,failed=[];busy=true;bar();
+ for(let i=0;i<all.length;i++){const f=all[i];$("msg").textContent=`Moving ${i+1} of ${all.length}: ${base(f)}`;try{await api("move",{volume:f.volume,file:f.file,to_volume:tv,to_dir:td});picked.delete(key(f))}catch(e){failed.push(base(f)+": "+e.message)}}
+ busy=false;show(null);await load();$("msg").textContent=`Moved ${all.length-failed.length} of ${all.length} to ${tv} / ${td}`+(failed.length?"\nNot moved:\n"+failed.join("\n"):"")};
+$("ren").onclick=async()=>{const f=[...picked.values()][0],old=base(f),dot=old.lastIndexOf("."),name=prompt("New name (extension stays "+old.slice(dot)+")",old.slice(0,dot));if(!name)return;
+ try{await api("rename",{volume:f.volume,file:f.file,name:name.trim()+old.slice(dot)});picked.clear();show(null);await load();$("msg").textContent="Renamed"}catch(e){$("msg").textContent=e.message}};
+let typing;$("q").oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>{limit=200;load()},300)};$("sort").onchange=()=>load();$("rescan").onclick=()=>load(true);$("more").onclick=()=>{limit+=200;load()};
+$("view").onclick=()=>{store("fm_list",store("fm_list")==="1"?"":"1");draw()};$("clear").onclick=()=>{picked.clear();show(null);draw()};$("all").onclick=()=>{data.files.forEach(f=>picked.set(key(f),f));draw()};
+(async()=>{try{vols=(await api("list")).volumes;$("tvol").replaceChildren(...vols.map(x=>el("option",{textContent:x})));on=new Set((store("fm_vols")||"").split(",").filter(v=>vols.includes(v)));sources();show(null);load()}catch(e){$("msg").textContent=e.message}})();
+</script><style>.csGrip{position:fixed;width:9px;cursor:col-resize;touch-action:none;z-index:25}.csGrip:hover,.csGrip:focus-visible{background:linear-gradient(90deg,transparent 3px,#22d3ee 3px 6px,transparent 6px)}
+</style><script>(()=>{const root=document.documentElement;
+function pane(sel,v,left,min,max){const p=document.querySelector(sel);if(!p)return;const key=v+location.pathname,h=document.createElement('div');
+h.className='csGrip';h.tabIndex=0;h.title='Drag to resize, double-click to reset';h.setAttribute('role','separator');h.setAttribute('aria-label','Resize panel');document.body.append(h);
+const place=()=>{const r=p.getBoundingClientRect();h.style.display=r.width?'block':'none';h.style.left=(left?r.right:r.left)-4+'px';h.style.top=r.top+'px';h.style.height=r.height+'px'};
+const set=w=>{w=Math.round(Math.max(min,Math.min(max,w)));root.style.setProperty(v,w+'px');try{localStorage.setItem(key,w)}catch(e){}place()};
+try{const s=+localStorage.getItem(key);if(s)set(s)}catch(e){}
+h.onpointerdown=e=>{e.preventDefault();h.setPointerCapture(e.pointerId)};
+h.onpointermove=e=>{if(h.hasPointerCapture(e.pointerId)){const r=p.getBoundingClientRect();set(left?e.clientX-r.left:r.right-e.clientX)}};
+h.ondblclick=()=>{root.style.removeProperty(v);try{localStorage.removeItem(key)}catch(e){}place()};
+h.onkeydown=e=>{const d={ArrowLeft:-20,ArrowRight:20}[e.key];if(d){e.preventDefault();e.stopPropagation();set(p.getBoundingClientRect().width+(left?d:-d))}};
+new ResizeObserver(place).observe(p);new ResizeObserver(place).observe(document.body);addEventListener('resize',place)}
+pane('.work>aside','--csL',true,160,340);pane('.work>.right','--csR',false,240,460);})();</script>
 </body></html>
