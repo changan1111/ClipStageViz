@@ -1,5 +1,5 @@
 """Manual file manager for the Archive page: browse a volume, move and rename files. Never overwrites."""
-import datetime as dt, errno, hashlib, os, re, shutil, subprocess, threading, time
+import datetime as dt, errno, hashlib, os, re, shutil, sqlite3, subprocess, threading, time
 from pathlib import Path
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -97,6 +97,7 @@ def move(body: dict = Body(...), who: Who = Depends(get_who)):
         if folder == src.parent: raise HTTPException(409, "The file is already in that folder")
         change(who, "move", src, folder / src.name)
         reindex(body["volume"], body["file"], body["to_volume"], folder / src.name)
+        follow(body["volume"], body["file"], body["to_volume"], folder / src.name)
     return {"ok": True}
 
 @router.post("/rename")
@@ -110,6 +111,7 @@ def rename(body: dict = Body(...), who: Who = Depends(get_who)):
         if Path(name).suffix.lower() != src.suffix.lower(): raise HTTPException(422, f"Keep the {src.suffix} extension")
         change(who, "rename", src, src.with_name(name))
         reindex(body["volume"], body["file"], body["volume"], src.with_name(name))
+        follow(body["volume"], body["file"], body["volume"], src.with_name(name))
     return {"ok": True}
 
 @router.get("/thumb")
@@ -151,29 +153,153 @@ def reindex(volume, rel, to_volume, target):
     new = INDEX.get(to_volume)
     if new: new["files"] = new["files"] + [entry(target.relative_to(inside(to_volume)).as_posix())]
 
+TYPES = ("HL", "TAG", "DIST", "BREATH")
+
+def parse(rel):
+    """(yyyy-mm-dd, story type) read from the folder and file names."""
+    name = rel.rsplit("/", 1)[-1].rsplit(".", 1)[0].upper()
+    m = re.search(r"(?:^|/)(\d{2})-(\d{2})-(\d{4})(?=/)", rel) or re.match(r"(\d{2})(\d{2})(\d{4}|\d{2})(?!\d)", name)
+    date = ""
+    if m:
+        try: date = dt.date(int(m[3]) + (2000 if len(m[3]) == 2 else 0), int(m[2]), int(m[1])).isoformat()
+        except ValueError: pass
+    words = re.split(r"[^A-Z]+", name)
+    return date, next((w for w in words if w in TYPES), "Other")
+
 @router.get("/all")
-def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "name", limit: int = 200,
+def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "new", limit: int = 90, offset: int = 0,
+               folder: str = "", start: str = "", end: str = "", story: str = "",
                rescan: int = 0, who: Who = Depends(get_who)):
     chosen = [v for v in pick.split(",") if v in volumes()]
     for v in chosen:
         if v not in INDEX or (rescan and INDEX[v]["done"]):
             INDEX[v] = {"files": [], "done": False, "error": ""}
             threading.Thread(target=scan, args=(v, INDEX[v]), daemon=True).start()
-    ext = {"video": {".mxf", ".mov", ".mp4"}, "audio": {".wav", ".mp3"}, "image": {".jpg", ".jpeg", ".png"}}.get(kind)
-    words = q.casefold().split()
-    hits = sorted((name, rel, v) for v in chosen for name, rel in list(INDEX[v]["files"])
-                  if all(w in rel.casefold() for w in words) and (not ext or os.path.splitext(name)[1] in ext))
-    def row(v, rel):
-        try: s = os.stat(os.path.join(inside(v), rel)); return {"volume": v, "file": rel, "size": s.st_size, "time": s.st_mtime}
-        except (OSError, HTTPException): return {"volume": v, "file": rel, "size": 0, "time": 0}
-    limit, note = max(1, min(limit, 2000)), ""
-    if sort == "time" and len(hits) <= 3000:
-        rows = sorted((row(v, rel) for _, rel, v in hits), key=lambda r: -r["time"])[:limit]
-    else:
-        if sort == "time": note = "Newest first needs 3,000 files or fewer: search to narrow the list. Sorted by name."
-        rows = [row(v, rel) for _, rel, v in hits[:limit]]
+    words, hits, tree = q.casefold().split(), [], {}
+    for v in chosen:
+        for name, rel in list(INDEX[v]["files"]):
+            if kind and not name.endswith("." + kind): continue
+            if not all(w in rel.casefold() for w in words): continue
+            d, st = parse(rel)
+            parts = rel.split("/")[:-1]
+            for i in range(len(parts)):
+                key = v + "/" + "/".join(parts[:i + 1]); tree[key] = tree.get(key, 0) + 1
+            if folder and not f"{v}/{rel}".startswith(folder + "/"): continue
+            if (start and d < start) or (end and (not d or d > end)): continue
+            hits.append((d, st, name, rel, v))
+    stories = {}
+    for h in hits: stories[h[1]] = stories.get(h[1], 0) + 1
+    hits = [h for h in hits if not story or h[1] == story]
+    hits.sort(key=lambda h: h[2])
+    if sort != "name": hits.sort(key=lambda h: h[0], reverse=sort == "new")
+    limit, offset = max(1, min(limit, 500)), max(0, offset)
+    def row(h):
+        d, st, _, rel, v = h
+        try: s = os.stat(os.path.join(inside(v), rel)); size, t = s.st_size, s.st_mtime
+        except (OSError, HTTPException): size, t = 0, 0
+        return {"volume": v, "file": rel, "size": size, "time": t, "date": d, "story": st}
     return {"state": {v: {"count": len(x["files"]), "done": x["done"], "error": x["error"]} for v, x in INDEX.items()},
-            "total": len(hits), "files": rows, "note": note}
+            "total": len(hits), "files": [row(h) for h in hits[offset:offset + limit]], "tree": tree,
+            "stories": stories}
+
+@router.get("/info")
+def info(volume: str, file: str, who: Who = Depends(get_who)):
+    src, exe = inside(volume, file), FFMPEG or shutil.which("ffmpeg")
+    if not src.is_file() or not exe: raise HTTPException(404, "No details")
+    try: return {"duration": duration(exe, src)}
+    except (OSError, subprocess.TimeoutExpired): raise HTTPException(404, "No details")
+
+PREVIEW = threading.Lock()
+
+def proxy(src):
+    """Browser-playable copy (first 5 minutes) kept in THUMB_DIR; the original is only read."""
+    exe = FFMPEG or shutil.which("ffmpeg")
+    if not exe: raise HTTPException(404, "FFmpeg not found")
+    folder = Path(THUMB_DIR) / "preview"; folder.mkdir(parents=True, exist_ok=True)
+    out = folder / (hashlib.sha1(f"{src}|{src.stat().st_mtime}".encode()).hexdigest() + ".mp4")
+    with PREVIEW:
+        if not out.is_file():
+            for old in folder.glob("*.mp4"):
+                if time.time() - old.stat().st_mtime > 7 * 86400: old.unlink(missing_ok=True)
+            tmp = out.with_suffix(".part.mp4")
+            try:
+                r = subprocess.run([exe, "-v", "error", "-nostdin", "-i", str(src), "-t", "300", "-map", "0:v:0", "-map", "0:a:0?",
+                    "-vf", "yadif,scale=640:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-ac", "2", "-movflags", "+faststart", "-y", str(tmp)], capture_output=True, timeout=600)
+                if r.returncode == 0: os.replace(tmp, out)
+            except (OSError, subprocess.TimeoutExpired): pass
+            finally: tmp.unlink(missing_ok=True)
+        if not out.is_file(): raise HTTPException(404, "Could not make a preview")
+    return out
+
+FIELDS = ("description", "tags", "reporter", "location")
+META_DB = Path(os.getenv("CLIPSTAGE_ARCHIVE_META") or Path(__file__).resolve().parent.parent / "archive_meta.db")
+
+def db(sql, args=()):
+    con = sqlite3.connect(META_DB, timeout=10)
+    try:
+        with con:
+            con.execute(f"CREATE TABLE IF NOT EXISTS meta(volume, file, {', '.join(FIELDS)}, PRIMARY KEY(volume, file))")
+            return con.execute(sql, args).fetchall()
+    finally: con.close()
+
+def follow(volume, file, to_volume, target):
+    """Keep the details with a file that was renamed or moved."""
+    db("UPDATE OR REPLACE meta SET volume=?, file=? WHERE volume=? AND file=?",
+       (to_volume, target.relative_to(inside(to_volume)).as_posix(), volume, file))
+
+@router.get("/meta")
+def get_meta(volume: str, file: str, who: Who = Depends(get_who)):
+    rows = db(f"SELECT {', '.join(FIELDS)} FROM meta WHERE volume=? AND file=?", (volume, file))
+    return dict(zip(FIELDS, rows[0] if rows else [""] * len(FIELDS)))
+
+@router.post("/meta")
+def set_meta(body: dict = Body(...), who: Who = Depends(get_who)):
+    allowed(who)
+    volume, file = body.get("volume", ""), body.get("file", "")
+    if not inside(volume, file).is_file(): raise HTTPException(404, "File not found")
+    db("REPLACE INTO meta VALUES(?,?,?,?,?,?)", (volume, file, *(str(body.get(k, ""))[:2000] for k in FIELDS)))
+    return {"ok": True}
+
+@router.post("/copy")
+def copy(body: dict = Body(...), who: Who = Depends(get_who)):
+    allowed(who)
+    with LOCK:
+        src = source(body.get("volume", ""), body.get("file", ""))
+        folder = inside(body.get("to_volume", ""), body.get("to_dir", ""))
+        if not folder.is_dir(): raise HTTPException(404, "Destination folder not found")
+        target = folder / src.name
+        free_new(target)
+        part = folder / f".{src.name}.part"
+        try:
+            with open(src, "rb") as a, open(part, "xb") as b:
+                shutil.copyfileobj(a, b, 8 << 20); b.flush(); os.fsync(b.fileno())
+            if digest(part) != digest(src): raise HTTPException(500, "Copy did not match the original")
+            free_new(target); os.rename(part, target)
+        except OSError as e: raise HTTPException(500, f"Copy failed: {e.strerror or e}")
+        finally: part.unlink(missing_ok=True)
+        ap.log(f"FILE copy {who.email}: {src} -> {target}")
+        new = INDEX.get(body["to_volume"])
+        if new: new["files"] = new["files"] + [entry(target.relative_to(inside(body["to_volume"])).as_posix())]
+    return {"ok": True}
+
+def free_new(target):
+    if any(o.name.casefold() == target.name.casefold() for o in target.parent.iterdir()):
+        raise HTTPException(409, f"{target.name} already exists there; nothing was changed")
+
+@router.post("/trash")
+def trash(body: dict = Body(...), who: Who = Depends(get_who)):
+    """Moves into a hidden folder on the same volume. Nothing is deleted."""
+    allowed(who)
+    volume, file = body.get("volume", ""), body.get("file", "")
+    with LOCK:
+        src = source(volume, file)
+        folder = inside(volume) / ".clipstage_trash" / dt.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f") / Path(file).parent
+        folder.mkdir(parents=True, exist_ok=True)
+        change(who, "trash", src, folder / src.name)
+        old = INDEX.get(volume)
+        if old: old["files"] = [x for x in old["files"] if x[1] != file]
+    return {"ok": True}
 
 FRAMES = 12
 
@@ -210,5 +336,7 @@ def scrub(volume: str, file: str, who: Who = Depends(get_who)):
 @router.get("/media")
 def media(volume: str, file: str, who: Who = Depends(get_who)):
     src = inside(volume, file)
-    if not src.is_file() or src.suffix.lower() not in {".mp4", ".mov", ".wav", ".mp3"}: raise HTTPException(404, "No browser preview")
-    return FileResponse(str(src))
+    if not src.is_file(): raise HTTPException(404, "File not found")
+    if src.suffix.lower() in {".mp4", ".wav", ".mp3"}: return FileResponse(str(src))
+    if src.suffix.lower() in {".mxf", ".mov"}: return FileResponse(str(proxy(src)), media_type="video/mp4")
+    raise HTTPException(404, "No browser preview")
