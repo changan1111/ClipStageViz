@@ -75,28 +75,29 @@ async function show(f){cur=f;const p=$("preview");for(const i of ["play","copy",
 $("play").onclick=()=>{const f=cur;if(!f||/\.(jpe?g|png)$/i.test(f.file))return;const v=el("video",{className:"pic",controls:true,autoplay:true,src:url("media",f),poster:url("thumb",f)});v.onerror=()=>{if(cur===f)$("msg").textContent="Could not play this file"};$("preview").replaceChildren(v);$("msg").textContent=/\.(mxf|mov)$/i.test(f.file)?"Preparing preview. A long clip can take a minute.":"";v.onplaying=()=>$("msg").textContent=""};
 $("copy").onclick=async()=>{const t=cur.volume+"/"+cur.file;try{await navigator.clipboard.writeText(t);$("msg").textContent="Path copied"}catch(e){prompt("Copy the path",t)}};
 $("locate").onclick=()=>{const d=cur.file.split("/").slice(0,-1).join("/");on.add(cur.volume);$("q").value="";story="";go(d?cur.volume+"/"+d:"")};
-function bar(){const all=[...picked.values()];$("foot").hidden=!all.length;$("count").textContent=`Selected (${all.length}) · ${size(all.reduce((s,f)=>s+f.size,0))}`;
+const acting=()=>picked.size?[...picked.values()]:cur?[cur]:[];
+function bar(){const all=[...picked.values()],act=acting();$("foot").hidden=!all.length;$("count").textContent=`Selected (${all.length}) · ${size(all.reduce((s,f)=>s+f.size,0))}`;
  $("tray").replaceChildren(...all.slice(0,60).map(f=>{const c=el("div",{className:"chip"}),x=el("button",{textContent:"×",ariaLabel:"Remove "+base(f),onclick:()=>{picked.delete(key(f));draw()}});c.append(el("span",{textContent:base(f)}),x);return c}));
- $("move").disabled=$("move2").disabled=$("clear").disabled=busy||!all.length;$("ren").disabled=busy||all.length!==1;$("cp").disabled=$("trash").disabled=busy||!all.length}
-function choose(d){tdir=d;const n=$("tvol").value,label=n+" / "+d,same=[...picked.values()].every(f=>f.volume===n&&f.file.split("/").slice(0,-1).join("/")===d);
+ $("move2").disabled=$("clear").disabled=busy||!all.length;$("ren").disabled=busy||act.length!==1;$("move").disabled=$("cp").disabled=$("trash").disabled=busy||!act.length}
+function choose(d){tdir=d;const n=$("tvol").value,label=n+" / "+d,same=acting().every(f=>f.volume===n&&f.file.split("/").slice(0,-1).join("/")===d);
  $("tpath").textContent="Destination: "+label;$("go").disabled=same;$("go").textContent=same?"Files are already here":(mode==="copy"?"Copy to ":"Move to ")+label;
  for(const b of $("dirs").querySelectorAll("button[data-dir]"))b.style.outline=b.dataset.dir===d?"2px solid #22d3ee":""}
 let browsing="";
 async function target(d){browsing=d;const n=$("tvol").value;$("go").disabled=true;$("dirs").replaceChildren(el("span",{textContent:"Loading…"}));
- $("warn").textContent=[...picked.values()].every(f=>f.volume===n)?"Click a folder to choose it. Use Open to see the folders inside.":`Files from another volume are copied to ${n}, checked, then removed from the original. Keep this page open.`;
+ $("warn").textContent=acting().every(f=>f.volume===n)?"Click a folder to choose it. Use Open to see the folders inside.":`Files from another volume are copied to ${n}, checked, then removed from the original. Keep this page open.`;
  try{const j=await api(listUrl(n,d));if(browsing!==d||$("tvol").value!==n)return;
   const line=(path,text,open)=>{const r=el("div",{style:"display:flex;gap:6px"}),b=el("button",{type:"button",textContent:text,style:"flex:1;text-align:left",onclick:()=>choose(path)});b.dataset.dir=path;r.append(b);if(open)r.append(el("button",{type:"button",textContent:"Open ›",onclick:()=>target(path)}));return r};
   const up=d?[el("button",{type:"button",textContent:"⬑ Up",onclick:()=>target(d.split("/").slice(0,-1).join("/"))})]:[];
   $("dirs").replaceChildren(...up,line(d,"📂 "+(d||n+" (top folder)")),...j.dirs.map(x=>line(join(d,x),"📁 "+x,true)));choose(d)}catch(e){$("dirs").textContent=e.message}}
 
-const opener=m=>()=>{mode=m;$("dh").textContent=m==="copy"?"Copy to":"Move to";$("tvol").value=[...picked.values()][0].volume;$("dlg").showModal();target("")};$("move").onclick=$("move2").onclick=opener("move");$("cp").onclick=opener("copy");$("tvol").onchange=()=>target("");$("cancel").onclick=()=>$("dlg").close();
-$("go").onclick=async()=>{$("dlg").close();const all=[...picked.values()],tv=$("tvol").value,td=tdir,failed=[];busy=true;bar();
+const opener=m=>()=>{mode=m;$("dh").textContent=m==="copy"?"Copy to":"Move to";$("tvol").value=acting()[0].volume;$("dlg").showModal();target("")};$("move").onclick=$("move2").onclick=opener("move");$("cp").onclick=opener("copy");$("tvol").onchange=()=>target("");$("cancel").onclick=()=>$("dlg").close();
+$("go").onclick=async()=>{$("dlg").close();const all=acting(),tv=$("tvol").value,td=tdir,failed=[];busy=true;bar();
  for(let i=0;i<all.length;i++){const f=all[i];$("msg").textContent=`${mode==="copy"?"Copying":"Moving"} ${i+1} of ${all.length}: ${base(f)}`;try{await api(mode,{volume:f.volume,file:f.file,to_volume:tv,to_dir:td});picked.delete(key(f))}catch(e){failed.push(base(f)+": "+e.message)}}
  busy=false;show(null);await load();$("msg").textContent=`${mode==="copy"?"Copied":"Moved"} ${all.length-failed.length} of ${all.length} to ${tv} / ${td}`+(failed.length?"\nFailed:\n"+failed.join("\n"):"");if(failed.length)alert("Failed:\n"+failed.slice(0,8).join("\n"))};
-$("ren").onclick=async()=>{const f=[...picked.values()][0],old=base(f),dot=old.lastIndexOf("."),name=prompt("New name (extension stays "+old.slice(dot)+")",old.slice(0,dot));if(!name)return;
+$("ren").onclick=async()=>{const f=acting()[0],old=base(f),dot=old.lastIndexOf("."),name=prompt("New name (extension stays "+old.slice(dot)+")",old.slice(0,dot));if(!name)return;
  try{await api("rename",{volume:f.volume,file:f.file,name:name.trim()+old.slice(dot)});picked.clear();show(null);await load();$("msg").textContent="Renamed"}catch(e){$("msg").textContent=e.message}};
 $("details").onsubmit=async e=>{e.preventDefault();try{await api("meta",{...Object.fromEntries(new FormData(e.target)),volume:cur.volume,file:cur.file});$("msg").textContent="Details saved"}catch(x){$("msg").textContent=x.message}};
-$("trash").onclick=async()=>{const all=[...picked.values()],failed=[];if(!confirm(`Move ${all.length} file(s) to trash?`))return;busy=true;bar();
+$("trash").onclick=async()=>{const all=acting(),failed=[];if(!confirm(`Move ${all.length} file(s) to trash?\n${all.slice(0,8).map(base).join("\n")}`))return;busy=true;bar();
  for(const f of all){try{await api("trash",{volume:f.volume,file:f.file});picked.delete(key(f))}catch(e){failed.push(base(f)+": "+e.message)}}
  busy=false;show(null);await load();$("msg").textContent=`Moved ${all.length-failed.length} of ${all.length} to trash`+(failed.length?"\nFailed:\n"+failed.join("\n"):"")};
 let typing;$("q").oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>load(),300)};
