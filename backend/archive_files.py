@@ -64,10 +64,14 @@ def relocate(src, target):
         part.unlink(missing_ok=True)
     src.unlink()
 
+def hist(who, action, detail):
+    try: db("INSERT INTO history VALUES(?,?,?,?)", (dt.datetime.now().strftime("%d-%m-%Y %H:%M"), who.email, action, detail))
+    except Exception as e: ap.log(f"HISTORY not saved: {e}")  # never fail a file action over this
+
 def change(who, what, src, target):
     record = f"{who.email} {what}: {src} -> {target}"
     try:
-        free(target, src); ap.log(f"FILE start {record}"); relocate(src, target); ap.log(f"FILE done {record}")
+        free(target, src); ap.log(f"FILE start {record}"); relocate(src, target); ap.log(f"FILE done {record}"); hist(who, what, f"{src} -> {target}")
     except HTTPException: raise
     except OSError as e:
         ap.log(f"FILE FAILED {record}: {e}"); raise HTTPException(500, f"{what} failed: {e.strerror or e}")
@@ -213,21 +217,59 @@ def info(volume: str, file: str, who: Who = Depends(get_who)):
 
 PREVIEW = threading.Lock()
 
-def proxy(src):
-    """Browser-playable copy (first 5 minutes) kept in THUMB_DIR; the original is only read."""
+FULL = threading.Lock()  # one full-length conversion at a time; quick previews are not held up
+BUILDING, FAILED = set(), {}
+DUPES = {"running": False, "done": 0, "total": 0, "groups": [], "errors": 0, "finished": ""}
+
+def preview_path(src, full):
+    name = hashlib.sha1(f"{src}|{src.stat().st_mtime}".encode()).hexdigest()
+    return Path(THUMB_DIR) / "preview" / (name + ("_full" if full else "") + ".mp4")
+
+def build_full(src, key):
+    try: proxy(src, True)
+    except Exception as e: FAILED[key] = str(getattr(e, "detail", e))
+    finally: BUILDING.discard(key)
+
+def find_dupes(chosen):
+    try:
+        sizes = {}
+        for v in chosen:
+            base = inside(v)
+            for folder, dirs, names in os.walk(base):
+                dirs[:] = [d for d in dirs if not d.startswith(".")]
+                for n in names:
+                    p = Path(folder) / n
+                    if n.startswith(".") or p.suffix.lower() not in MEDIA or p.is_symlink(): continue
+                    try: size = p.stat().st_size
+                    except OSError: DUPES["errors"] += 1; continue
+                    if size: sizes.setdefault(size, []).append((v, p.relative_to(base).as_posix(), p))
+        same = [(size, g) for size, g in sizes.items() if len(g) > 1]
+        DUPES["total"] = sum(len(g) for _, g in same)
+        for size, g in same:
+            hashes = {}
+            for v, rel, p in g:
+                try: hashes.setdefault(digest(p), []).append({"volume": v, "file": rel})
+                except OSError: DUPES["errors"] += 1
+                DUPES["done"] += 1
+            DUPES["groups"] += [{"size": size, "files": f} for f in hashes.values() if len(f) > 1]
+    finally:
+        DUPES.update(running=False, finished=dt.datetime.now().strftime("%d-%m-%Y %H:%M"))
+
+def proxy(src, full=False):
+    """Browser-playable copy (first 5 minutes, or all of it when full) kept in THUMB_DIR; the original is only read."""
     exe = FFMPEG or shutil.which("ffmpeg")
     if not exe: raise HTTPException(404, "FFmpeg not found")
     folder = Path(THUMB_DIR) / "preview"; folder.mkdir(parents=True, exist_ok=True)
-    out = folder / (hashlib.sha1(f"{src}|{src.stat().st_mtime}".encode()).hexdigest() + ".mp4")
-    with PREVIEW:
+    out = preview_path(src, full)
+    with (FULL if full else PREVIEW):
         if not out.is_file():
             for old in folder.glob("*.mp4"):
                 if time.time() - old.stat().st_mtime > 7 * 86400: old.unlink(missing_ok=True)
             tmp = out.with_suffix(".part.mp4")
             try:
-                r = subprocess.run([exe, "-v", "error", "-nostdin", "-i", str(src), "-t", "300", "-map", "0:v:0", "-map", "0:a:0?",
+                r = subprocess.run([exe, "-v", "error", "-nostdin", "-i", str(src), *([] if full else ["-t", "300"]), "-map", "0:v:0", "-map", "0:a:0?",
                     "-vf", "yadif,scale=640:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28", "-pix_fmt", "yuv420p",
-                    "-c:a", "aac", "-ac", "2", "-movflags", "+faststart", "-y", str(tmp)], capture_output=True, timeout=600)
+                    "-c:a", "aac", "-ac", "2", "-movflags", "+faststart", "-y", str(tmp)], capture_output=True, timeout=14400 if full else 600)
                 if r.returncode == 0: os.replace(tmp, out)
             except (OSError, subprocess.TimeoutExpired): pass
             finally: tmp.unlink(missing_ok=True)
@@ -245,6 +287,7 @@ def db(sql, args=()):
             con.execute("CREATE TABLE IF NOT EXISTS favs(email, folder, PRIMARY KEY(email, folder))")
             con.execute("CREATE TABLE IF NOT EXISTS favclips(email, volume, file, PRIMARY KEY(email, volume, file))")
             con.execute("CREATE TABLE IF NOT EXISTS binned(volume, path, email, PRIMARY KEY(volume, path))")
+            con.execute("CREATE TABLE IF NOT EXISTS history(at, email, action, detail)")
             return con.execute(sql, args).fetchall()
     finally: con.close()
 
@@ -267,6 +310,51 @@ def set_meta(body: dict = Body(...), who: Who = Depends(get_who)):
     if not inside(volume, file).is_file(): raise HTTPException(404, "File not found")
     db("REPLACE INTO meta VALUES(?,?,?,?,?,?)", (volume, file, *(str(body.get(k, ""))[:2000] for k in FIELDS)))
     return {"ok": True}
+
+@router.post("/bulkmeta")
+def bulk_meta(body: dict = Body(...), who: Who = Depends(get_who)):
+    allowed(who)
+    new = {k: str(body.get(k, "")).strip()[:2000] for k in FIELDS if str(body.get(k, "")).strip()}
+    if not new: raise HTTPException(422, "Nothing to set")
+    done = 0
+    for item in body.get("files", []):
+        volume, file = str(item.get("volume", "")), str(item.get("file", ""))
+        if not inside(volume, file).is_file(): continue
+        rows = db(f"SELECT {', '.join(FIELDS)} FROM meta WHERE volume=? AND file=?", (volume, file))
+        now = dict(zip(FIELDS, rows[0] if rows else [""] * len(FIELDS)))
+        now.update(new)
+        db("REPLACE INTO meta VALUES(?,?,?,?,?,?)", (volume, file, *(now[k] for k in FIELDS)))
+        hist(who, "tag", f"{volume}/{file}: " + ", ".join(f"{k}={v}" for k, v in new.items()))
+        done += 1
+    return {"done": done}
+
+@router.post("/fullpreview")
+def full_preview(body: dict = Body(...), who: Who = Depends(get_who)):
+    src = inside(str(body.get("volume", "")), str(body.get("file", "")))
+    if not src.is_file() or src.suffix.lower() not in {".mxf", ".mov"}: raise HTTPException(404, "No full preview for this file")
+    if preview_path(src, True).is_file(): return {"ready": True}
+    key = str(src)
+    if key in FAILED: raise HTTPException(500, FAILED.pop(key))
+    if key not in BUILDING:
+        BUILDING.add(key)
+        threading.Thread(target=build_full, args=(src, key), daemon=True).start()
+    return {"ready": False}
+
+@router.post("/dupes")
+def start_dupes(body: dict = Body(...), who: Who = Depends(get_who)):
+    allowed(who)
+    chosen = [v for v in body.get("volumes", []) if v in volumes()]
+    if not chosen: raise HTTPException(422, "Tick a volume first")
+    with LOCK:
+        if not DUPES["running"]:
+            DUPES.update(running=True, done=0, total=0, groups=[], errors=0, finished="")
+            threading.Thread(target=find_dupes, args=(chosen,), daemon=True).start()
+    return DUPES
+
+@router.get("/dupes")
+def dupes_status(who: Who = Depends(get_who)):
+    allowed(who)
+    return DUPES
 
 @router.get("/favs")
 def get_favs(who: Who = Depends(get_who)):
@@ -339,13 +427,20 @@ def empty_trash(body: dict = Body(...), who: Who = Depends(get_who)):
                 rel = p.relative_to(root).as_posix().split("/", 1)[-1]
                 try: p.unlink()
                 except OSError as e: failed += 1; ap.log(f"FILE delete FAILED {who.email}: {p}: {e}"); continue
-                count += 1; ap.log(f"FILE delete {who.email}: {p}")
+                count += 1; ap.log(f"FILE delete {who.email}: {p}"); hist(who, "permanent delete", str(p))
                 if not (base / rel).exists():
                     for table in ("meta", "favclips"): db(f"DELETE FROM {table} WHERE volume=? AND file=?", (volume, rel))
             for d in dirs:
                 try: (Path(folder) / d).rmdir()
                 except OSError: pass
     return {"deleted": count, "failed": failed}
+
+@router.get("/history")
+def history(q: str = "", who: Who = Depends(get_who)):
+    allowed(who)
+    like = f"%{q.strip()}%"
+    rows = db("SELECT at, email, action, detail FROM history WHERE email LIKE ? OR action LIKE ? OR detail LIKE ? ORDER BY rowid DESC LIMIT 300", (like, like, like))
+    return {"items": [dict(zip(("at", "email", "action", "detail"), r)) for r in rows]}
 
 @router.post("/mkdir")
 def mkdir(body: dict = Body(...), who: Who = Depends(get_who)):
@@ -360,6 +455,7 @@ def mkdir(body: dict = Body(...), who: Who = Depends(get_who)):
         try: (parent / name).mkdir()
         except OSError as e: raise HTTPException(500, f"New folder failed: {e.strerror or e}")
         ap.log(f"FILE mkdir {who.email}: {parent / name}")
+        hist(who, "new folder", str(parent / name))
     return {"ok": True}
 
 @router.get("/download")
@@ -386,6 +482,7 @@ def copy(body: dict = Body(...), who: Who = Depends(get_who)):
         except OSError as e: raise HTTPException(500, f"Copy failed: {e.strerror or e}")
         finally: part.unlink(missing_ok=True)
         ap.log(f"FILE copy {who.email}: {src} -> {target}")
+        hist(who, "copy", f"{src} -> {target}")
         new = INDEX.get(body["to_volume"])
         if new: new["files"] = new["files"] + [entry(target.relative_to(inside(body["to_volume"])).as_posix())]
     return {"ok": True}
@@ -442,9 +539,9 @@ def scrub(volume: str, file: str, who: Who = Depends(get_who)):
     return FileResponse(str(out), media_type="image/jpeg")
 
 @router.get("/media")
-def media(volume: str, file: str, who: Who = Depends(get_who)):
+def media(volume: str, file: str, full: int = 0, who: Who = Depends(get_who)):
     src = inside(volume, file)
     if not src.is_file(): raise HTTPException(404, "File not found")
     if src.suffix.lower() in {".mp4", ".wav", ".mp3"}: return FileResponse(str(src))
-    if src.suffix.lower() in {".mxf", ".mov"}: return FileResponse(str(proxy(src)), media_type="video/mp4")
+    if src.suffix.lower() in {".mxf", ".mov"}: return FileResponse(str(proxy(src, bool(full))), media_type="video/mp4")
     raise HTTPException(404, "No browser preview")
