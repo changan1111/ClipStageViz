@@ -167,6 +167,10 @@ def parse(rel):
     if m:
         try: date = dt.date(int(m[3]) + (2000 if len(m[3]) == 2 else 0), int(m[2]), int(m[1])).isoformat()
         except ValueError: pass
+    m = None if date else re.search(r"(?:^|/)(\d{4})/(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)[A-Z]*[ _/-]*(\d{1,2})(?=/)", rel, re.I)
+    if m:
+        try: date = dt.date(int(m[1]), "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split().index(m[2].upper()) + 1, int(m[3])).isoformat()
+        except ValueError: pass
     words = re.split(r"[^A-Z]+", name)
     return date, next((w for w in words if w in TYPES), "Other")
 
@@ -309,6 +313,7 @@ def set_meta(body: dict = Body(...), who: Who = Depends(get_who)):
     volume, file = body.get("volume", ""), body.get("file", "")
     if not inside(volume, file).is_file(): raise HTTPException(404, "File not found")
     db("REPLACE INTO meta VALUES(?,?,?,?,?,?)", (volume, file, *(str(body.get(k, ""))[:2000] for k in FIELDS)))
+    hist(who, "details edited", f"{volume}/{file}")
     return {"ok": True}
 
 @router.post("/bulkmeta")
@@ -475,6 +480,67 @@ def history(q: str = "", who: Who = Depends(get_who)):
     like = f"%{q.strip()}%"
     rows = db("SELECT at, email, action, detail FROM history WHERE email LIKE ? OR action LIKE ? OR detail LIKE ? ORDER BY rowid DESC LIMIT 300", (like, like, like))
     return {"items": [dict(zip(("at", "email", "action", "detail"), r)) for r in rows]}
+
+def real_folder(volume, rel):
+    """A folder inside a volume that may be changed: never the volume itself or a hidden folder."""
+    parts = rel.split("/")
+    if not all(parts) or any(x.startswith(".") for x in parts): raise HTTPException(422, "That folder cannot be changed")
+    folder = inside(volume, rel)
+    if not folder.is_dir() or folder.is_symlink(): raise HTTPException(404, "Folder not found")
+    return folder
+
+def files_in(folder):
+    found = [Path(f) / n for f, _, names in os.walk(folder) for n in names]
+    if any(dt.datetime.now().timestamp() - p.stat().st_mtime < 120 for p in found):
+        raise HTTPException(409, "A file in this folder changed in the last 2 minutes. Try again shortly.")
+    return found
+
+def move_folder(who, what, src, target):
+    try: os.rename(src, target)
+    except OSError as e: raise HTTPException(500, f"{what} failed: {e.strerror or e}")
+    ap.log(f"FILE {what} {who.email}: {src} -> {target}")
+    hist(who, what, f"{src} -> {target}")
+
+@router.post("/renamedir")
+def rename_dir(body: dict = Body(...), who: Who = Depends(get_who)):
+    allowed(who)
+    volume, rel, name = str(body.get("volume", "")), str(body.get("dir", "")), str(body.get("name", "")).strip()
+    if not name or name.startswith(".") or any(c in name for c in '\\/:*?"<>|'):
+        raise HTTPException(422, "That name has characters that are not allowed")
+    with LOCK:
+        src = real_folder(volume, rel)
+        files_in(src)
+        free_new(src.parent / name)
+        move_folder(who, "rename folder", src, src.parent / name)
+        new = "/".join(rel.split("/")[:-1] + [name])
+        old, cut = rel + "/", len(rel) + 1
+        for table in ("meta", "favclips"):
+            db(f"UPDATE OR REPLACE {table} SET file = ? || substr(file, ?) WHERE volume=? AND substr(file, 1, ?)=?",
+               (new + "/", cut + 1, volume, cut, old))
+        was, now = f"{volume}/{rel}", f"{volume}/{new}"
+        db("UPDATE OR REPLACE favs SET folder = ? || substr(folder, ?) WHERE folder=? OR substr(folder, 1, ?)=?",
+           (now, len(was) + 1, was, len(was) + 1, was + "/"))
+        index = INDEX.get(volume)
+        if index: index["files"] = [entry(new + "/" + x[1][cut:]) if x[1].startswith(old) else x for x in index["files"]]
+    return {"dir": new}
+
+@router.post("/trashdir")
+def trash_dir(body: dict = Body(...), who: Who = Depends(get_who)):
+    allowed(who)
+    volume, rel = str(body.get("volume", "")), str(body.get("dir", ""))
+    with LOCK:
+        src = real_folder(volume, rel)
+        found = files_in(src)
+        bin_root = inside(volume) / TRASH
+        stamp = bin_root / dt.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
+        target = stamp / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        move_folder(who, "trash folder", src, target)
+        for p in found:
+            db("REPLACE INTO binned VALUES(?,?,?)", (volume, (target / p.relative_to(src)).relative_to(bin_root).as_posix(), who.email))
+        index = INDEX.get(volume)
+        if index: index["files"] = [x for x in index["files"] if not x[1].startswith(rel + "/")]
+    return {"files": len(found)}
 
 @router.post("/mkdir")
 def mkdir(body: dict = Body(...), who: Who = Depends(get_who)):
