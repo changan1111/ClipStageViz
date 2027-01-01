@@ -244,6 +244,7 @@ def db(sql, args=()):
             con.execute(f"CREATE TABLE IF NOT EXISTS meta(volume, file, {', '.join(FIELDS)}, PRIMARY KEY(volume, file))")
             con.execute("CREATE TABLE IF NOT EXISTS favs(email, folder, PRIMARY KEY(email, folder))")
             con.execute("CREATE TABLE IF NOT EXISTS favclips(email, volume, file, PRIMARY KEY(email, volume, file))")
+            con.execute("CREATE TABLE IF NOT EXISTS binned(volume, path, email, PRIMARY KEY(volume, path))")
             return con.execute(sql, args).fetchall()
     finally: con.close()
 
@@ -291,6 +292,79 @@ def set_star(body: dict = Body(...), who: Who = Depends(get_who)):
     db(sql, (who.email, volume, file))
     return get_stars(who)
 
+TRASH = ".clipstage_trash"
+
+@router.get("/trash")
+def trashed(volume: str, who: Who = Depends(get_who)):
+    allowed(who)
+    root, items = inside(volume) / TRASH, []
+    by = dict(db("SELECT path, email FROM binned WHERE volume=?", (volume,)))
+    for folder, _, names in os.walk(root):
+        for n in names:
+            path = (Path(folder) / n).relative_to(root).as_posix()
+            if not n.startswith(".") and "/" in path:
+                stamp, file = path.split("/", 1)
+                items.append({"path": path, "file": file, "when": stamp[:17], "by": by.get(path, "")})
+    return {"items": sorted(items, key=lambda x: x["path"], reverse=True)[:500]}
+
+@router.post("/restore")
+def restore(body: dict = Body(...), who: Who = Depends(get_who)):
+    allowed(who)
+    volume, path = str(body.get("volume", "")), str(body.get("path", ""))
+    with LOCK:
+        root, src = inside(volume) / TRASH, inside(volume, f"{TRASH}/{path}")
+        if root not in src.parents or not src.is_file(): raise HTTPException(404, "File not found in trash")
+        rel = src.relative_to(root).as_posix().split("/", 1)[-1]
+        target = inside(volume, rel)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        change(who, "restore", src, target)
+        reindex(volume, rel, volume, target)
+    return {"ok": True}
+
+@router.post("/empty_trash")
+def empty_trash(body: dict = Body(...), who: Who = Depends(get_who)):
+    """Permanently deletes what is in this volume's trash. Cannot be undone."""
+    allowed(who)
+    volume, count, failed = str(body.get("volume", "")), 0, 0
+    with LOCK:
+        base = inside(volume)
+        root = base / TRASH
+        if root.is_symlink(): raise HTTPException(409, "The trash folder is a link; nothing was deleted")
+        for folder, dirs, names in os.walk(root, topdown=False):
+            for n in names:
+                p = Path(folder) / n
+                rel = p.relative_to(root).as_posix().split("/", 1)[-1]
+                try: p.unlink()
+                except OSError as e: failed += 1; ap.log(f"FILE delete FAILED {who.email}: {p}: {e}"); continue
+                count += 1; ap.log(f"FILE delete {who.email}: {p}")
+                if not (base / rel).exists():
+                    for table in ("meta", "favclips"): db(f"DELETE FROM {table} WHERE volume=? AND file=?", (volume, rel))
+            for d in dirs:
+                try: (Path(folder) / d).rmdir()
+                except OSError: pass
+    return {"deleted": count, "failed": failed}
+
+@router.post("/mkdir")
+def mkdir(body: dict = Body(...), who: Who = Depends(get_who)):
+    allowed(who)
+    name = str(body.get("name", "")).strip()
+    if not name or name.startswith(".") or any(c in name for c in '\\/:*?"<>|'):
+        raise HTTPException(422, "That name has characters that are not allowed")
+    with LOCK:
+        parent = inside(str(body.get("volume", "")), str(body.get("dir", "")))
+        if not parent.is_dir(): raise HTTPException(404, "Folder not found")
+        free_new(parent / name)
+        try: (parent / name).mkdir()
+        except OSError as e: raise HTTPException(500, f"New folder failed: {e.strerror or e}")
+        ap.log(f"FILE mkdir {who.email}: {parent / name}")
+    return {"ok": True}
+
+@router.get("/download")
+def download(volume: str, file: str, who: Who = Depends(get_who)):
+    src = inside(volume, file)
+    if not src.is_file() or src.suffix.lower() not in MEDIA: raise HTTPException(404, "File not found")
+    return FileResponse(str(src), filename=src.name)
+
 @router.post("/copy")
 def copy(body: dict = Body(...), who: Who = Depends(get_who)):
     allowed(who)
@@ -327,6 +401,7 @@ def trash(body: dict = Body(...), who: Who = Depends(get_who)):
         folder = inside(volume) / ".clipstage_trash" / dt.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f") / Path(file).parent
         folder.mkdir(parents=True, exist_ok=True)
         change(who, "trash", src, folder / src.name)
+        db("REPLACE INTO binned VALUES(?,?,?)", (volume, (folder / src.name).relative_to(inside(volume) / ".clipstage_trash").as_posix(), who.email))
         old = INDEX.get(volume)
         if old: old["files"] = [x for x in old["files"] if x[1] != file]
     return {"ok": True}
