@@ -169,17 +169,19 @@ def parse(rel):
 @router.get("/all")
 def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "new", limit: int = 90, offset: int = 0,
                folder: str = "", start: str = "", end: str = "", story: str = "",
-               rescan: int = 0, who: Who = Depends(get_who)):
+               rescan: int = 0, starred: int = 0, who: Who = Depends(get_who)):
     chosen = [v for v in pick.split(",") if v in volumes()]
     for v in chosen:
         if v not in INDEX or (rescan and INDEX[v]["done"]):
             INDEX[v] = {"files": [], "done": False, "error": ""}
             threading.Thread(target=scan, args=(v, INDEX[v]), daemon=True).start()
     words, hits, tree = q.casefold().split(), [], {}
+    mine = set(db("SELECT volume, file FROM favclips WHERE email=?", (who.email,))) if starred else set()
     for v in chosen:
         for name, rel in list(INDEX[v]["files"]):
             if kind and not name.endswith("." + kind): continue
             if not all(w in rel.casefold() for w in words): continue
+            if starred and (v, rel) not in mine: continue
             d, st = parse(rel)
             parts = rel.split("/")[:-1]
             for i in range(len(parts)):
@@ -240,12 +242,16 @@ def db(sql, args=()):
     try:
         with con:
             con.execute(f"CREATE TABLE IF NOT EXISTS meta(volume, file, {', '.join(FIELDS)}, PRIMARY KEY(volume, file))")
+            con.execute("CREATE TABLE IF NOT EXISTS favs(email, folder, PRIMARY KEY(email, folder))")
+            con.execute("CREATE TABLE IF NOT EXISTS favclips(email, volume, file, PRIMARY KEY(email, volume, file))")
             return con.execute(sql, args).fetchall()
     finally: con.close()
 
 def follow(volume, file, to_volume, target):
     """Keep the details with a file that was renamed or moved."""
     db("UPDATE OR REPLACE meta SET volume=?, file=? WHERE volume=? AND file=?",
+       (to_volume, target.relative_to(inside(to_volume)).as_posix(), volume, file))
+    db("UPDATE OR REPLACE favclips SET volume=?, file=? WHERE volume=? AND file=?",
        (to_volume, target.relative_to(inside(to_volume)).as_posix(), volume, file))
 
 @router.get("/meta")
@@ -260,6 +266,30 @@ def set_meta(body: dict = Body(...), who: Who = Depends(get_who)):
     if not inside(volume, file).is_file(): raise HTTPException(404, "File not found")
     db("REPLACE INTO meta VALUES(?,?,?,?,?,?)", (volume, file, *(str(body.get(k, ""))[:2000] for k in FIELDS)))
     return {"ok": True}
+
+@router.get("/favs")
+def get_favs(who: Who = Depends(get_who)):
+    return {"favs": [r[0] for r in db("SELECT folder FROM favs WHERE email=? ORDER BY folder", (who.email,))]}
+
+@router.post("/favs")
+def set_fav(body: dict = Body(...), who: Who = Depends(get_who)):
+    folder = str(body.get("folder", ""))[:1000]
+    if not folder: raise HTTPException(422, "No folder given")
+    sql = "INSERT OR IGNORE INTO favs VALUES(?,?)" if body.get("on") else "DELETE FROM favs WHERE email=? AND folder=?"
+    db(sql, (who.email, folder))
+    return get_favs(who)
+
+@router.get("/stars")
+def get_stars(who: Who = Depends(get_who)):
+    return {"stars": [f"{v}|{f}" for v, f in db("SELECT volume, file FROM favclips WHERE email=?", (who.email,))]}
+
+@router.post("/stars")
+def set_star(body: dict = Body(...), who: Who = Depends(get_who)):
+    volume, file = str(body.get("volume", "")), str(body.get("file", ""))[:1000]
+    if not volume or not file: raise HTTPException(422, "No clip given")
+    sql = "INSERT OR IGNORE INTO favclips VALUES(?,?,?)" if body.get("on") else "DELETE FROM favclips WHERE email=? AND volume=? AND file=?"
+    db(sql, (who.email, volume, file))
+    return get_stars(who)
 
 @router.post("/copy")
 def copy(body: dict = Body(...), who: Who = Depends(get_who)):
