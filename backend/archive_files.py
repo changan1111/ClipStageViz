@@ -326,6 +326,8 @@ def empty_trash(body: dict = Body(...), who: Who = Depends(get_who)):
     """Permanently deletes what is in this volume's trash. Cannot be undone."""
     allowed(who)
     volume, count, failed = str(body.get("volume", "")), 0, 0
+    only = body.get("paths")  # None means everything; a list means just those
+    if only is not None: only = {str(x) for x in only}
     with LOCK:
         base = inside(volume)
         root = base / TRASH
@@ -333,6 +335,7 @@ def empty_trash(body: dict = Body(...), who: Who = Depends(get_who)):
         for folder, dirs, names in os.walk(root, topdown=False):
             for n in names:
                 p = Path(folder) / n
+                if only is not None and p.relative_to(root).as_posix() not in only: continue
                 rel = p.relative_to(root).as_posix().split("/", 1)[-1]
                 try: p.unlink()
                 except OSError as e: failed += 1; ap.log(f"FILE delete FAILED {who.email}: {p}: {e}"); continue
