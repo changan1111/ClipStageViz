@@ -435,6 +435,40 @@ def empty_trash(body: dict = Body(...), who: Who = Depends(get_who)):
                 except OSError: pass
     return {"deleted": count, "failed": failed}
 
+@router.get("/status")
+def status(who: Who = Depends(get_who)):
+    allowed(who)
+    rows = []
+    for v in volumes():
+        row = {"volume": v}
+        try:
+            base = inside(v)
+            use = shutil.disk_usage(base)
+            count, size, oldest = 0, 0, None
+            for folder, _, names in os.walk(base / TRASH):
+                for n in names:
+                    p = Path(folder) / n
+                    try: size += p.stat().st_size
+                    except OSError: continue
+                    count += 1
+                    try: when = dt.datetime.strptime(p.relative_to(base / TRASH).parts[0][:10], "%Y-%m-%d").date()
+                    except ValueError: continue
+                    oldest = min(oldest or when, when)
+            row.update(total=use.total, free=use.free, trash_count=count, trash_size=size,
+                       oldest_days=(dt.date.today() - oldest).days if oldest else 0)
+        except (OSError, HTTPException) as e: row["error"] = str(getattr(e, "detail", e))
+        rows.append(row)
+    ffmpeg = False
+    exe = FFMPEG or shutil.which("ffmpeg")
+    if exe:
+        try: ffmpeg = subprocess.run([exe, "-version"], capture_output=True, timeout=15).returncode == 0
+        except (OSError, subprocess.TimeoutExpired): pass
+    previews = 0
+    for p in (Path(THUMB_DIR) / "preview").glob("*.mp4"):
+        try: previews += p.stat().st_size
+        except OSError: pass
+    return {"volumes": rows, "ffmpeg": ffmpeg, "preview_size": previews}
+
 @router.get("/history")
 def history(q: str = "", who: Who = Depends(get_who)):
     allowed(who)
