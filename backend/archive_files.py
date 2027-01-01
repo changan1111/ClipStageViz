@@ -139,17 +139,25 @@ INDEX = {}  # volume -> {"files": [(name, relative path)], "done": bool, "error"
 def entry(rel): return (rel.rsplit("/", 1)[-1].casefold(), rel)
 
 def scan(volume, state):
-    found = state["files"]
+    found, folders = state["files"], state.setdefault("dirs", [])
     try:
         base = inside(volume)
         for folder, dirs, names in os.walk(base):
             dirs[:] = [d for d in dirs if not d.startswith(".")]
             prefix = Path(folder).relative_to(base).as_posix()
+            folders.extend(d if prefix == "." else f"{prefix}/{d}" for d in dirs)
             found.extend(entry(n if prefix == "." else f"{prefix}/{n}") for n in names
                          if not n.startswith(".") and os.path.splitext(n)[1].lower() in MEDIA)
     except (OSError, HTTPException) as e:
         state["error"] = str(getattr(e, "detail", e))
-    state["done"] = True
+    state.update(done=True, at=time.time())
+
+def rescan_behind(volume, old):
+    """Reads the volume again while the old listing stays on screen."""
+    fresh = {"files": [], "done": False, "error": ""}
+    scan(volume, fresh)
+    if not fresh["error"] and INDEX.get(volume) is old: INDEX[volume] = fresh
+    else: old.update(at=time.time(), busy=False)
 
 def reindex(volume, rel, to_volume, target):
     old = INDEX.get(volume)
@@ -177,12 +185,17 @@ def parse(rel):
 @router.get("/all")
 def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "new", limit: int = 90, offset: int = 0,
                folder: str = "", start: str = "", end: str = "", story: str = "",
-               rescan: int = 0, starred: int = 0, who: Who = Depends(get_who)):
+               rescan: int = 0, starred: int = 0, find: str = "", who: Who = Depends(get_who)):
     chosen = [v for v in pick.split(",") if v in volumes()]
     for v in chosen:
         if v not in INDEX or (rescan and INDEX[v]["done"]):
             INDEX[v] = {"files": [], "done": False, "error": ""}
             threading.Thread(target=scan, args=(v, INDEX[v]), daemon=True).start()
+    for v in chosen:
+        state = INDEX[v]
+        if state["done"] and not state.get("busy") and time.time() - state.get("at", 0) > 120:
+            state["busy"] = True
+            threading.Thread(target=rescan_behind, args=(v, state), daemon=True).start()
     words, hits, tree = q.casefold().split(), [], {}
     mine = set(db("SELECT volume, file FROM favclips WHERE email=?", (who.email,))) if starred else set()
     for v in chosen:
@@ -191,18 +204,25 @@ def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "new", l
             if not all(w in rel.casefold() for w in words): continue
             if starred and (v, rel) not in mine: continue
             d, st = parse(rel)
+            if (start and d < start) or (end and (not d or d > end)): continue
             parts = rel.split("/")[:-1]
             for i in range(len(parts)):
                 key = v + "/" + "/".join(parts[:i + 1]); tree[key] = tree.get(key, 0) + 1
             if folder and not f"{v}/{rel}".startswith(folder + "/"): continue
-            if (start and d < start) or (end and (not d or d > end)): continue
             hits.append((d, st, name, rel, v))
+    if not (q or kind or starred or start or end):  # empty folders, when nothing is filtered
+        for v in chosen:
+            for d in list(INDEX[v].get("dirs", [])):
+                if inside(v, d).is_dir(): tree.setdefault(f"{v}/{d}", 0)
     stories = {}
     for h in hits: stories[h[1]] = stories.get(h[1], 0) + 1
     hits = [h for h in hits if not story or h[1] == story]
     hits.sort(key=lambda h: h[2])
     if sort != "name": hits.sort(key=lambda h: h[0], reverse=sort == "new")
     limit, offset = max(1, min(limit, 500)), max(0, offset)
+    if find:
+        at = next((i for i, h in enumerate(hits) if f"{h[4]}/{h[3]}" == find), None)
+        if at is not None: offset = at // limit * limit
     def row(h):
         d, st, _, rel, v = h
         try: s = os.stat(os.path.join(inside(v), rel)); size, t = s.st_size, s.st_mtime
@@ -210,7 +230,7 @@ def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "new", l
         return {"volume": v, "file": rel, "size": size, "time": t, "date": d, "story": st}
     return {"state": {v: {"count": len(x["files"]), "done": x["done"], "error": x["error"]} for v, x in INDEX.items()},
             "total": len(hits), "files": [row(h) for h in hits[offset:offset + limit]], "tree": tree,
-            "stories": stories}
+            "stories": stories, "offset": offset}
 
 @router.get("/info")
 def info(volume: str, file: str, who: Who = Depends(get_who)):
@@ -234,6 +254,22 @@ def build_full(src, key):
     except Exception as e: FAILED[key] = str(getattr(e, "detail", e))
     finally: BUILDING.discard(key)
 
+def sample(p, size):
+    """Start, middle and end of a file. Different samples mean different files."""
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for at in (0, max(0, size // 2 - 524288), max(0, size - 1048576)):
+            f.seek(at); h.update(f.read(1048576))
+    return h.hexdigest()
+
+def known_digest(p):
+    st = p.stat()
+    rows = db("SELECT digest FROM hashes WHERE path=? AND size=? AND mtime=?", (str(p), st.st_size, st.st_mtime_ns))
+    if rows: return rows[0][0]
+    value = digest(p)
+    db("REPLACE INTO hashes VALUES(?,?,?,?)", (str(p), st.st_size, st.st_mtime_ns, value))
+    return value
+
 def find_dupes(chosen):
     try:
         sizes = {}
@@ -250,11 +286,16 @@ def find_dupes(chosen):
         same = [(size, g) for size, g in sizes.items() if len(g) > 1]
         DUPES["total"] = sum(len(g) for _, g in same)
         for size, g in same:
-            hashes = {}
-            for v, rel, p in g:
-                try: hashes.setdefault(digest(p), []).append({"volume": v, "file": rel})
+            samples, hashes = {}, {}
+            for item in g:
+                try: samples.setdefault(sample(item[2], size), []).append(item)
                 except OSError: DUPES["errors"] += 1
-                DUPES["done"] += 1
+            for alike in samples.values():
+                if len(alike) < 2: DUPES["done"] += 1; continue
+                for v, rel, p in alike:
+                    try: hashes.setdefault(known_digest(p), []).append({"volume": v, "file": rel})
+                    except OSError: DUPES["errors"] += 1
+                    DUPES["done"] += 1
             DUPES["groups"] += [{"size": size, "files": f} for f in hashes.values() if len(f) > 1]
     finally:
         DUPES.update(running=False, finished=dt.datetime.now().strftime("%d-%m-%Y %H:%M"))
@@ -292,6 +333,7 @@ def db(sql, args=()):
             con.execute("CREATE TABLE IF NOT EXISTS favclips(email, volume, file, PRIMARY KEY(email, volume, file))")
             con.execute("CREATE TABLE IF NOT EXISTS binned(volume, path, email, PRIMARY KEY(volume, path))")
             con.execute("CREATE TABLE IF NOT EXISTS history(at, email, action, detail)")
+            con.execute("CREATE TABLE IF NOT EXISTS hashes(path PRIMARY KEY, size, mtime, digest)")
             return con.execute(sql, args).fetchall()
     finally: con.close()
 
