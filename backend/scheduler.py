@@ -108,7 +108,7 @@ def mount():
 
 
 def run():
-    last = {"quick": 0, "mount": 0}
+    last = {"quick": time.time(), "mount": 0}   # no quick pass at boot
     while True:
         try:
             s = load()
