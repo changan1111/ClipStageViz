@@ -1,5 +1,5 @@
 """Manual file manager for the Archive page: browse a volume, move and rename files. Never overwrites."""
-import datetime as dt, errno, hashlib, os, re, shutil, sqlite3, subprocess, threading, time
+import datetime as dt, errno, hashlib, os, re, shutil, sqlite3, subprocess, sys, threading, time
 from pathlib import Path
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -23,9 +23,16 @@ def inside(volume, rel=""):
     if p != base and base not in p.parents: raise HTTPException(422, "Path is outside the volume")
     return p
 
-def allowed(who):
+def allowed(who, *paths):
+    """Admin and HOD may change anything. Others only inside folders granted to them."""
     from archive_ops import hod
-    if not hod(who): raise HTTPException(403, "Only an admin or HOD can move or rename files")
+    if hod(who): return
+    mine = [r[0] for r in db("SELECT folder FROM grants WHERE email=?", (who.email.lower(),))]
+    def covered(p):
+        parts = [x for x in p.replace("\\", "/").split("/") if x]
+        return ".." not in parts and "." not in parts and any("/".join(parts).startswith(g + "/") for g in mine)
+    if not (paths and all(covered(p) for p in paths)):
+        raise HTTPException(403, "You do not have permission to change files here")
 
 def source(volume, rel):
     p = inside(volume, rel)
@@ -93,7 +100,7 @@ def listing(volume: str = "", dir: str = "", who: Who = Depends(get_who)):
 
 @router.post("/move")
 def move(body: dict = Body(...), who: Who = Depends(get_who)):
-    allowed(who)
+    allowed(who, f"{body.get('volume', '')}/{body.get('file', '')}", f"{body.get('to_volume', '')}/{body.get('to_dir', '')}/_")
     with LOCK:
         src = source(body.get("volume", ""), body.get("file", ""))
         folder = inside(body.get("to_volume", ""), body.get("to_dir", ""))
@@ -106,7 +113,7 @@ def move(body: dict = Body(...), who: Who = Depends(get_who)):
 
 @router.post("/rename")
 def rename(body: dict = Body(...), who: Who = Depends(get_who)):
-    allowed(who)
+    allowed(who, f"{body.get('volume', '')}/{body.get('file', '')}")
     name = str(body.get("name", "")).strip()
     with LOCK:
         src = source(body.get("volume", ""), body.get("file", ""))
@@ -157,7 +164,7 @@ def rescan_behind(volume, old):
     fresh = {"files": [], "done": False, "error": ""}
     scan(volume, fresh)
     if not fresh["error"] and INDEX.get(volume) is old: INDEX[volume] = fresh
-    else: old.update(at=time.time(), busy=False)
+    else: old.update(at=time.time(), busy=False, seeded=False)
 
 def reindex(volume, rel, to_volume, target):
     old = INDEX.get(volume)
@@ -187,8 +194,12 @@ def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "new", l
                folder: str = "", start: str = "", end: str = "", story: str = "",
                rescan: int = 0, starred: int = 0, find: str = "", who: Who = Depends(get_who)):
     chosen = [v for v in pick.split(",") if v in volumes()]
+    if os.getenv("CLIPSTAGE_ARCHIVE_SOURCE") == "index" and search_app():
+        return from_index(chosen, q, kind, sort, limit, offset, folder, start, end, story, starred, find, who)
     for v in chosen:
         if v not in INDEX or (rescan and INDEX[v]["done"]):
+            ready = None if rescan else seed(v)
+            if ready: INDEX[v] = ready; continue
             INDEX[v] = {"files": [], "done": False, "error": ""}
             threading.Thread(target=scan, args=(v, INDEX[v]), daemon=True).start()
     for v in chosen:
@@ -213,7 +224,7 @@ def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "new", l
     if not (q or kind or starred or start or end):  # empty folders, when nothing is filtered
         for v in chosen:
             for d in list(INDEX[v].get("dirs", [])):
-                if inside(v, d).is_dir(): tree.setdefault(f"{v}/{d}", 0)
+                tree.setdefault(f"{v}/{d}", 0)
     stories = {}
     for h in hits: stories[h[1]] = stories.get(h[1], 0) + 1
     hits = [h for h in hits if not story or h[1] == story]
@@ -228,7 +239,7 @@ def everything(pick: str = "", q: str = "", kind: str = "", sort: str = "new", l
         try: s = os.stat(os.path.join(inside(v), rel)); size, t = s.st_size, s.st_mtime
         except (OSError, HTTPException): size, t = 0, 0
         return {"volume": v, "file": rel, "size": size, "time": t, "date": d, "story": st}
-    return {"state": {v: {"count": len(x["files"]), "done": x["done"], "error": x["error"]} for v, x in INDEX.items()},
+    return {"state": {v: {"count": len(x["files"]), "done": x["done"] and not x.get("seeded"), "error": x["error"]} for v, x in INDEX.items()},
             "total": len(hits), "files": [row(h) for h in hits[offset:offset + limit]], "tree": tree,
             "stories": stories, "offset": offset}
 
@@ -333,44 +344,170 @@ def db(sql, args=()):
             con.execute("CREATE TABLE IF NOT EXISTS favclips(email, volume, file, PRIMARY KEY(email, volume, file))")
             con.execute("CREATE TABLE IF NOT EXISTS binned(volume, path, email, PRIMARY KEY(volume, path))")
             con.execute("CREATE TABLE IF NOT EXISTS history(at, email, action, detail)")
+            con.execute("CREATE TABLE IF NOT EXISTS grants(email, folder, PRIMARY KEY(email, folder))")
             con.execute("CREATE TABLE IF NOT EXISTS hashes(path PRIMARY KEY, size, mtime, digest)")
             return con.execute(sql, args).fetchall()
     finally: con.close()
+
+# Clip details live in the Search store, so Search and Archive show the same thing.
+SHARED = {"description": ("description", 1000), "tags": ("tags_custom", 500),
+          "reporter": ("reporter", 200), "location": ("location", 200)}
+
+def search_id(volume, file):
+    from clipstage_config import VOLUMES_ROOT, clip_uid
+    path = f"{VOLUMES_ROOT.as_posix()}/{volume}/{file}"
+    return clip_uid(path), path
+
+def details(volume, file):
+    import store
+    uid = search_id(volume, file)[0]
+    row = store.get_many([uid]).get(uid)
+    if row and row["meta_updated_at"]: return {k: row[col] for k, (col, _) in SHARED.items()}
+    old = db(f"SELECT {', '.join(FIELDS)} FROM meta WHERE volume=? AND file=?", (volume, file))  # typed in Archive before sharing
+    now = dict(zip(FIELDS, old[0] if old else [""] * len(FIELDS)))
+    if row: now.update({k: row[col] for k, (col, _) in SHARED.items() if row[col]})
+    return now
+
+def save_details(who, volume, file, values):
+    import store
+    uid, path = search_id(volume, file)
+    columns = {col: str(values.get(k, ""))[:size] for k, (col, size) in SHARED.items()}
+    store.set_meta(uid, columns, who.email, path)
+    store.audit(who.email, "meta", uid)
+    api = sys.modules.get("api")  # the running app; it also updates the Search index straight away
+    if api: api._mirror(uid, columns)
+
+def move_details(volume, file, to_volume, to_file):
+    import store
+    uid, path = search_id(to_volume, to_file)
+    c = store._conn()
+    with c: c.execute("UPDATE OR REPLACE clip_meta SET clip_id=?, path=? WHERE clip_id=?", (uid, path, search_id(volume, file)[0]))
+
+def search_app():
+    return sys.modules.get("api")  # only present inside the running app
+
+def index_move(volume, file, to_volume, to_file):
+    api = search_app()
+    if not api: return
+    try:
+        old_id = search_id(volume, file)[0]
+        old = api.backend.get(old_id)
+        if not old: return
+        uid, path = search_id(to_volume, to_file)
+        top = to_file.split("/")[0] if "/" in to_file else to_volume
+        api.backend.upsert([{**old, "id": uid, "path": path, "volume": to_volume, "folder": top, "category": top,
+                             "filename": to_file.rsplit("/", 1)[-1]}])
+        api.backend.delete_ids([old_id])
+    except Exception as e: ap.log(f"Search not updated, the next index run will: {e}")
+
+def index_hide(volume, file, hidden=None):
+    api = search_app()
+    if not api: return
+    import store
+    uid = search_id(volume, file)[0]
+    if hidden is None: hidden = bool((store.get_many([uid]).get(uid) or {}).get("hidden"))
+    api._mirror(uid, {"hidden": hidden})
+
+def seed(volume):
+    """First listing straight from the Search index, so the page does not wait for a NAS walk."""
+    api = search_app()
+    if not api: return None
+    try:
+        from clipstage_config import VOLUMES_ROOT
+        root = f"{VOLUMES_ROOT.as_posix()}/{volume}/"
+        rows = api.backend._c().execute("SELECT path FROM docs WHERE volume=? AND hidden=0", (volume,)).fetchall()
+        files = [entry(r[0][len(root):]) for r in rows if r[0].startswith(root) and Path(r[0]).suffix.lower() in MEDIA]
+    except Exception as e:
+        ap.log(f"Index listing not used: {e}"); return None
+    return {"files": files, "dirs": [], "done": True, "error": "", "at": 0, "seeded": True} if files else None
+
+def from_index(chosen, q, kind, sort, limit, offset, folder, start, end, story, starred, find, who):
+    """The same page of results, searched, filtered and paged inside the Search index itself.
+    Nothing is held in memory and the NAS is only asked about the clips on screen."""
+    from clipstage_config import VOLUMES_ROOT
+    base = f"{VOLUMES_ROOT.as_posix()}/"
+    limit, offset = max(1, min(limit, 500)), max(0, offset)
+    stories, counts, tree, rows, total = {}, {v: 0 for v in chosen}, {}, [], 0
+    if chosen:
+        con = search_app().backend._c()
+        rel = lambda path, volume: path[len(base) + len(volume) + 1:]
+        con.create_function("a_rel", 2, rel)
+        con.create_function("a_has", 2, lambda path, word: word in path.casefold())
+        con.create_function("a_date", 2, lambda path, indexed: parse(path[len(base):])[0] or indexed or "")
+        con.create_function("a_story", 1, lambda path: parse(path.rsplit("/", 1)[-1])[1])
+        con.create_function("a_dir", 1, lambda path: path[len(base):].rsplit("/", 1)[0])
+        marks = ",".join("?" * len(chosen))
+        for v, n in con.execute(f"SELECT volume, COUNT(*) FROM docs WHERE hidden=0 AND volume IN ({marks}) GROUP BY volume", chosen):
+            counts[v] = n
+        where, args = [f"hidden=0 AND volume IN ({marks})"], list(chosen)
+        for word in q.casefold().split():
+            where.append("a_has(a_rel(path, volume), ?)"); args.append(word)
+        if kind: where.append("lower(ext)=?"); args.append(kind.lower())
+        if starred:
+            mine = [f"{base}{v}/{f}" for v, f in db("SELECT volume, file FROM favclips WHERE email=?", (who.email,))]
+            where.append(f"path IN ({','.join('?' * len(mine)) or 'NULL'})"); args += mine
+        if start: where.append("a_date(path, date) >= ?"); args.append(start)
+        if end: where.append("a_date(path, date) BETWEEN '0' AND ?"); args.append(end)
+        for d, n in con.execute(f"SELECT a_dir(path) d, COUNT(*) FROM docs WHERE {' AND '.join(where)} GROUP BY d", args):
+            parts = d.split("/")
+            for i in range(1, len(parts)):
+                key = "/".join(parts[:i + 1]); tree[key] = tree.get(key, 0) + n
+        if folder:  # a range, not LIKE, so % and _ in folder names are ordinary characters
+            where.append("path >= ? AND path < ?"); args += [f"{base}{folder}/", f"{base}{folder}0"]
+        for st, n in con.execute(f"SELECT a_story(path) s, COUNT(*) FROM docs WHERE {' AND '.join(where)} GROUP BY s", args):
+            stories[st] = n
+        if story: where.append("a_story(path)=?"); args.append(story)
+        cond = " AND ".join(where)
+        total = con.execute(f"SELECT COUNT(*) FROM docs WHERE {cond}", args).fetchone()[0]
+        by_name = "filename COLLATE NOCASE, path"
+        order = by_name if sort == "name" else f"a_date(path, date) {'DESC' if sort == 'new' else 'ASC'}, {by_name}"
+        if find:
+            at = con.execute(f"SELECT n FROM (SELECT path, ROW_NUMBER() OVER (ORDER BY {order}) - 1 n FROM docs WHERE {cond}) WHERE path=?",
+                             args + [base + find]).fetchone()
+            if at: offset = at[0] // limit * limit
+        page = con.execute(f"SELECT volume, path, date FROM docs WHERE {cond} ORDER BY {order} LIMIT ? OFFSET ?", args + [limit, offset])
+        for v, path, indexed in page.fetchall():
+            file = rel(path, v)
+            try: st = os.stat(os.path.join(inside(v), file)); size, when = st.st_size, st.st_mtime
+            except (OSError, HTTPException): size, when = 0, 0
+            rows.append({"volume": v, "file": file, "size": size, "time": when,
+                         "date": parse(path[len(base):])[0] or indexed or "", "story": parse(file)[1]})
+    return {"state": {v: {"count": n, "done": True, "error": ""} for v, n in counts.items()},
+            "total": total, "files": rows, "tree": tree, "stories": stories, "offset": offset}
 
 def follow(volume, file, to_volume, target):
     """Keep the details with a file that was renamed or moved."""
     db("UPDATE OR REPLACE meta SET volume=?, file=? WHERE volume=? AND file=?",
        (to_volume, target.relative_to(inside(to_volume)).as_posix(), volume, file))
+    to_file = target.relative_to(inside(to_volume)).as_posix()
+    move_details(volume, file, to_volume, to_file)
+    index_move(volume, file, to_volume, to_file)
     db("UPDATE OR REPLACE favclips SET volume=?, file=? WHERE volume=? AND file=?",
        (to_volume, target.relative_to(inside(to_volume)).as_posix(), volume, file))
 
 @router.get("/meta")
 def get_meta(volume: str, file: str, who: Who = Depends(get_who)):
-    rows = db(f"SELECT {', '.join(FIELDS)} FROM meta WHERE volume=? AND file=?", (volume, file))
-    return dict(zip(FIELDS, rows[0] if rows else [""] * len(FIELDS)))
+    return details(volume, file)
 
 @router.post("/meta")
 def set_meta(body: dict = Body(...), who: Who = Depends(get_who)):
-    allowed(who)
+    allowed(who, f"{body.get('volume', '')}/{body.get('file', '')}")
     volume, file = body.get("volume", ""), body.get("file", "")
     if not inside(volume, file).is_file(): raise HTTPException(404, "File not found")
-    db("REPLACE INTO meta VALUES(?,?,?,?,?,?)", (volume, file, *(str(body.get(k, ""))[:2000] for k in FIELDS)))
+    save_details(who, volume, file, body)
     hist(who, "details edited", f"{volume}/{file}")
     return {"ok": True}
 
 @router.post("/bulkmeta")
 def bulk_meta(body: dict = Body(...), who: Who = Depends(get_who)):
-    allowed(who)
+    allowed(who, *(f"{x.get('volume', '')}/{x.get('file', '')}" for x in body.get("files", [])))
     new = {k: str(body.get(k, "")).strip()[:2000] for k in FIELDS if str(body.get(k, "")).strip()}
     if not new: raise HTTPException(422, "Nothing to set")
     done = 0
     for item in body.get("files", []):
         volume, file = str(item.get("volume", "")), str(item.get("file", ""))
         if not inside(volume, file).is_file(): continue
-        rows = db(f"SELECT {', '.join(FIELDS)} FROM meta WHERE volume=? AND file=?", (volume, file))
-        now = dict(zip(FIELDS, rows[0] if rows else [""] * len(FIELDS)))
-        now.update(new)
-        db("REPLACE INTO meta VALUES(?,?,?,?,?,?)", (volume, file, *(now[k] for k in FIELDS)))
+        save_details(who, volume, file, {**details(volume, file), **new})
         hist(who, "tag", f"{volume}/{file}: " + ", ".join(f"{k}={v}" for k, v in new.items()))
         done += 1
     return {"done": done}
@@ -454,6 +591,7 @@ def restore(body: dict = Body(...), who: Who = Depends(get_who)):
         target.parent.mkdir(parents=True, exist_ok=True)
         change(who, "restore", src, target)
         reindex(volume, rel, volume, target)
+        index_hide(volume, rel)
     return {"ok": True}
 
 @router.post("/empty_trash")
@@ -481,6 +619,29 @@ def empty_trash(body: dict = Body(...), who: Who = Depends(get_who)):
                 try: (Path(folder) / d).rmdir()
                 except OSError: pass
     return {"deleted": count, "failed": failed}
+
+def admin_only(who):
+    if not who.is_admin: raise HTTPException(403, "Only an admin can set folder access")
+
+@router.get("/grants")
+def get_grants(who: Who = Depends(get_who)):
+    admin_only(who)
+    return {"grants": [{"email": e, "folder": f} for e, f in db("SELECT email, folder FROM grants ORDER BY email, folder")]}
+
+@router.post("/grants")
+def set_grants(body: dict = Body(...), who: Who = Depends(get_who)):
+    """Replaces one user's folder list. An empty list removes their access."""
+    admin_only(who)
+    email = str(body.get("email", "")).strip().lower()
+    folders = {str(f).strip().strip("/") for f in body.get("folders", []) if str(f).strip().strip("/")}
+    if not email: raise HTTPException(422, "Enter the user's email")
+    for f in folders:
+        volume, _, rel = f.partition("/")
+        if ".." in rel.split("/") or not inside(volume, rel).is_dir(): raise HTTPException(422, f"Folder not found: {f}")
+    db("DELETE FROM grants WHERE email=?", (email,))
+    for f in folders: db("INSERT INTO grants VALUES(?,?)", (email, f))
+    hist(who, "folder access", f"{email}: {', '.join(sorted(folders)) or 'none'}")
+    return get_grants(who)
 
 @router.get("/status")
 def status(who: Who = Depends(get_who)):
@@ -545,7 +706,7 @@ def move_folder(who, what, src, target):
 
 @router.post("/renamedir")
 def rename_dir(body: dict = Body(...), who: Who = Depends(get_who)):
-    allowed(who)
+    allowed(who, f"{body.get('volume', '')}/{body.get('dir', '')}")
     volume, rel, name = str(body.get("volume", "")), str(body.get("dir", "")), str(body.get("name", "")).strip()
     if not name or name.startswith(".") or any(c in name for c in '\\/:*?"<>|'):
         raise HTTPException(422, "That name has characters that are not allowed")
@@ -553,8 +714,12 @@ def rename_dir(body: dict = Body(...), who: Who = Depends(get_who)):
         src = real_folder(volume, rel)
         files_in(src)
         free_new(src.parent / name)
+        inner = [p.relative_to(src).as_posix() for p in files_in(src)]
         move_folder(who, "rename folder", src, src.parent / name)
         new = "/".join(rel.split("/")[:-1] + [name])
+        for x in inner:
+            move_details(volume, f"{rel}/{x}", volume, f"{new}/{x}")
+            index_move(volume, f"{rel}/{x}", volume, f"{new}/{x}")
         old, cut = rel + "/", len(rel) + 1
         for table in ("meta", "favclips"):
             db(f"UPDATE OR REPLACE {table} SET file = ? || substr(file, ?) WHERE volume=? AND substr(file, 1, ?)=?",
@@ -563,12 +728,14 @@ def rename_dir(body: dict = Body(...), who: Who = Depends(get_who)):
         db("UPDATE OR REPLACE favs SET folder = ? || substr(folder, ?) WHERE folder=? OR substr(folder, 1, ?)=?",
            (now, len(was) + 1, was, len(was) + 1, was + "/"))
         index = INDEX.get(volume)
-        if index: index["files"] = [entry(new + "/" + x[1][cut:]) if x[1].startswith(old) else x for x in index["files"]]
+        if index:
+            index["files"] = [entry(new + "/" + x[1][cut:]) if x[1].startswith(old) else x for x in index["files"]]
+            index["dirs"] = [new + d[len(rel):] if d == rel or d.startswith(old) else d for d in index.get("dirs", [])]
     return {"dir": new}
 
 @router.post("/trashdir")
 def trash_dir(body: dict = Body(...), who: Who = Depends(get_who)):
-    allowed(who)
+    allowed(who, f"{body.get('volume', '')}/{body.get('dir', '')}")
     volume, rel = str(body.get("volume", "")), str(body.get("dir", ""))
     with LOCK:
         src = real_folder(volume, rel)
@@ -578,15 +745,18 @@ def trash_dir(body: dict = Body(...), who: Who = Depends(get_who)):
         target = stamp / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         move_folder(who, "trash folder", src, target)
+        for p in found: index_hide(volume, f"{rel}/{p.relative_to(src).as_posix()}", True)
         for p in found:
             db("REPLACE INTO binned VALUES(?,?,?)", (volume, (target / p.relative_to(src)).relative_to(bin_root).as_posix(), who.email))
         index = INDEX.get(volume)
-        if index: index["files"] = [x for x in index["files"] if not x[1].startswith(rel + "/")]
+        if index:
+            index["files"] = [x for x in index["files"] if not x[1].startswith(rel + "/")]
+            index["dirs"] = [d for d in index.get("dirs", []) if d != rel and not d.startswith(rel + "/")]
     return {"files": len(found)}
 
 @router.post("/mkdir")
 def mkdir(body: dict = Body(...), who: Who = Depends(get_who)):
-    allowed(who)
+    allowed(who, "/".join(str(body.get(k, "")) for k in ("volume", "dir", "name")))
     name = str(body.get("name", "")).strip()
     if not name or name.startswith(".") or any(c in name for c in '\\/:*?"<>|'):
         raise HTTPException(422, "That name has characters that are not allowed")
@@ -598,6 +768,8 @@ def mkdir(body: dict = Body(...), who: Who = Depends(get_who)):
         except OSError as e: raise HTTPException(500, f"New folder failed: {e.strerror or e}")
         ap.log(f"FILE mkdir {who.email}: {parent / name}")
         hist(who, "new folder", str(parent / name))
+        index = INDEX.get(str(body.get("volume", "")))
+        if index: index.setdefault("dirs", []).append((parent / name).relative_to(inside(str(body.get("volume", "")))).as_posix())
     return {"ok": True}
 
 @router.get("/download")
@@ -608,7 +780,7 @@ def download(volume: str, file: str, who: Who = Depends(get_who)):
 
 @router.post("/copy")
 def copy(body: dict = Body(...), who: Who = Depends(get_who)):
-    allowed(who)
+    allowed(who, f"{body.get('to_volume', '')}/{body.get('to_dir', '')}/_")
     with LOCK:
         src = source(body.get("volume", ""), body.get("file", ""))
         folder = inside(body.get("to_volume", ""), body.get("to_dir", ""))
@@ -636,7 +808,7 @@ def free_new(target):
 @router.post("/trash")
 def trash(body: dict = Body(...), who: Who = Depends(get_who)):
     """Moves into a hidden folder on the same volume. Nothing is deleted."""
-    allowed(who)
+    allowed(who, f"{body.get('volume', '')}/{body.get('file', '')}")
     volume, file = body.get("volume", ""), body.get("file", "")
     with LOCK:
         src = source(volume, file)
@@ -644,6 +816,7 @@ def trash(body: dict = Body(...), who: Who = Depends(get_who)):
         folder.mkdir(parents=True, exist_ok=True)
         change(who, "trash", src, folder / src.name)
         db("REPLACE INTO binned VALUES(?,?,?)", (volume, (folder / src.name).relative_to(inside(volume) / ".clipstage_trash").as_posix(), who.email))
+        index_hide(volume, file, True)
         old = INDEX.get(volume)
         if old: old["files"] = [x for x in old["files"] if x[1] != file]
     return {"ok": True}
