@@ -134,6 +134,28 @@ def mac_system():
         run("bash", "-c", ". ./mac/clipstage_env.sh && mount_volumes", check=False)
 
 
+def restore_backup(src):
+    """Put the files from a ClipStage "backups" folder where the app expects them."""
+    if (src / "backups").is_dir():
+        src = src / "backups"
+    picked = {}
+    for n in ("clipstage_search.db", "catalog.db", "archive_meta.db"):
+        if (src / "index" / n).is_file():
+            picked[n] = src / "index" / n
+    for pattern, target in (("clipstage-*.db", "clipstage.db"), ("archive_meta-*.db", "archive_meta.db"),
+                            ("archive-*.db", "backend/archive.db"), ("editors-*.json", "editors.json")):
+        dated = sorted((src / "db").glob(pattern))
+        if dated:
+            picked[target] = dated[-1]   # newest date
+    for target, source in picked.items():
+        (HERE / target).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, HERE / target)
+        print(f"  {source.name} -> {target}")
+    if picked and "clipstage_search.db" not in picked:
+        print("  No search database in this backup: run Sync Index before searching.")
+    return bool(picked)
+
+
 def reuse_database():
     mains = ["clipstage.db", "clipstage_search.db"]
     if any((HERE / n).exists() for n in mains):
@@ -141,11 +163,13 @@ def reuse_database():
     print("\nDo you want to reuse the data from an older ClipStage folder?")
     print("  Copies databases, users, schedule and settings. The licence is NOT copied.")
     print("  STOP ClipStage on the old machine first. Volume paths must be the same on both.")
-    src = input("  Path to the OLD ClipStage folder (Enter = skip): ").strip().strip('"')
+    src = input("  Path to the OLD ClipStage folder or its backups folder (Enter = skip): ").strip().strip('"')
     if not src:
         return
     src = Path(src)
     if not any((src / n).exists() for n in mains):
+        if restore_backup(src):
+            return
         print(f"  No clipstage.db or clipstage_search.db found in {src} - skipping.")
         return
     dbs = mains + ["backend/archive.db", "archive_meta.db", "catalog.db"]
@@ -213,6 +237,20 @@ def service(port):
             run("launchctl", "load", plist)
 
 
+def skip_missed_jobs():
+    """Keep the saved schedule, but do not run today's already-passed jobs when the server starts."""
+    path = HERE / "schedule.json"
+    try:
+        s = json.loads(path.read_text())
+    except (OSError, ValueError):
+        s = {}
+    for job in ("index", "thumbs"):
+        j = s[job] = {"on": True, "time": "00:00", "last": "", **s.get(job, {})}
+        if j["time"] <= time.strftime("%H:%M"):
+            j["last"] = time.strftime("%Y-%m-%d")
+    path.write_text(json.dumps(s, indent=2))
+
+
 def main():
     if WIN:   # pick up PATH changes made by winget a moment ago
         import winreg
@@ -243,6 +281,9 @@ def main():
         elif input("  Failed. Enter = try again, S = skip (account already exists): ").lower() == "s":
             break
     licensed = activate()
+    # No only skips the run right now; scheduled runs stay as saved.
+    index_now = input("\nStart indexing now? [Y/n]: ").strip().lower() not in ("n", "no")
+    skip_missed_jobs()
     print("\nStarting the server")
     service(port)
     for _ in range(60):
@@ -256,7 +297,7 @@ def main():
         sys.exit("The server did not start.\n" + (log.read_text(errors="replace")[-2000:] if log.exists() else ""))
     if WIN:
         windows_extras(port)
-    if licensed and input("\nStart indexing now? [Y/n]: ").strip().lower() not in ("n", "no"):
+    if licensed and index_now:
         with open(HERE / "indexer.log", "ab") as out:
             subprocess.Popen([str(PY), "backend/indexer.py"], cwd=HERE, stdout=out, stderr=out,
                              creationflags=subprocess.CREATE_NO_WINDOW if WIN else 0, start_new_session=not WIN)
