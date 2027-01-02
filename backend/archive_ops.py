@@ -248,10 +248,10 @@ def start():
     else:
         db("UPDATE jobs SET status='pending',note='Interrupted, approve again' WHERE status='queued'")
     for f in (worker, nightly): threading.Thread(target=f, daemon=True).start()
+    import archive_files; archive_files.start()  # copy / move queue
 
 def hod(who):
-    names = [x.strip().lower() for x in env("CLIPSTAGE_ARCHIVE_HODS", "").split(",") if x.strip()]
-    return who.email.lower() in names if names else who.is_admin
+    return who.is_admin  # only two roles: Admin and Editor
 
 def files(area): return sorted((p for p in root(area).rglob("*") if p.suffix.lower() in ap.MEDIA and not p.name.startswith(".") and p.is_file()), key=lambda p: p.stat().st_mtime)
 
@@ -313,7 +313,7 @@ def act(p: dict = Body(...), who: Who = Depends(get_who)):
             if not found: continue
             j = found[0]
             if j["kind"] in ("delete", "ingest"):
-                if not hod(who): raise HTTPException(403, "Only the HOD can approve or reject deletion")
+                if not hod(who): raise HTTPException(403, "Only an admin can approve or reject deletion")
                 if j["due"] and j["due"] > dt.date.today().isoformat(): continue
             if a == "approve":
                 if j["kind"] == "archive": db("UPDATE jobs SET type=? WHERE id=?", kind, i)
@@ -447,7 +447,7 @@ def summary(date: str = "", who: Who = Depends(get_who)):
                  "Files deleted": len(of("deleted")), "Merged files": len(of("merged")), "Deletions rejected": len(of("rejected")),
                  "Failures": len(of("failed")) + len(of("merge failed"))},
         "pending": {"Waiting for archive approval": left("archive", "pending"), "Copies queued": left("archive", "queued") + left("copy", "queued"),
-                    "Waiting for HOD (DEL)": left("delete", "pending"), "Raw footage waiting (Edit done)": left("ingest", "waiting"),
+                    "Waiting for Admin (DEL)": left("delete", "pending"), "Raw footage waiting (Edit done)": left("ingest", "waiting"),
                     "Failed, needs attention": sum(j["status"] == "failed" for j in jobs)},
         "users": users, "failed": [{"file": j["src"], "why": j["note"]} for j in jobs if j["status"] == "failed"]}
 

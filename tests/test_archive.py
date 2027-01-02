@@ -133,3 +133,25 @@ def test_failed_fallback_leaves_no_empty_file(tmp_path, monkeypatch):
     monkeypatch.setattr(a.os, "rename", refuse)
     with pytest.raises(OSError): a.rename_new(src, dst)
     assert src.read_text() == "A" and not dst.exists()
+
+def test_editor_trash_needs_admin_approval():
+    clip("Ap/x.mp4")
+    a.set_grants({"email": "user@x", "folders": ["EDIT/Ap"]}, admin)
+    one = {"volume": "EDIT", "file": "Ap/x.mp4"}
+    assert a.trash(one, user)["pending"] and a.trash(one, user)["pending"]
+    items = [r for r in a.approvals(admin)["items"] if r["path"] == "Ap/x.mp4"]
+    assert len(items) == 1 and (ROOT / "EDIT" / "Ap/x.mp4").is_file()
+    with pytest.raises(HTTPException): a.decide({"ids": [items[0]["id"]], "approve": True}, user)
+    assert a.decide({"ids": [items[0]["id"]], "approve": True}, admin)["done"] == 1
+    assert not (ROOT / "EDIT" / "Ap/x.mp4").exists()
+    with pytest.raises(HTTPException): a.empty_trash({"volume": "EDIT"}, user)
+
+def test_queue_runs_and_reports_failures():
+    clip("J/one.mp4"); clip("J/two.mp4"); clip("J/out/two.mp4")
+    os.utime(ROOT / "EDIT" / "J", (1e9, 1e9))
+    files = [{"volume": "EDIT", "file": f"J/{n}.mp4"} for n in ("one", "two")]
+    a.add_jobs({"mode": "copy", "files": files, "to_volume": "EDIT", "to_dir": "J/out"}, admin)
+    while a.run_next(): pass
+    done = {r["file"]: r["status"] for r in a.jobs(admin)["items"]}
+    assert done == {"J/one.mp4": "done", "J/two.mp4": "failed"}
+    assert (ROOT / "EDIT" / "J/out/one.mp4").is_file() and (ROOT / "EDIT" / "J/one.mp4").is_file()

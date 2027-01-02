@@ -1,5 +1,12 @@
 # Changes
 
+## Approvals and job queue
+
+- Editors' trash requests (file or folder) wait for an Admin to approve. Permanent delete is Admin only.
+- Copy and move run as server jobs with progress, failed list and retry. The page can be closed.
+- Only two roles: Admin and Editor. CLIPSTAGE_ARCHIVE_HODS is no longer used.
+- Copy the files over your ClipStage folder (back it up first), restart the API, press Ctrl+F5.
+
 ## Safety fix
 
 - backend/archive_files.py: move, rename and trash (files and folders) are refused while someone is editing the clip in Search.

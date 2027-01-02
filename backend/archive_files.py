@@ -1,6 +1,7 @@
 """Manual file manager for the Archive page: browse a volume, move and rename files. Never overwrites."""
 import ctypes, datetime as dt, errno, hashlib, os, re, shutil, sqlite3, subprocess, sys, threading, time
 from pathlib import Path
+from types import SimpleNamespace
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import FileResponse
 from accounts import Who, get_who
@@ -24,7 +25,7 @@ def inside(volume, rel=""):
     return p
 
 def allowed(who, *paths):
-    """Admin and HOD may change anything. Others only inside folders granted to them."""
+    """Admin may change anything. Others only inside folders granted to them."""
     from archive_ops import hod
     if hod(who): return
     mine = [r[0] for r in db("SELECT folder FROM grants WHERE email=?", (who.email.lower(),))]
@@ -390,6 +391,8 @@ def db(sql, args=()):
             con.execute("CREATE TABLE IF NOT EXISTS favclips(email, volume, file, PRIMARY KEY(email, volume, file))")
             con.execute("CREATE TABLE IF NOT EXISTS binned(volume, path, email, PRIMARY KEY(volume, path))")
             con.execute("CREATE TABLE IF NOT EXISTS history(at, email, action, detail)")
+            con.execute("CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY, mode, volume, file, to_volume, to_dir, email, admin, status, note, at)")
+            con.execute("CREATE TABLE IF NOT EXISTS approvals(id INTEGER PRIMARY KEY, kind, volume, path, stamp, email, status, note, at)")
             con.execute("CREATE TABLE IF NOT EXISTS grants(email, folder, PRIMARY KEY(email, folder))")
             con.execute("CREATE TABLE IF NOT EXISTS hashes(path PRIMARY KEY, size, mtime, digest)")
             return con.execute(sql, args).fetchall()
@@ -784,6 +787,7 @@ def rename_dir(body: dict = Body(...), who: Who = Depends(get_who)):
 def trash_dir(body: dict = Body(...), who: Who = Depends(get_who)):
     allowed(who, f"{body.get('volume', '')}/{body.get('dir', '')}")
     volume, rel = str(body.get("volume", "")), str(body.get("dir", ""))
+    if not who.is_admin: return ask(who, "folder", volume, rel)
     with LOCK:
         src = real_folder(volume, rel)
         found = files_in(src)
@@ -795,7 +799,7 @@ def trash_dir(body: dict = Body(...), who: Who = Depends(get_who)):
         move_folder(who, "trash folder", src, target)
         for p in found: index_hide(volume, f"{rel}/{p.relative_to(src).as_posix()}", True)
         for p in found:
-            db("REPLACE INTO binned VALUES(?,?,?)", (volume, (target / p.relative_to(src)).relative_to(bin_root).as_posix(), who.email))
+            db("REPLACE INTO binned VALUES(?,?,?)", (volume, (target / p.relative_to(src)).relative_to(bin_root).as_posix(), getattr(who, "asked", who.email)))
         index = INDEX.get(volume)
         if index:
             index["files"] = [x for x in index["files"] if not x[1].startswith(rel + "/")]
@@ -858,13 +862,14 @@ def trash(body: dict = Body(...), who: Who = Depends(get_who)):
     """Moves into a hidden folder on the same volume. Nothing is deleted."""
     allowed(who, f"{body.get('volume', '')}/{body.get('file', '')}")
     volume, file = body.get("volume", ""), body.get("file", "")
+    if not who.is_admin: return ask(who, "file", volume, file)
     with LOCK:
         src = source(volume, file)
         unlocked(volume, file)
         folder = inside(volume) / ".clipstage_trash" / dt.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f") / Path(file).parent
         folder.mkdir(parents=True, exist_ok=True)
         change(who, "trash", src, folder / src.name)
-        db("REPLACE INTO binned VALUES(?,?,?)", (volume, (folder / src.name).relative_to(inside(volume) / ".clipstage_trash").as_posix(), who.email))
+        db("REPLACE INTO binned VALUES(?,?,?)", (volume, (folder / src.name).relative_to(inside(volume) / ".clipstage_trash").as_posix(), getattr(who, "asked", who.email)))
         index_hide(volume, file, True)
         old = INDEX.get(volume)
         if old: old["files"] = [x for x in old["files"] if x[1] != file]
@@ -909,3 +914,156 @@ def media(volume: str, file: str, full: int = 0, who: Who = Depends(get_who)):
     if src.suffix.lower() in {".mp4", ".wav", ".mp3"}: return FileResponse(str(src))
     if src.suffix.lower() in {".mxf", ".mov"}: return FileResponse(str(proxy(src, bool(full))), media_type="video/mp4")
     raise HTTPException(404, "No browser preview")
+
+
+# -- Admin approval before trash ------------------------------------------------
+# Editors ask; nothing moves until an admin approves. (Emptying the trash is admin only.)
+DECIDING = threading.Lock()
+
+def state_of(kind, volume, path):
+    """Checks the item can be trashed and returns a fingerprint of it."""
+    if kind == "file":
+        s = source(volume, path).stat(); unlocked(volume, path)
+        return f"{s.st_size}:{s.st_mtime_ns}"
+    folder = real_folder(volume, path)
+    found = files_in(folder)
+    unlocked(volume, *(f"{path}/{p.relative_to(folder).as_posix()}" for p in found))
+    return hashlib.sha256("\n".join(sorted(f"{p.relative_to(folder).as_posix()}:{p.stat().st_size}" for p in found)).encode()).hexdigest()
+
+def ask(who, kind, volume, path):
+    stamp = state_of(kind, volume, path)
+    with DECIDING:
+        if not db("SELECT 1 FROM approvals WHERE kind=? AND volume=? AND path=? AND status='pending'", (kind, volume, path)):
+            db("INSERT INTO approvals(kind,volume,path,stamp,email,status,note,at) VALUES(?,?,?,?,?,'pending','',?)",
+               (kind, volume, path, stamp, who.email, dt.datetime.now().strftime("%d-%m-%Y %H:%M")))
+            hist(who, "asked to trash", f"{volume}/{path}")
+    return {"ok": True, "pending": True}
+
+@router.get("/approvals")
+def approvals(who: Who = Depends(get_who)):
+    keys = ("id", "kind", "volume", "path", "email", "status", "note", "at")
+    rows = [dict(zip(keys, r)) for r in db(f"SELECT {','.join(keys)} FROM approvals ORDER BY status<>'pending', id DESC LIMIT 300")]
+    if not who.is_admin: rows = [r for r in rows if r["email"] == who.email]
+    return {"admin": who.is_admin, "items": rows, "pending": sum(r["status"] == "pending" for r in rows)}
+
+@router.post("/approvals")
+def decide(body: dict = Body(...), who: Who = Depends(get_who)):
+    if not who.is_admin: raise HTTPException(403, "Only an admin can approve or reject")
+    ok, done, failed = bool(body.get("approve")), 0, []
+    with DECIDING:
+        for i in body.get("ids", []):
+            found = db("SELECT kind,volume,path,stamp,email FROM approvals WHERE id=? AND status='pending'", (i,))
+            if not found: continue
+            kind, volume, path, stamp, email = found[0]
+            try:
+                if ok:
+                    if state_of(kind, volume, path) != stamp: raise HTTPException(409, "Changed since the request; reject it and ask again")
+                    admin = SimpleNamespace(email=who.email, is_admin=True, asked=email)
+                    if kind == "file": trash({"volume": volume, "file": path}, admin)
+                    else: trash_dir({"volume": volume, "dir": path}, admin)
+                db("UPDATE approvals SET status=?, note=? WHERE id=?", ("approved" if ok else "rejected", f"by {who.email}", i))
+                hist(who, "approved trash" if ok else "rejected trash", f"{volume}/{path} (asked by {email})")
+                done += 1
+            except (HTTPException, OSError) as e:
+                reason = str(getattr(e, "detail", e))
+                db("UPDATE approvals SET note=? WHERE id=?", (reason, i))
+                failed.append(f"{path}: {reason}")
+    return {"done": done, "failed": failed}
+
+# -- Copy / move queue ----------------------------------------------------------
+# One job at a time on the server, so the page can be closed. Jobs survive a restart.
+WAKE = threading.Event()
+
+@router.post("/jobs")
+def add_jobs(body: dict = Body(...), who: Who = Depends(get_who)):
+    mode, files = body.get("mode"), body.get("files") or []
+    to_volume, to_dir = str(body.get("to_volume", "")), str(body.get("to_dir", ""))
+    if mode not in ("copy", "move") or not files: raise HTTPException(422, "Nothing to do")
+    if not inside(to_volume, to_dir).is_dir(): raise HTTPException(404, "Destination folder not found")
+    for x in files:  # check every file before adding any
+        paths = [f"{to_volume}/{to_dir}/_"] + ([f"{x.get('volume', '')}/{x.get('file', '')}"] if mode == "move" else [])
+        allowed(who, *paths)
+        inside(str(x.get("volume", "")), str(x.get("file", "")))
+    at = dt.datetime.now().strftime("%d-%m-%Y %H:%M")
+    for x in files:
+        db("INSERT INTO queue(mode,volume,file,to_volume,to_dir,email,admin,status,note,at) VALUES(?,?,?,?,?,?,?,'queued','',?)",
+           (mode, x["volume"], x["file"], to_volume, to_dir, who.email, int(who.is_admin), at))
+    WAKE.set()
+    return {"added": len(files)}
+
+def part_file(file, to_volume, to_dir):
+    return inside(to_volume, to_dir) / f".{Path(file).name}.part"
+
+def run_next():
+    """Runs the oldest waiting job. False when there is none."""
+    found = db("SELECT id,mode,volume,file,to_volume,to_dir,email,admin FROM queue WHERE status='queued' ORDER BY id LIMIT 1")
+    if not found: return False
+    i, mode, volume, file, to_volume, to_dir, email, admin = found[0]
+    db("UPDATE queue SET status='running', note='' WHERE id=?", (i,))
+    status, note = "done", ""
+    try:  # move() and copy() repeat the permission, editing-lock and no-overwrite checks
+        (move if mode == "move" else copy)({"volume": volume, "file": file, "to_volume": to_volume, "to_dir": to_dir},
+                                           SimpleNamespace(email=email, is_admin=bool(admin)))
+    except Exception as e:
+        status, note = "failed", str(getattr(e, "detail", e))
+        ap.log(f"JOB {i} FAILED {mode} {volume}/{file}: {note}")
+    db("UPDATE queue SET status=?, note=? WHERE id=?", (status, note, i))
+    return True
+
+def mine(who):
+    return ("1=1", ()) if who.is_admin else ("email=?", (who.email,))
+
+@router.get("/jobs")
+def jobs(who: Who = Depends(get_who)):
+    where, args = mine(who)
+    keys = ("id", "mode", "volume", "file", "to_volume", "to_dir", "email", "status", "note", "at")
+    rows = [dict(zip(keys, r)) for r in db(f"SELECT {','.join(keys)} FROM queue WHERE {where} "
+            "ORDER BY CASE status WHEN 'running' THEN 0 WHEN 'failed' THEN 1 WHEN 'queued' THEN 2 ELSE 3 END, id DESC LIMIT 300", args)]
+    for r in rows:
+        if r["status"] != "running": continue
+        try:
+            total = inside(r["volume"], r["file"]).stat().st_size
+            r["percent"] = min(100, part_file(r["file"], r["to_volume"], r["to_dir"]).stat().st_size * 100 // max(total, 1))
+        except (OSError, HTTPException): pass  # a same-volume move has no partial file
+    counts = dict(db(f"SELECT status, COUNT(*) FROM queue WHERE {where} GROUP BY status", args))
+    return {"items": rows, "counts": counts}
+
+@router.post("/jobs/retry")
+def retry_jobs(who: Who = Depends(get_who)):
+    where, args = mine(who)
+    db(f"UPDATE queue SET status='queued', note='' WHERE status='failed' AND {where}", args)
+    WAKE.set()
+    return {"ok": True}
+
+@router.post("/jobs/clear")
+def clear_jobs(who: Who = Depends(get_who)):
+    """Removes finished and failed lines. No files are touched."""
+    where, args = mine(who)
+    db(f"DELETE FROM queue WHERE status IN ('done','failed') AND {where}", args)
+    return {"ok": True}
+
+@router.post("/jobs/cancel")
+def cancel_jobs(who: Who = Depends(get_who)):
+    where, args = mine(who)
+    db(f"DELETE FROM queue WHERE status='queued' AND {where}", args)
+    return {"ok": True}
+
+def recover():
+    """After a restart: the job that was cut off is marked failed and its partial file removed."""
+    for i, file, to_volume, to_dir in db("SELECT id,file,to_volume,to_dir FROM queue WHERE status='running'"):
+        try: part_file(file, to_volume, to_dir).unlink(missing_ok=True)
+        except (OSError, HTTPException) as e: ap.log(f"JOB {i} partial file not removed: {e}")
+        db("UPDATE queue SET status='failed', note='Interrupted by a restart. Press Retry.' WHERE id=?", (i,))
+
+def work():
+    while True:
+        try:
+            WAKE.clear()
+            while run_next(): pass
+        except Exception as e: ap.log(f"JOB queue error: {e}")
+        WAKE.wait(30)
+
+def start():
+    try: recover()
+    except Exception as e: ap.log(f"JOB recovery failed: {e}")
+    threading.Thread(target=work, daemon=True).start()
