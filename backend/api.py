@@ -176,6 +176,25 @@ CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; 
        "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 
 
+def _login_redirect(request: Request):
+    """A page opened in the browser without a sign-in goes to the login screen. API calls are untouched."""
+    path = request.url.path
+    if request.method not in ("GET", "HEAD") or "text/html" not in request.headers.get("accept", ""):
+        return None
+    if path == "/" or path.startswith(("/license", "/auth/", "/health", "/static/")):
+        return None
+    token = _bearer_token(request.headers.get("authorization", "")) or request.cookies.get("clipstage_access_token", "")
+    who = _current_identity(token) if token else None
+    if not who:
+        page = path if path in ("/archive", "/system", "/manage", "/dashboard") else ""
+        return RedirectResponse("/?next=" + page if page else "/", status_code=303)
+    if path == "/search" and not request.url.query:  # typed in the address bar: show the Search page
+        return RedirectResponse("/", status_code=303)
+    if who.must_change and path != "/manage":
+        return RedirectResponse("/manage", status_code=303)
+    return None
+
+
 @app.middleware("http")
 async def gatekeeper(request: Request, call_next):
     path = request.url.path
@@ -185,6 +204,10 @@ async def gatekeeper(request: Request, call_next):
             return RedirectResponse("/license")
         if not path.startswith(("/license", "/auth/", "/health", "/static/")):
             return JSONResponse(status_code=403, content={"detail": "ClipStage is not activated. Open /license"})
+    if licensed:
+        redirect = await run_in_threadpool(_login_redirect, request)
+        if redirect:
+            return redirect
     if request.method != "OPTIONS" and path not in PUBLIC_PATHS:
         # CSRF: a cross-site page cannot add a custom header without a CORS preflight,
         # which we do not grant. Login/logout are exempt (nothing to steal there).

@@ -1766,6 +1766,11 @@ authForm.addEventListener('submit', async event => {
     if (!response.ok) throw new Error(result.detail || 'Sign-in failed');
     storeSessionResult(result);
     authPassword.value = '';
+    const next = new URLSearchParams(window.location.search).get('next');  // the page that sent us here
+    if (['/archive', '/system', '/manage', '/dashboard'].includes(next) && !result.must_change_password) {
+      window.location.replace(next);
+      return;
+    }
     if (appStarted) {
       window.location.reload();
       return;

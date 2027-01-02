@@ -49,6 +49,7 @@ section.full{margin-top:16px}.head{display:flex;justify-content:space-between;al
 <section class="glass full"><div class="head"><h2>Volumes</h2><span><button class="arrow" type="button" data-to="vols" data-dir="-1" aria-label="Scroll Volumes left">‹</button> <button class="arrow" type="button" data-to="vols" data-dir="1" aria-label="Scroll Volumes right">›</button></span></div><div class="track" id="vols"></div></section>
 <section class="glass full"><div class="head"><h2>Top folders</h2><span><button class="arrow" type="button" data-to="folders" data-dir="-1" aria-label="Scroll Top folders left">‹</button> <button class="arrow" type="button" data-to="folders" data-dir="1" aria-label="Scroll Top folders right">›</button></span></div><div class="track" id="folders"></div></section>
 <section class="glass full" id="dated" hidden><h2>Clips by file date</h2><div id="days"></div><small id="range"></small></section>
+<script>(()=>{const f=window.fetch.bind(window);window.fetch=async(...a)=>{const r=await f(...a);if(r.status===401)location.href='/?next=/dashboard';return r}})();</script>
 <script>
 const $=id=>document.getElementById(id),n=x=>Math.round(x).toLocaleString();
 const size=mb=>mb>=1048576?(mb/1048576).toFixed(2)+' TB':mb>=1024?(mb/1024).toFixed(1)+' GB':n(mb)+' MB';

@@ -40,6 +40,7 @@ header:has(.csName){display:flex;align-items:center;gap:14px}</style>
 </nav>
 <h1>System</h1><p id="msg" role="status">Reading…</p><p><button id="go">Refresh</button> <button id="dl" disabled>Download report</button></p><div id="cards"></div>
 <style>#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}#cards section{margin:0;padding:14px 16px}#cards dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}#cards dt{opacity:.7}#cards dd{margin:0;text-align:right;overflow-wrap:anywhere}</style>
+<script>(()=>{const f=window.fetch.bind(window);window.fetch=async(...a)=>{const r=await f(...a);if(r.status===401)location.href='/?next=/system';return r}})();</script>
 <script>
 const $=i=>document.getElementById(i);let cards,timer;
 const el=(t,v)=>{const e=document.createElement(t);if(v!=null)e.textContent=v;return e};
