@@ -213,6 +213,20 @@ def service(port):
             run("launchctl", "load", plist)
 
 
+def skip_missed_jobs():
+    """Keep the saved schedule, but do not run today's already-passed jobs when the server starts."""
+    path = HERE / "schedule.json"
+    try:
+        s = json.loads(path.read_text())
+    except (OSError, ValueError):
+        s = {}
+    for job in ("index", "thumbs"):
+        j = s[job] = {"on": True, "time": "00:00", "last": "", **s.get(job, {})}
+        if j["time"] <= time.strftime("%H:%M"):
+            j["last"] = time.strftime("%Y-%m-%d")
+    path.write_text(json.dumps(s, indent=2))
+
+
 def main():
     if WIN:   # pick up PATH changes made by winget a moment ago
         import winreg
@@ -243,6 +257,9 @@ def main():
         elif input("  Failed. Enter = try again, S = skip (account already exists): ").lower() == "s":
             break
     licensed = activate()
+    # No only skips the run right now; scheduled runs stay as saved.
+    index_now = input("\nStart indexing now? [Y/n]: ").strip().lower() not in ("n", "no")
+    skip_missed_jobs()
     print("\nStarting the server")
     service(port)
     for _ in range(60):
@@ -256,7 +273,7 @@ def main():
         sys.exit("The server did not start.\n" + (log.read_text(errors="replace")[-2000:] if log.exists() else ""))
     if WIN:
         windows_extras(port)
-    if licensed and input("\nStart indexing now? [Y/n]: ").strip().lower() not in ("n", "no"):
+    if licensed and index_now:
         with open(HERE / "indexer.log", "ab") as out:
             subprocess.Popen([str(PY), "backend/indexer.py"], cwd=HERE, stdout=out, stderr=out,
                              creationflags=subprocess.CREATE_NO_WINDOW if WIN else 0, start_new_session=not WIN)
