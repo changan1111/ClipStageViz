@@ -1,5 +1,5 @@
 """Manual file manager for the Archive page: browse a volume, move and rename files. Never overwrites."""
-import datetime as dt, errno, hashlib, os, re, shutil, sqlite3, subprocess, sys, threading, time
+import ctypes, datetime as dt, errno, hashlib, os, re, shutil, sqlite3, subprocess, sys, threading, time
 from pathlib import Path
 from fastapi import APIRouter, Body, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -52,8 +52,52 @@ def digest(p):
         while block := f.read(8 << 20): h.update(block)
     return h.hexdigest()
 
+def unlocked(volume, *rels):
+    """Refuse to change a clip that someone has open for editing in Search."""
+    import store
+    ids = {search_id(volume, rel)[0]: rel for rel in rels}
+    keys = list(ids)
+    for i in range(0, len(keys), 500):
+        for lock in store.conflicts(keys[i:i + 500], ""):
+            name = ids[lock["clip_id"]].rsplit("/", 1)[-1]
+            raise HTTPException(409, f"{lock['editor']} is editing {name}; nothing was changed")
+
+# "This system or share cannot do an exclusive rename" (a NAS over SMB may answer this way)
+NO_EXCL = {errno.ENOSYS, errno.EINVAL, errno.ENOTSUP, errno.EOPNOTSUPP}
+
+def native_rename(src, target):
+    """Rename that the OS itself refuses if the target exists. Returns 0 or an error number."""
+    a, b = os.fsencode(src), os.fsencode(target)
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        if sys.platform == "darwin": failed = libc.renamex_np(a, b, 4)  # RENAME_EXCL
+        else: failed = libc.renameat2(-100, a, -100, b, 1)              # RENAME_NOREPLACE
+    except (AttributeError, OSError): return errno.ENOSYS
+    return ctypes.get_errno() if failed else 0
+
+def rename_new(src, target):
+    """Rename that never replaces something another workstation has just created."""
+    taken = HTTPException(409, f"{target.name} already exists there; nothing was changed")
+    if os.name == "nt" or (target.exists() and os.path.samefile(src, target)):  # Windows refuses by itself; case-only rename
+        os.rename(src, target); return
+    err = native_rename(src, target)
+    if not err: return
+    if err == errno.EEXIST: raise taken
+    if err not in NO_EXCL: raise OSError(err, os.strerror(err))
+    if src.is_dir():  # a folder rename can only ever replace an empty folder
+        if target.exists(): raise taken
+        os.rename(src, target); return
+    try: open(target, "xb").close()  # claim the name first: fails if anyone else has it
+    except FileExistsError: raise taken
+    try: os.rename(src, target)
+    except OSError:
+        try:
+            if target.stat().st_size == 0: target.unlink()  # only our empty placeholder
+        except OSError: pass
+        raise
+
 def relocate(src, target):
-    try: os.rename(src, target); return
+    try: rename_new(src, target); return
     except OSError as e:
         if e.errno != errno.EXDEV: raise
     # another volume: copy, check the copy, and only then remove the original
@@ -66,7 +110,7 @@ def relocate(src, target):
         after = src.stat()
         if digest(part) != h.hexdigest() or (after.st_size, after.st_mtime) != (before.st_size, before.st_mtime):
             raise HTTPException(500, "Copy did not match the original; the original was kept")
-        free(target, src); os.rename(part, target)
+        free(target, src); rename_new(part, target)
     finally:
         part.unlink(missing_ok=True)
     src.unlink()
@@ -106,6 +150,7 @@ def move(body: dict = Body(...), who: Who = Depends(get_who)):
         folder = inside(body.get("to_volume", ""), body.get("to_dir", ""))
         if not folder.is_dir(): raise HTTPException(404, "Destination folder not found")
         if folder == src.parent: raise HTTPException(409, "The file is already in that folder")
+        unlocked(body["volume"], body["file"])
         change(who, "move", src, folder / src.name)
         reindex(body["volume"], body["file"], body["to_volume"], folder / src.name)
         follow(body["volume"], body["file"], body["to_volume"], folder / src.name)
@@ -120,6 +165,7 @@ def rename(body: dict = Body(...), who: Who = Depends(get_who)):
         if not name or name.startswith(".") or any(c in name for c in '\\/:*?"<>|'):
             raise HTTPException(422, "That name has characters that are not allowed")
         if Path(name).suffix.lower() != src.suffix.lower(): raise HTTPException(422, f"Keep the {src.suffix} extension")
+        unlocked(body["volume"], body["file"])
         change(who, "rename", src, src.with_name(name))
         reindex(body["volume"], body["file"], body["volume"], src.with_name(name))
         follow(body["volume"], body["file"], body["volume"], src.with_name(name))
@@ -699,7 +745,7 @@ def files_in(folder):
     return found
 
 def move_folder(who, what, src, target):
-    try: os.rename(src, target)
+    try: rename_new(src, target)
     except OSError as e: raise HTTPException(500, f"{what} failed: {e.strerror or e}")
     ap.log(f"FILE {what} {who.email}: {src} -> {target}")
     hist(who, what, f"{src} -> {target}")
@@ -715,6 +761,7 @@ def rename_dir(body: dict = Body(...), who: Who = Depends(get_who)):
         files_in(src)
         free_new(src.parent / name)
         inner = [p.relative_to(src).as_posix() for p in files_in(src)]
+        unlocked(volume, *(f"{rel}/{x}" for x in inner))
         move_folder(who, "rename folder", src, src.parent / name)
         new = "/".join(rel.split("/")[:-1] + [name])
         for x in inner:
@@ -740,6 +787,7 @@ def trash_dir(body: dict = Body(...), who: Who = Depends(get_who)):
     with LOCK:
         src = real_folder(volume, rel)
         found = files_in(src)
+        unlocked(volume, *(f"{rel}/{p.relative_to(src).as_posix()}" for p in found))
         bin_root = inside(volume) / TRASH
         stamp = bin_root / dt.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
         target = stamp / rel
@@ -792,7 +840,7 @@ def copy(body: dict = Body(...), who: Who = Depends(get_who)):
             with open(src, "rb") as a, open(part, "xb") as b:
                 shutil.copyfileobj(a, b, 8 << 20); b.flush(); os.fsync(b.fileno())
             if digest(part) != digest(src): raise HTTPException(500, "Copy did not match the original")
-            free_new(target); os.rename(part, target)
+            free_new(target); rename_new(part, target)
         except OSError as e: raise HTTPException(500, f"Copy failed: {e.strerror or e}")
         finally: part.unlink(missing_ok=True)
         ap.log(f"FILE copy {who.email}: {src} -> {target}")
@@ -812,6 +860,7 @@ def trash(body: dict = Body(...), who: Who = Depends(get_who)):
     volume, file = body.get("volume", ""), body.get("file", "")
     with LOCK:
         src = source(volume, file)
+        unlocked(volume, file)
         folder = inside(volume) / ".clipstage_trash" / dt.datetime.now().strftime("%Y-%m-%d_%H%M%S_%f") / Path(file).parent
         folder.mkdir(parents=True, exist_ok=True)
         change(who, "trash", src, folder / src.name)

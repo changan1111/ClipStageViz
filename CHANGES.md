@@ -1,5 +1,11 @@
 # Changes
 
+## Safety fix
+
+- backend/archive_files.py: move, rename and trash (files and folders) are refused while someone is editing the clip in Search.
+- backend/archive_files.py: rename, move, copy and restore no longer replace a file created at the same moment by someone else.
+- tests/test_archive.py: tests for both.
+
 Copy the folders over your ClipStage folder (back it up first), restart the API, press Ctrl+F5.
 
 - backend/archive_preview.py: Blaze errors named, re-login, each story read once, calls logged to blaze.log.

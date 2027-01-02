@@ -91,3 +91,45 @@ def test_index_mode_searches_filters_and_pages(monkeypatch):
     assert listing(q="zz_", folder="EDIT/Q", find="EDIT/Q/01-01-2027/zz_a.mp4")["offset"] == 2
     assert listing(q="zz_", start="2027-01-02", end="2027-01-02")["total"] == 1
     assert "EDIT" in listing()["state"]
+
+def test_clip_being_edited_cannot_be_changed():
+    uid = clip("L/locked.mp4")
+    (ROOT / "EDIT" / "Dest").mkdir(exist_ok=True)
+    os.utime(ROOT / "EDIT" / "L", (1e9, 1e9))
+    store.acquire_lock(uid, "Ravi")
+    one = {"volume": "EDIT", "file": "L/locked.mp4"}
+    for call in (lambda: a.rename({**one, "name": "new.mp4"}, admin),
+                 lambda: a.move({**one, "to_volume": "EDIT", "to_dir": "Dest"}, admin),
+                 lambda: a.trash(one, admin),
+                 lambda: a.rename_dir({"volume": "EDIT", "dir": "L", "name": "L2"}, admin),
+                 lambda: a.trash_dir({"volume": "EDIT", "dir": "L"}, admin)):
+        with pytest.raises(HTTPException) as e: call()
+        assert e.value.status_code == 409 and "Ravi" in e.value.detail
+        assert (ROOT / "EDIT" / "L/locked.mp4").is_file()
+    store.release_lock(uid, "Ravi")
+    a.rename({**one, "name": "new.mp4"}, admin)
+    assert (ROOT / "EDIT" / "L/new.mp4").is_file()
+
+def pair(tmp_path):
+    src, dst = tmp_path / "a.mp4", tmp_path / "b.mp4"
+    src.write_text("A")
+    return src, dst
+
+@pytest.mark.parametrize("unsupported", [False, True])  # True = share without exclusive rename
+def test_rename_never_replaces(tmp_path, monkeypatch, unsupported):
+    if unsupported: monkeypatch.setattr(a, "native_rename", lambda s, t: a.errno.ENOTSUP)
+    src, dst = pair(tmp_path)
+    dst.write_text("B")
+    with pytest.raises(HTTPException) as e: a.rename_new(src, dst)
+    assert e.value.status_code == 409 and src.read_text() == "A" and dst.read_text() == "B"
+    dst.unlink()
+    a.rename_new(src, dst)
+    assert dst.read_text() == "A" and not src.exists()
+
+def test_failed_fallback_leaves_no_empty_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(a, "native_rename", lambda s, t: a.errno.ENOTSUP)
+    def refuse(*_): raise OSError(a.errno.EACCES, "refused")
+    src, dst = pair(tmp_path)
+    monkeypatch.setattr(a.os, "rename", refuse)
+    with pytest.raises(OSError): a.rename_new(src, dst)
+    assert src.read_text() == "A" and not dst.exists()
