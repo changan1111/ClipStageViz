@@ -155,3 +155,21 @@ def test_queue_runs_and_reports_failures():
     done = {r["file"]: r["status"] for r in a.jobs(admin)["items"]}
     assert done == {"J/one.mp4": "done", "J/two.mp4": "failed"}
     assert (ROOT / "EDIT" / "J/out/one.mp4").is_file() and (ROOT / "EDIT" / "J/one.mp4").is_file()
+
+def test_protected_folders_block_editors_only():
+    clip("G/OnAir/p.mp4"); clip("G/ok.mp4")
+    os.utime(ROOT / "EDIT" / "G", (1e9, 1e9))
+    a.set_grants({"email": "user@x", "folders": ["EDIT"]}, admin)
+    inner = {"volume": "EDIT", "file": "G/OnAir/p.mp4"}
+    for call in (lambda: a.trash(inner, user),
+                 lambda: a.rename({**inner, "name": "q.mp4"}, user),
+                 lambda: a.move({**inner, "to_volume": "EDIT", "to_dir": "G"}, user),
+                 lambda: a.move({"volume": "EDIT", "file": "G/ok.mp4", "to_volume": "EDIT", "to_dir": "G/OnAir"}, user),
+                 lambda: a.add_jobs({"mode": "move", "files": [inner], "to_volume": "EDIT", "to_dir": "G"}, user),
+                 lambda: a.rename_dir({"volume": "EDIT", "dir": "G/OnAir", "name": "x"}, user),
+                 lambda: a.trash_dir({"volume": "EDIT", "dir": "G"}, user)):  # holds a protected folder
+        with pytest.raises(HTTPException) as e: call()
+        assert e.value.status_code == 403 and "protected" in e.value.detail
+    assert a.trash({"volume": "EDIT", "file": "G/ok.mp4"}, user)["pending"]
+    a.rename({**inner, "name": "q.mp4"}, admin)
+    assert (ROOT / "EDIT" / "G/OnAir/q.mp4").is_file()

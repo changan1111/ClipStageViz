@@ -5,6 +5,7 @@
 - Editors' trash requests (file or folder) wait for an Admin to approve. Permanent delete is Admin only.
 - Copy and move run as server jobs with progress, failed list and retry. The page can be closed.
 - backend/backup_db.py: the nightly backup now includes archive_meta.db and archive.db.
+- Editors cannot move, rename or trash inside protected folders (CLIPSTAGE_PROTECTED_FOLDERS).
 - Only two roles: Admin and Editor. CLIPSTAGE_ARCHIVE_HODS is no longer used.
 - Copy the files over your ClipStage folder (back it up first), restart the API, press Ctrl+F5.
 

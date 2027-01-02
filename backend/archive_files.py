@@ -35,6 +35,19 @@ def allowed(who, *paths):
     if not (paths and all(covered(p) for p in paths)):
         raise HTTPException(403, "You do not have permission to change files here")
 
+def guard(who, volume, rel, folder=False):
+    """Editors cannot move, rename or trash inside protected folders. folder=True: rel is itself a folder."""
+    if who.is_admin: return
+    names = os.getenv("CLIPSTAGE_PROTECTED_FOLDERS", "onair,on-air,playout,ingest,live")
+    names = {n.strip().casefold() for n in names.split(",") if n.strip()}
+    path, base = inside(volume, rel), inside(volume)
+    parts = list(path.relative_to(base).parts)
+    if not folder: parts = parts[:-1]
+    elif path.is_dir():  # also a folder that holds a protected one
+        parts += [d for _, dirs, _ in os.walk(path) for d in dirs]
+    hit = next((p for p in parts if p.casefold() in names), None)
+    if hit: raise HTTPException(403, f"'{hit}' is a protected folder; ask an admin")
+
 def source(volume, rel):
     p = inside(volume, rel)
     if not p.is_file(): raise HTTPException(404, "File not found")
@@ -146,6 +159,8 @@ def listing(volume: str = "", dir: str = "", who: Who = Depends(get_who)):
 @router.post("/move")
 def move(body: dict = Body(...), who: Who = Depends(get_who)):
     allowed(who, f"{body.get('volume', '')}/{body.get('file', '')}", f"{body.get('to_volume', '')}/{body.get('to_dir', '')}/_")
+    guard(who, body.get("volume", ""), body.get("file", ""))
+    guard(who, body.get("to_volume", ""), f"{body.get('to_dir', '')}/_".lstrip("/"))
     with LOCK:
         src = source(body.get("volume", ""), body.get("file", ""))
         folder = inside(body.get("to_volume", ""), body.get("to_dir", ""))
@@ -161,6 +176,7 @@ def move(body: dict = Body(...), who: Who = Depends(get_who)):
 def rename(body: dict = Body(...), who: Who = Depends(get_who)):
     allowed(who, f"{body.get('volume', '')}/{body.get('file', '')}")
     name = str(body.get("name", "")).strip()
+    guard(who, body.get("volume", ""), body.get("file", ""))
     with LOCK:
         src = source(body.get("volume", ""), body.get("file", ""))
         if not name or name.startswith(".") or any(c in name for c in '\\/:*?"<>|'):
@@ -759,6 +775,7 @@ def rename_dir(body: dict = Body(...), who: Who = Depends(get_who)):
     volume, rel, name = str(body.get("volume", "")), str(body.get("dir", "")), str(body.get("name", "")).strip()
     if not name or name.startswith(".") or any(c in name for c in '\\/:*?"<>|'):
         raise HTTPException(422, "That name has characters that are not allowed")
+    guard(who, volume, rel, True)
     with LOCK:
         src = real_folder(volume, rel)
         files_in(src)
@@ -787,6 +804,7 @@ def rename_dir(body: dict = Body(...), who: Who = Depends(get_who)):
 def trash_dir(body: dict = Body(...), who: Who = Depends(get_who)):
     allowed(who, f"{body.get('volume', '')}/{body.get('dir', '')}")
     volume, rel = str(body.get("volume", "")), str(body.get("dir", ""))
+    guard(who, volume, rel, True)
     if not who.is_admin: return ask(who, "folder", volume, rel)
     with LOCK:
         src = real_folder(volume, rel)
@@ -862,6 +880,7 @@ def trash(body: dict = Body(...), who: Who = Depends(get_who)):
     """Moves into a hidden folder on the same volume. Nothing is deleted."""
     allowed(who, f"{body.get('volume', '')}/{body.get('file', '')}")
     volume, file = body.get("volume", ""), body.get("file", "")
+    guard(who, volume, file)
     if not who.is_admin: return ask(who, "file", volume, file)
     with LOCK:
         src = source(volume, file)
@@ -984,6 +1003,9 @@ def add_jobs(body: dict = Body(...), who: Who = Depends(get_who)):
         paths = [f"{to_volume}/{to_dir}/_"] + ([f"{x.get('volume', '')}/{x.get('file', '')}"] if mode == "move" else [])
         allowed(who, *paths)
         inside(str(x.get("volume", "")), str(x.get("file", "")))
+        if mode == "move":
+            guard(who, str(x.get("volume", "")), str(x.get("file", "")))
+            guard(who, to_volume, f"{to_dir}/_".lstrip("/"))
     at = dt.datetime.now().strftime("%d-%m-%Y %H:%M")
     for x in files:
         db("INSERT INTO queue(mode,volume,file,to_volume,to_dir,email,admin,status,note,at) VALUES(?,?,?,?,?,?,?,'queued','',?)",
