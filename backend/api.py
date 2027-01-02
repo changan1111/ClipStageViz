@@ -990,6 +990,10 @@ def _render_cached(uid: str, dst: Path, fail: Path, build, timeout: int):
 
 
 def _build_thumb(src: str, tmp: Path, dst: Path, timeout: int) -> bool:
+    try:
+        if os.path.getsize(src) == 0: return False           # nothing to decode yet
+    except OSError:
+        return False
     for seek in ("3", "0"):                                  # short clips have no frame at 3 s
         if _run_ffmpeg_image(["-ss", seek, "-i", src, "-frames:v", "1", "-vf", _THUMB_VF, "-q:v", "5"],
                              tmp, dst, timeout):
@@ -1278,49 +1282,13 @@ def stream_clip(uid: str, start: float = Query(0, ge=0, le=86400), who: Who = De
     clip_path = doc.get("path", "")
     if not clip_path or not Path(clip_path).exists():
         raise HTTPException(status_code=404, detail="File not found on disk")
-    if not _STREAM_SLOTS.acquire(blocking=False):
-        raise HTTPException(status_code=429, detail=f"{MAX_STREAMS} previews are already playing — try again shortly")
-
-    def generate():
-        seek = ["-ss", f"{start:.2f}"] if start > 0 else []
-        cmd = [_FFMPEG_BIN, "-hide_banner", "-loglevel", "error", "-nostdin", *seek, "-i", clip_path,
-               "-t", "300", "-vf", "scale=1280:-2",
-               "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
-               "-c:a", "aac", "-b:a", "128k",
-               "-movflags", "frag_keyframe+empty_moov+faststart", "-f", "mp4", "pipe:1"]
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        sent_bytes = 0
-        try:
-            while True:
-                chunk = proc.stdout.read(65536)
-                if not chunk:
-                    break
-                sent_bytes += len(chunk)
-                yield chunk
-        finally:
-            try:
-                proc.kill()
-            except Exception:
-                pass
-            proc.wait()
-            try:
-                stderr_out = proc.stderr.read() if proc.stderr else b""
-            except Exception:
-                stderr_out = b""
-            for pipe in (proc.stdout, proc.stderr):
-                try:
-                    pipe.close()
-                except Exception:
-                    pass
-            _STREAM_SLOTS.release()
-            if sent_bytes == 0:
-                print(f"[stream] ffmpeg produced 0 bytes for uid={uid} rc={proc.returncode}\n"
-                      f"{stderr_out.decode(errors='replace')[-2000:]}", flush=True)
-
+    if os.path.getsize(clip_path) == 0:
+        raise HTTPException(status_code=422, detail="The file is empty")
     # RFC 5987 form: a plain filename="…" header crashes on Tamil/Hindi/Bengali names.
     filename = doc.get("filename", "clip.mp4").replace('"', "").replace("\r", "").replace("\n", "")
     disposition = f"inline; filename*=UTF-8''{quote(filename)}"
-    return StreamingResponse(generate(), media_type="video/mp4", headers={"Content-Disposition": disposition})
+    from preview_stream import PreviewResponse
+    return PreviewResponse(_FFMPEG_BIN, clip_path, start, _STREAM_SLOTS, uid, {"Content-Disposition": disposition})
 
 
 # ── STATIC ────────────────────────────────────────────────────────────────────

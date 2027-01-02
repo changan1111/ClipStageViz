@@ -1,5 +1,13 @@
 # Changes
 
+## Merge
+
+- Search preview: new streaming (backend/preview_stream.py) that frees its slot on stop, error or stall.
+- Two database indexes for faster Archive paging. Empty files are skipped.
+- New Editors start with Search only.
+- Red warnings on folder rename and delete.
+- Licensing unchanged.
+
 ## Approvals and job queue
 
 - Editors' trash requests (file or folder) wait for an Admin to approve. Permanent delete is Admin only.

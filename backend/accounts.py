@@ -208,6 +208,10 @@ def save_user(payload: dict = Body(...), admin: Who = Depends(require_admin)):
             c.execute("UPDATE users SET features=? WHERE id=?",
                       (",".join(f for f in FEATURES if f in payload["features"]), uid))
     cols = ["email", "pw", "role", "editor_name", "valid_through", "active", "must_change"]
+    if not old:  # a new Editor starts with Search only; Admin ticks the rest
+        wanted = payload.get("features") or ["search"]
+        v["features"] = "*" if v["role"] == "admin" else ",".join(f for f in FEATURES if f in wanted)
+        cols.append("features")
     if not old and c.execute("SELECT 1 FROM users WHERE email=?", (v["email"],)).fetchone():
         raise HTTPException(409, "That email already exists")
     with c:
@@ -217,7 +221,7 @@ def save_user(payload: dict = Body(...), admin: Who = Depends(require_admin)):
             if password or not v["active"]:
                 c.execute("DELETE FROM sessions WHERE user_id=?", (uid,))
         else:
-            c.execute(f"INSERT INTO users({','.join(cols)}) VALUES(?,?,?,?,?,?,?)", [v[k] for k in cols])
+            c.execute(f"INSERT INTO users({','.join(cols)}) VALUES({','.join('?' * len(cols))})", [v[k] for k in cols])
     store.audit(admin.email, "user-saved", v["email"])
     return {"ok": True}
 

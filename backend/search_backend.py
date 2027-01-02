@@ -207,6 +207,8 @@ class SqliteBackend:
                 c.execute("PRAGMA journal_mode=WAL")
                 c.execute("PRAGMA synchronous=NORMAL")
                 c.executescript(_SCHEMA_SQL)
+                c.executescript("CREATE INDEX IF NOT EXISTS docs_archive_path ON docs(hidden,volume,path);"
+                                "CREATE INDEX IF NOT EXISTS docs_archive_date ON docs(hidden,date DESC,id);")
             except sqlite3.OperationalError as exc:
                 if "fts5" in str(exc).lower():
                     raise RuntimeError("This Python's SQLite has no FTS5 support. Install the official "
