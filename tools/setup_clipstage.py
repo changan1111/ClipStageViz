@@ -135,25 +135,31 @@ def mac_system():
 
 
 def reuse_database():
-    names = ["clipstage.db", "clipstage.db-wal", "clipstage.db-shm",
-             "clipstage_search.db", "clipstage_search.db-wal", "clipstage_search.db-shm"]
-    if any((HERE / n).exists() for n in names[::3]):
+    mains = ["clipstage.db", "clipstage_search.db"]
+    if any((HERE / n).exists() for n in mains):
         return   # this machine already has a database; never overwrite it silently
-    print("\nDo you want to reuse the indexing from an older machine?")
-    print("  This copies its clip list and search index here, so you don't have to index again.")
-    print("  Only do this if both machines see the volumes at the same path (for example C:\\Volumes\\EDIT on both).")
-    src = input("  Path to the OLD machine's ClipStage folder (Enter = skip, index fresh here): ").strip()
+    print("\nDo you want to reuse the data from an older ClipStage folder?")
+    print("  Copies databases, users, schedule and settings. The licence is NOT copied.")
+    print("  STOP ClipStage on the old machine first. Volume paths must be the same on both.")
+    src = input("  Path to the OLD ClipStage folder (Enter = skip): ").strip().strip('"')
     if not src:
         return
-    src = Path(src.strip('"'))
-    found = [n for n in names if (src / n).exists()]
-    if not any(n in found for n in ("clipstage.db", "clipstage_search.db")):
-        print(f"  No clipstage.db or clipstage_search.db found in {src} — skipping, will index fresh here.")
+    src = Path(src)
+    if not any((src / n).exists() for n in mains):
+        print(f"  No clipstage.db or clipstage_search.db found in {src} - skipping.")
         return
-    for n in found:
+    dbs = mains + ["backend/archive.db", "archive_meta.db", "catalog.db"]
+    names = [n + x for n in dbs for x in ("", "-wal", "-shm")]
+    names += ["editors.json", "schedule.json", "groups.json", ".env"]
+    copied = []
+    for n in names:
+        if not (src / n).is_file() or (n == ".env" and (HERE / n).exists()):
+            continue   # an .env already prepared here is kept
+        (HERE / n).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src / n, HERE / n)
-    print(f"  Copied {', '.join(found)}.")
-    print("  Run a normal index afterward anyway (it will be quick) to catch anything that differs on this machine.")
+        copied.append(n)
+    print(f"  Copied: {', '.join(copied)}")
+    print("  Check .env: a CLIPSTAGE_ARCHIVE_DB or _META path outside this folder is not copied.")
 
 
 def activate():
@@ -222,6 +228,7 @@ def main():
     if not PY.exists():
         venv.create(HERE / ".venv", with_pip=True)
     run(PY, "-m", "pip", "install", "-q", "-r", "backend/requirements.txt")
+    reuse_database()
     if ENV.exists():   # an .env copied from the old project: keep its values, drop Supabase
         ENV.write_text("".join(l for l in ENV.read_text(encoding="utf-8-sig").splitlines(True)
                                if not l.startswith("SUPABASE_")), encoding="utf-8")
@@ -249,7 +256,6 @@ def main():
         sys.exit("The server did not start.\n" + (log.read_text(errors="replace")[-2000:] if log.exists() else ""))
     if WIN:
         windows_extras(port)
-    reuse_database()
     if licensed and input("\nStart indexing now? [Y/n]: ").strip().lower() not in ("n", "no"):
         with open(HERE / "indexer.log", "ab") as out:
             subprocess.Popen([str(PY), "backend/indexer.py"], cwd=HERE, stdout=out, stderr=out,
